@@ -686,18 +686,31 @@ function prismaTxStore(db: PrismaLike): SpiritImportTxStore {
         reviewedAt: parseDate(row.reviewedAt),
         reviewedBy: row.reviewedBy,
       };
-      // Preserve curated, venue-authored content. These fields are written in
-      // admin by the venue; the import only fills them when the row has none, so
-      // a re-import never overwrites or blanks what the venue wrote.
-      const existing = await db.venueSpirit.findUnique({
-        where: { id },
-        select: { whyWeCarry: true, seanShort: true, notes: true },
-      });
-      if (nonEmpty(row.whyWeCarry) && !nonEmpty(existing?.whyWeCarry)) data.whyWeCarry = row.whyWeCarry;
-      if (nonEmpty(row.seanShort) && !nonEmpty(existing?.seanShort)) data.seanShort = row.seanShort;
-      if (nonEmpty(row.notes) && !nonEmpty(existing?.notes)) data.notes = row.notes;
-      if (row.overrides != null) data.overrides = json(row.overrides);
       await db.venueSpirit.update({ where: { id }, data });
+      // Preserve curated, venue-authored content (written in admin). Each field is
+      // filled only where the row is still empty or holds a static placeholder, and
+      // the check and the write happen in ONE conditional statement, so an admin
+      // edit committed meanwhile can never be overwritten by the import.
+      const fillIfEmpty = async (field: "whyWeCarry" | "seanShort" | "notes", value: string | null) => {
+        if (!nonEmpty(value)) return;
+        await db.venueSpirit.updateMany({
+          where: {
+            id,
+            OR: [
+              { [field]: null },
+              { [field]: "" },
+              { [field]: { startsWith: "Pending", mode: "insensitive" } },
+            ],
+          },
+          data: { [field]: value },
+        });
+      };
+      await fillIfEmpty("whyWeCarry", row.whyWeCarry);
+      await fillIfEmpty("seanShort", row.seanShort);
+      await fillIfEmpty("notes", row.notes);
+      if (row.overrides != null) {
+        await db.venueSpirit.update({ where: { id }, data: { overrides: json(row.overrides) } });
+      }
     },
 
     async findOffer(restaurantId, venueSpiritId, toastItemGuid) {

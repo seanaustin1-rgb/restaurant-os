@@ -668,6 +668,12 @@ function isBlank(value){
   return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 }
 
+// Operator- and research-entered text is rendered via innerHTML: escape it.
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeUrl(u){ return /^https?:\/\//i.test(u || '') ? esc(u) : ''; }
+
 function isValidIsoDate(value){
   // Year-only ("2020") is allowed: competitions and annual lists publish a year, not a day.
   if(/^(19|20)\d{2}$/.test(value || '')) return true;
@@ -1020,7 +1026,7 @@ function renderDetail(i){
   const tastingRows = [['Nose',tn.nose],['Palate',tn.palate],['Finish',tn.finish]].filter(r=>r[1]);
   const tastingBlock = tastingRows.length ? `
     <div class="tasting-notes">${tastingRows.map(r=>
-      `<div class="tn-row"><div class="tn-k">${r[0]}</div><div class="tn-v">${r[1]}</div></div>`).join('')}</div>` : '';
+      `<div class="tn-row"><div class="tn-k">${r[0]}</div><div class="tn-v">${esc(r[1])}</div></div>`).join('')}</div>` : '';
   const tasteBody = `${tastingBlock}
     <div class="radar-wrap">${radarSVG(b.flavor)}</div>
     <div class="flavor-bars">
@@ -1039,9 +1045,9 @@ function renderDetail(i){
   const pressEntries = (b.press||[]).filter(p=>p.verified)
     .sort((a,c)=>(c.date||'').localeCompare(a.date||''))
     .map(p=>`<div class="press-item">
-      <div class="press-meta">${p.date ? `<span class="pd">${/^\d{4}$/.test(p.date) ? p.date : fmtDate(p.date)}</span> · ` : ''}${p.source} · ${p.type}</div>
-      <div class="press-title">${p.sourceUrl ? `<a href="${p.sourceUrl}" target="_blank" rel="noopener">${p.title}</a>` : p.title}</div>
-      ${p.summary ? `<div class="press-sum">${p.summary}</div>` : ''}
+      <div class="press-meta">${p.date ? `<span class="pd">${/^\d{4}$/.test(p.date) ? esc(p.date) : fmtDate(p.date)}</span> · ` : ''}${esc(p.source)} · ${esc(p.type)}</div>
+      <div class="press-title">${safeUrl(p.sourceUrl) ? `<a href="${safeUrl(p.sourceUrl)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}</div>
+      ${p.summary ? `<div class="press-sum">${esc(p.summary)}</div>` : ''}
     </div>`).join('');
   const awardEntries = (b.awards||[]).filter(a=>a.verified)
     .map(a=>`<div class="award">${medalSVG()}<div><span class="at">${a.t}</span><span class="as">${a.s}</span></div></div>`).join('');
@@ -1051,7 +1057,7 @@ function renderDetail(i){
   ].filter(Boolean).join('');
 
   const tableBody = b.pairings.map(p=>typeof p==='string' ? ['🍽️', p, ''] : p).map(p=>
-    `<div class="pair-row"><span class="pair-icon">${p[0]}</span><span class="pair-type">${p[1]}</span><span class="pair-val">${p[2] || ''}</span></div>`).join('');
+    `<div class="pair-row"><span class="pair-icon">${p[0]}</span><span class="pair-type">${esc(p[1])}</span><span class="pair-val">${esc(p[2] || '')}</span></div>`).join('');
 
   const distBody = `
     <div class="dist-plate">
@@ -1090,7 +1096,7 @@ function renderDetail(i){
   const hasSeanNotes = hasSeanText(b.notes);
   const hasSeanCue = hasSeanText(b.seanShort);
   const notesBody = `
-    <p class="notes-text">${b.notes}</p>
+    <p class="notes-text">${esc(b.notes)}</p>
     <div class="notes-sig">— Sean<span>Echo's Reserve · Curator</span></div>`;
 
   /* ── assemble ── */
@@ -1115,7 +1121,7 @@ function renderDetail(i){
       <div class="snap-grid">
         <div class="snap-radar">${radarMini(b.flavor)}</div>
         <div class="snap-notes">
-          ${b.topNotes.map((n,k)=>`<div class="tnote"><span class="tn-rank">0${k+1}</span><span class="tn-text">${n}</span></div>`).join('')}
+          ${b.topNotes.map((n,k)=>`<div class="tnote"><span class="tn-rank">0${k+1}</span><span class="tn-text">${esc(n)}</span></div>`).join('')}
         </div>
       </div>
       <div class="snap-caption">Full profile in Taste &amp; Texture below</div>
@@ -1124,14 +1130,14 @@ function renderDetail(i){
     <p class="summary-why">${b.whyShort}</p>
 
     <div class="cue-card">
-      ${hasSeanCue ? `<div class="cue-text">${b.seanShort}</div>` : ''}
+      ${hasSeanCue ? `<div class="cue-text">${esc(b.seanShort)}</div>` : ''}
       <div class="reviewed">${b.recordStatus === 'draft' ? 'Draft · pending verification' : `<span class="rd">✓</span> Dossier reviewed ${fmtDate(b.reviewedAt)}`}</div>
     </div>
 
     ${drawer('taste','Taste & Texture', tasteBody)}
     ${drawer('made','How It Is Made', madeBody)}
     ${drawer('why','Why It Matters', `<p class="why-text">${b.why}</p>`)}
-    ${hasSeanText(b.whyWeCarry) ? drawer('carry','Why We Carry It', `<p class="why-text">${b.whyWeCarry}</p>`) : ''}
+    ${hasSeanText(b.whyWeCarry) ? drawer('carry','Why We Carry It', `<p class="why-text">${esc(b.whyWeCarry)}</p>`) : ''}
     ${pressBody ? drawer('press','Recognition & Press', pressBody) : ''}
     ${drawer('table','At the Table', tableBody)}
     ${drawer('dist','Distillery Story', distBody)}

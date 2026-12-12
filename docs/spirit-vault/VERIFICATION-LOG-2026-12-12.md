@@ -202,7 +202,7 @@ Order: Priority 1 (65 rows: identity or proof unknown) → other drafts → part
 | `market-alley-gin` | Photo: proof (one source only) |
 | `porters-orchard-gin` | Photo: 40 or 41.5% |
 | `principe-de-los-apostoles-mate-gin-rosa` | Photo: confirm 35% ABV |
-| `diplomatico-extra-anejo` | Sean: likely the same bottle as Mantuano — drop it? |
+| `diplomatico-extra-anejo` | Out of stock (Sean 12/11): photo the label when it is restocked |
 | `maison-peyrat-moko` | Photo: Original, Spiced, or 8/15/20 yr? |
 | `belvedere-organic` | Sean: which flavor(s) are on the shelf? |
 | `rupes-amaro` | Photo: standard (28%), Gold (30%) or Black (32%)? |

@@ -25,6 +25,10 @@ const autoPaths = new Function(`${extractFunction(html, "autoPaths")}; return au
   pool: any[],
   groups: Record<string, string[] | null>,
 ) => Record<"lighter" | "similar" | "adventurous", { ref: string; name: string; d: string; why: string }[]>;
+// eslint-disable-next-line no-new-func -- first-party repo source, test only
+const pathsFor = new Function(
+  `${extractFunction(html, "autoPaths")}; ${extractFunction(html, "pathsFor")}; return pathsFor;`,
+)() as (b: any, pool: any[], groups: Record<string, string[] | null>) => Record<string, { ref: string }[]>;
 // eslint-disable-next-line no-new-func
 const CAT_GROUPS = new Function(`return ${groupsSrc};`)();
 
@@ -64,5 +68,14 @@ describe("automatic compare & continue suggestions", () => {
       return p.lighter.length + p.similar.length + p.adventurous.length === 0;
     });
     expect(empty.map((b: any) => b.id)).toEqual([]);
+  });
+
+  it("never shows the same bottle twice once hand-picked and automatic rows are combined", () => {
+    for (const b of pool) {
+      const p = pathsFor(b, pool, CAT_GROUPS);
+      const refs = [...p.lighter, ...p.similar, ...p.adventurous].map((r) => r.ref);
+      expect(new Set(refs).size, b.id).toBe(refs.length);
+      expect(refs).not.toContain(b.id);
+    }
   });
 });

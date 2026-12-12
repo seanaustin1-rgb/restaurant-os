@@ -1088,11 +1088,9 @@ function renderDetail(i){
       `<div class="fact-item"><span class="fd">◆</span><span class="ft">${f}</span></div>`).join('')}`;
 
   const PATHS = [['lighter','◇','Lighter'],['similar','◆','Similar'],['adventurous','✦','Adventurous']];
-  const autoPicks = autoPaths(b, BOTTLES, CAT_GROUPS);
+  const picks = pathsFor(b, BOTTLES, CAT_GROUPS);
   const compareBody = PATHS.map(([key,mark,label])=>{
-    // Hand-picked rows that open a guest dossier win; otherwise the automatic picks.
-    const curated = (b.paths?.[key]||[]).map(cmpRow).join('');
-    const rows = curated || (autoPicks[key]||[]).map(cmpRow).join('');
+    const rows = (picks[key]||[]).map(cmpRow).join('');
     return rows ? `<div class="path-label"><span class="pl-mark">${mark}</span>${label}</div>${rows}` : '';
   }).join('');
 
@@ -1211,7 +1209,7 @@ function chipRow(el, options, key){
 // flavor profile. Only guest-visible bottles are suggested (each row opens a
 // dossier), and every "why" line states a fact from the records (proof, age,
 // category, profile) — nothing is invented. Hand-picked entries always win.
-function autoPaths(b, pool, groups){
+function autoPaths(b, pool, groups, exclude){
   const AX = ['Sweet','Oak','Spice','Fruit','Smoke','Earth','Herbal'];
   const groupOf = (cat) => {
     for (const [g, cats] of Object.entries(groups || {})) if (cats && cats.includes(cat)) return g;
@@ -1227,7 +1225,7 @@ function autoPaths(b, pool, groups){
   // Style strings sometimes repeat the proof ("… · 120 Proof"); show it once.
   const styleOf = (x) => String(x.style || x.cat || '').split(' · ').filter(t => !/^[\d.]+\s*proof$/i.test(t.trim())).join(' · ');
   const label = (x) => [pf(x) != null ? `${pf(x)} Proof` : null, styleOf(x)].filter(Boolean).join(' · ');
-  const used = new Set();
+  const used = new Set(exclude || []);
   const row = (x, why) => { used.add(x.id); return {ref:x.id, name:x.name, d:label(x), why}; };
   // Same category first (an amaro before a vermouth), then closest profile.
   const byDist = peers.map(x => ({x, d: dist(b, x), other: x.cat === b.cat ? 0 : 1}))
@@ -1257,6 +1255,22 @@ function autoPaths(b, pool, groups){
     .sort((a, c) => fv(c)[quiet] - fv(a)[quiet] || String(a.name).localeCompare(String(c.name)))[0];
   if (bold) adventurous.push(row(bold, `Much more ${AX[quiet].toLowerCase()} in its flavor profile`));
   return {lighter, similar, adventurous};
+}
+// Final Compare & Continue rows per section: hand-picked rows that open a guest
+// dossier win; empty sections get automatic picks, never repeating a bottle that
+// is already shown in another section.
+function pathsFor(b, pool, groups){
+  const ids = new Set(pool.map(x => x.id));
+  const curated = {};
+  const shown = new Set();
+  for (const k of ['lighter','similar','adventurous']) {
+    curated[k] = (b.paths?.[k] || []).filter(c => c && c.ref && ids.has(c.ref) && c.ref !== b.id);
+    curated[k].forEach(c => shown.add(c.ref));
+  }
+  const auto = autoPaths(b, pool, groups, shown);
+  const out = {};
+  for (const k of ['lighter','similar','adventurous']) out[k] = curated[k].length ? curated[k] : auto[k];
+  return out;
 }
 const CAT_GROUPS = {
   'All': null,

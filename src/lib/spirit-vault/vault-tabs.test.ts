@@ -31,8 +31,9 @@ describe("guest Vault category tabs", () => {
         .filter(({ venueSpirit }) => venueSpirit.publicationStatus === "PUBLISHED")
         .map(({ definition }) => definition.category),
     );
-    const covered = new Set(tabCats.map((c) => c.toLowerCase()));
-    const missing = [...published].filter((c) => !covered.has(String(c).toLowerCase()));
+    // Exact match: the page filters with a case-sensitive includes().
+    const covered = new Set(tabCats);
+    const missing = [...published].filter((c) => !covered.has(c));
     expect(missing).toEqual([]);
   });
 

@@ -566,7 +566,8 @@ function makeBatchSpirit(config){
     why:config.why || 'Production facts have been sourced for Batch 1. Echo-specific framing is pending Sean review.',
     awards:[],
     compare:[],
-    pairings:config.pairings || [],
+    // Batch configs may list pairings as plain strings; the renderer needs [icon, name, note].
+    pairings:(config.pairings || []).map(p=>typeof p==='string' ? ['🍽️', p, ''] : p),
     dist:{
       name:config.distilleryName || config.producer || config.brand,
       place:[config.city, config.region, config.country || 'USA'].filter(Boolean).join(' · '),
@@ -1032,8 +1033,8 @@ function renderDetail(i){
     pressEntries ? `<div class="press-list">${pressEntries}</div>` : '',
   ].filter(Boolean).join('');
 
-  const tableBody = b.pairings.map(p=>
-    `<div class="pair-row"><span class="pair-icon">${p[0]}</span><span class="pair-type">${p[1]}</span><span class="pair-val">${p[2]}</span></div>`).join('');
+  const tableBody = b.pairings.map(p=>typeof p==='string' ? ['🍽️', p, ''] : p).map(p=>
+    `<div class="pair-row"><span class="pair-icon">${p[0]}</span><span class="pair-type">${p[1]}</span><span class="pair-val">${p[2] || ''}</span></div>`).join('');
 
   const distBody = `
     <div class="dist-plate">

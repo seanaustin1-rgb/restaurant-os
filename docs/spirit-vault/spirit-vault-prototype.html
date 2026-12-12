@@ -1242,7 +1242,7 @@ function autoPaths(b, pool, groups, exclude, skip){
   const similar = !want('similar') ? [] : byDist
     .filter(({x}) => !used.has(x.id) && (bp == null || pf(x) == null || Math.abs(pf(x) - bp) <= 15))
     .slice(0, 2)
-    .map(({x}) => row(x, x.cat === b.cat ? `Closest flavor profile among our ${b.cat.toLowerCase()} pours` : `Close flavor profile · ${x.cat}`));
+    .map(({x}) => row(x, x.cat === b.cat ? `Similar flavor profile among our ${b.cat.toLowerCase()} pours` : `Close flavor profile · ${x.cat}`));
 
   // Adventurous: a step out — higher proof, or the profile that differs most
   // on this bottle's quietest flavor axis.
@@ -1266,8 +1266,12 @@ function pathsFor(b, pool, groups){
   const curated = {};
   const shown = new Set();
   for (const k of ['lighter','similar','adventurous']) {
-    curated[k] = (b.paths?.[k] || []).filter(c => c && c.ref && ids.has(c.ref) && c.ref !== b.id);
-    curated[k].forEach(c => shown.add(c.ref));
+    // Accept each hand-picked row once across all sections.
+    curated[k] = (b.paths?.[k] || []).filter(c => {
+      if (!c || !c.ref || !ids.has(c.ref) || c.ref === b.id || shown.has(c.ref)) return false;
+      shown.add(c.ref);
+      return true;
+    });
   }
   // Only fill sections with no hand-picked rows, so curated sections don't use up candidates.
   const skip = new Set(['lighter','similar','adventurous'].filter(k => curated[k].length));

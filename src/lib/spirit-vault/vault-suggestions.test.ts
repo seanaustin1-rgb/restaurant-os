@@ -78,4 +78,12 @@ describe("automatic compare & continue suggestions", () => {
       expect(refs).not.toContain(b.id);
     }
   });
+
+  it("drops a hand-picked bottle repeated across sections", () => {
+    const [a, x] = pool;
+    const b = { ...a, paths: { lighter: [{ ref: x.id }], similar: [{ ref: x.id }], adventurous: [] } };
+    const p = pathsFor(b, pool, CAT_GROUPS);
+    const refs = [...p.lighter, ...p.similar, ...p.adventurous].map((r) => r.ref);
+    expect(refs.filter((r) => r === x.id)).toHaveLength(1);
+  });
 });

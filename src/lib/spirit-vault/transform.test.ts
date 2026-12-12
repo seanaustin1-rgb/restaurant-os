@@ -106,10 +106,10 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     }
   });
 
-  it("maps verification labels to the real distribution (202 SOURCED / 49 PARTIALLY / 22 UNSOURCED (141 drafts verified 2026-12-12, 6 more confirmed from label photos))", () => {
+  it("maps verification labels to the real distribution (203 SOURCED / 48 PARTIALLY / 22 UNSOURCED (141 drafts verified 2026-12-12, 7 more confirmed from label photos))", () => {
     const counts = { SOURCED: 0, PARTIALLY_SOURCED: 0, UNSOURCED: 0 } as Record<string, number>;
     for (const { definition } of ROWS) counts[definition.verificationStatus]++;
-    expect(counts).toEqual({ SOURCED: 202, PARTIALLY_SOURCED: 49, UNSOURCED: 22 });
+    expect(counts).toEqual({ SOURCED: 203, PARTIALLY_SOURCED: 48, UNSOURCED: 22 });
   });
 
   it("retains the source's own provenance, appends the 1.5oz correction, and never mislabels a manual price as Toast", () => {

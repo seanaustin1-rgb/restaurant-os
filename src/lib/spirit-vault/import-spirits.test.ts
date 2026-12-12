@@ -277,9 +277,9 @@ const ECHO = "echo-reserve-restaurant-id";
 // ──────────────────────────────── Tests ────────────────────────────────
 
 describe("planImport — real 273 records", () => {
-  it("plans 273 records, 264 published, all writable", () => {
+  it("plans 273 records, 265 published, all writable", () => {
     expect(PLAN.totals.records).toBe(273);
-    expect(PLAN.totals.published).toBe(264);
+    expect(PLAN.totals.published).toBe(265);
     expect(PLAN.totals.writable).toBe(273);
   });
 

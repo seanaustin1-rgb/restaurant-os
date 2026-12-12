@@ -1,4 +1,5 @@
 "use server";
+import { tastingOverride } from "@/lib/spirit-vault/tasting";
 
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
@@ -55,23 +56,6 @@ function bodyFinish(v: number | null | undefined, label: string): number | null 
   if (v == null || Number.isNaN(v)) return null;
   if (v < 0 || v > 10) throw new Error(`${label} must be 0-10`);
   return Math.round(v);
-}
-
-type TastingText = { nose: string | null; palate: string | null; finish: string | null };
-
-function tastingText(v: unknown): TastingText {
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  return { nose: cleanText(o.nose as string), palate: cleanText(o.palate as string), finish: cleanText(o.finish as string) };
-}
-
-/** The venue tasting override to store: null when the operator left it blank or
- *  it matches the shared published note (so future research updates still flow). */
-export function tastingOverride(input: unknown, published: unknown): TastingText | null {
-  const t = tastingText(input);
-  if (!t.nose && !t.palate && !t.finish) return null;
-  const p = tastingText(published);
-  if (t.nose === p.nose && t.palate === p.palate && t.finish === p.finish) return null;
-  return t;
 }
 
 export async function updateSpirit(input: SpiritEditInput): Promise<void> {

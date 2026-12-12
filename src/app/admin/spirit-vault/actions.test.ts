@@ -25,7 +25,8 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { updateSpirit, tastingOverride, type SpiritEditInput } from "./actions";
+import { updateSpirit, type SpiritEditInput } from "./actions";
+import { tastingOverride } from "@/lib/spirit-vault/tasting";
 
 const baseInput: SpiritEditInput = {
   id: "venue_1",

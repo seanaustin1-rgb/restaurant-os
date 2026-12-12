@@ -1076,7 +1076,7 @@ function renderDetail(i){
       </div>
       <div class="dist-loc">
         <div class="dn">${b.dist.name}</div>
-        <div class="dp">${b.dist.place}${guestText(b.dist.coord) ? `<br><span class="dcoord">${b.dist.coord}</span>` : ''}</div>
+        <div class="dp">${guestText(b.dist.place) ? b.dist.place : ''}${guestText(b.dist.coord) ? `<br><span class="dcoord">${b.dist.coord}</span>` : ''}</div>
       </div>
     </div>
     ${guestText(b.dist.history) ? `<p class="dist-history">${b.dist.history}</p>` : ''}
@@ -1112,7 +1112,7 @@ function renderDetail(i){
       <div class="hero-distillery">${b.distillery}</div>
       <div class="hero-chips">${chips}</div>
       <div class="hero-specs">
-        <div class="hspec"><div class="v">${b.proof}</div><div class="l">Proof</div></div>
+        <div class="hspec"><div class="v">${guestText(b.proof) ? b.proof : '—'}</div><div class="l">Proof</div></div>
         <div class="hspec"><div class="v">${b.age}</div><div class="l">Age</div></div>
         <div class="hspec"><div class="v">${b.price}</div><div class="l">${b.priceL}</div></div>
         <div class="hspec"><div class="v">${b.cat}</div><div class="l">Category</div></div>
@@ -1241,7 +1241,7 @@ function renderVault(){
       <span class="vstatus ${b.status[0].k}"></span>
       ${bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
       <div class="vn">${b.name}</div>
-      <div class="vd">${b.cat}${b.proof !== '—' ? ` · ${b.proof} Proof` : ''}<br>${b.price} · ${b.age}</div>
+      <div class="vd">${b.cat}${guestText(b.proof) && b.proof !== '—' ? ` · ${b.proof} Proof` : ''}<br>${b.price} · ${b.age}</div>
     </div>`).join('')
     || '';
 }

@@ -167,7 +167,7 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       { "ref": "buffalo-trace-kentucky-straight-bourbon", "name": "Buffalo Trace", "d": "90 Proof · Low-Rye", "why": "Same weight class, same honesty", "invault": true },
       { "name": "Elijah Craig Small Batch", "d": "94 Proof · Small Batch", "why": "A touch more oak", "invault": true },
       { "name": "Heaven Hill BiB", "d": "100 Proof · Bottled in Bond", "why": "Step up in proof, not price", "invault": true },
-      { "ref": "chicken-cock-ryeteous-rye", "name": "Chicken Cock Ryeteous Rye", "d": "90 Proof · Straight Rye", "why": "The sibling — spice over sweet", "invault": true }
+      { "ref": "chicken-cock-ryeteous-rye", "name": "Chicken Cock Ryeteous Blonde", "d": "100 Proof · Blonde-Ale Barrel Rye", "why": "The sibling — spice over sweet", "invault": true }
     ],
     "pairings": [
       ["🧀", "Cheese", "Smoked gouda · mild blue"],
@@ -217,7 +217,7 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         { "ref": "heaven-hill-bottled-in-bond", "name": "Heaven Hill Bottled in Bond", "d": "100 Proof", "why": "Step up in proof, not price" }
       ],
       "adventurous": [
-        { "ref": "chicken-cock-ryeteous-rye", "name": "Chicken Cock Ryeteous Rye", "d": "90 Proof · Straight Rye", "why": "The sibling — spice over sweet" },
+        { "ref": "chicken-cock-ryeteous-rye", "name": "Chicken Cock Ryeteous Blonde", "d": "100 Proof · Blonde-Ale Barrel Rye", "why": "The sibling — spice over sweet" },
         { "ref": "penelope-barrel-strength", "name": "Penelope Barrel Strength", "d": "Four-Grain · Barrel Strength", "why": "When you want the dial turned up" }
       ]
     }

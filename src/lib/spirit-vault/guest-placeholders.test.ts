@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { loadGuestRecords } from "./load-guest-records";
 
@@ -33,5 +35,32 @@ describe("guest Vault never renders draft placeholders", () => {
 
   it("hero proof never reads 'Pending'", () => {
     expect(published.filter((r) => PLACEHOLDER.test(r.proof ?? "")).map((r) => r.id)).toEqual([]);
+  });
+});
+
+// Database-backed records (src/lib/spirit-vault/vault-payload.ts) bypass
+// makeBatchSpirit and can still carry "Pending" proof/place, so the page itself
+// must screen those render sites through guestText().
+describe("guest Vault render sites screen placeholder values", () => {
+  const html = readFileSync(
+    join(process.cwd(), "docs", "spirit-vault", "spirit-vault-prototype.html"),
+    "utf8",
+  );
+  const m = html.match(/function guestText\(v\)\{[\s\S]*?\n\}/);
+  const guestText = new Function(`${m![0]}; return guestText;`)() as (v: unknown) => boolean;
+
+  it("guestText rejects placeholders and keeps real copy", () => {
+    for (const p of ["Pending", "Pending source confirmation", "Timeline pending source review", "", null]) {
+      expect(guestText(p)).toBe(false);
+    }
+    for (const ok of ["86", "Cask", "Louisville · Kentucky · USA"]) {
+      expect(guestText(ok)).toBe(true);
+    }
+  });
+
+  it("hero proof, card proof and distillery place go through guestText", () => {
+    expect(html).toContain("guestText(b.proof) ? b.proof : '—'");
+    expect(html).toContain("guestText(b.proof) && b.proof !== '—'");
+    expect(html).toContain("guestText(b.dist.place) ? b.dist.place : ''");
   });
 });

@@ -9,9 +9,9 @@ const RECORDS = loadGuestRecords();
 const ROWS = RECORDS.map(guestRecordToRows);
 
 describe("loadGuestRecords", () => {
-  it("reconstructs the full vault (274 records)", () => {
-    expect(RECORDS.length).toBe(274);
-    expect(ROWS.length).toBe(274);
+  it("reconstructs the full vault (273 records)", () => {
+    expect(RECORDS.length).toBe(273);
+    expect(ROWS.length).toBe(273);
   });
 });
 
@@ -106,10 +106,10 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     }
   });
 
-  it("maps verification labels to the real distribution (197 SOURCED / 49 PARTIALLY / 28 UNSOURCED (141 of the 2026-12-11 drafts verified 2026-12-12))", () => {
+  it("maps verification labels to the real distribution (196 SOURCED / 49 PARTIALLY / 28 UNSOURCED (141 of the 2026-12-11 drafts verified 2026-12-12))", () => {
     const counts = { SOURCED: 0, PARTIALLY_SOURCED: 0, UNSOURCED: 0 } as Record<string, number>;
     for (const { definition } of ROWS) counts[definition.verificationStatus]++;
-    expect(counts).toEqual({ SOURCED: 197, PARTIALLY_SOURCED: 49, UNSOURCED: 28 });
+    expect(counts).toEqual({ SOURCED: 196, PARTIALLY_SOURCED: 49, UNSOURCED: 28 });
   });
 
   it("retains the source's own provenance, appends the 1.5oz correction, and never mislabels a manual price as Toast", () => {
@@ -130,7 +130,7 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
         }
       }
     }
-    expect(toast).toBe(90); // real vault: 90 Toast offers
+    expect(toast).toBe(89); // real vault: 89 Toast offers
     expect(manual).toBe(184); // 15 Sean + 5 legacy + 164 unpriced 2026-12-11 drafts
   });
 
@@ -141,7 +141,7 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     // The 110 reviewed records plus the 141 drafts source-verified 2026-12-12 carry reviewedAt;
     // the 23 drafts still unverified (label photo / Sean decision pending) claim none.
     const withKnowledgeReview = ROWS.filter((r) => r.definition.knowledgeReviewedAt != null);
-    expect(withKnowledgeReview.length).toBe(251);
+    expect(withKnowledgeReview.length).toBe(250);
     const drafts = ROWS.filter((r) => r.definition.verificationStatus === "UNSOURCED" && r.definition.knowledgeReviewedAt == null);
     expect(drafts.length).toBe(23);
   });

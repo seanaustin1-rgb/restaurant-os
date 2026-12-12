@@ -577,7 +577,8 @@ function makeBatchSpirit(config){
     },
     btb:{stats:config.statTiles || [], facts:config.facts || []},
     notes:'Pending Sean review.',
-    reviewedAt:'2026-07-26',
+    // Drafts pass reviewedAt:null so no review date is claimed before verification.
+    reviewedAt:config.reviewedAt !== undefined ? config.reviewedAt : '2026-07-26',
     topNotes:config.topNotes || ['Pending Sean review','Pending Sean review','Pending Sean review'],
     whyShort:config.whyShort || 'Draft Batch 1 record; production facts sourced, venue interpretation pending Sean review.',
     seanShort:'Pending Sean review.',
@@ -588,13 +589,14 @@ function makeBatchSpirit(config){
       pourPriceUsd:config.priceUsd,
       pourSizeOz:2,
       toastItemGuid:config.toastItemGuid || null,
-      priceProvenance:config.toastItemGuid
+      // Unpriced records claim no provenance and no recorded date.
+      priceProvenance:config.priceUsd == null && !config.toastItemGuid ? null : config.toastItemGuid
         ? 'Price and item identity from the Toast POS menu (toastItemGuid); Toast is the commerce source of truth.'
         : 'Sean confirmed current Echo menu price on 2026-07-26; temporary venue commerce value pending Toast integration.',
       priceIsTemporary:!config.toastItemGuid,
       availability:null,
       source:config.toastItemGuid ? 'Toast' : 'Sean',
-      sourceRecordedAt:'2026-07-26',
+      sourceRecordedAt:config.priceUsd == null && !config.toastItemGuid ? null : '2026-07-26',
     },
     provenance:{addedAt:'2026-07-26',updatedAt:'2026-07-26',reviewedAt:null,reviewedBy:null,sources:sourceObjects,sourcingLimitations:config.sourcingLimitations || []},
     sourceUrls:sourceObjects.map(source=>source.url),
@@ -678,7 +680,7 @@ function validateSpiritRecords(records){
     const isDraft = spirit.recordStatus === 'draft';
     REQUIRED_SPIRIT_FIELDS.forEach(field=>{
       const value = spirit[field];
-      if(isBlank(value) || (Array.isArray(value) && value.length === 0 && !isDraft)) pushMissing(errors, spirit, field);
+      if((isBlank(value) && !(isDraft && field === 'reviewedAt')) || (Array.isArray(value) && value.length === 0 && !isDraft)) pushMissing(errors, spirit, field);
     });
 
     if(spirit.id){

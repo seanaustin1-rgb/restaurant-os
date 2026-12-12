@@ -138,9 +138,22 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     for (const { definition, venueSpirit } of ROWS) {
       expect(venueSpirit.reviewedAt).toBeNull();
     }
-    // Every source record carries reviewedAt, so every definition gets it.
+    // The 110 reviewed records carry reviewedAt; the 165 unverified 2026-12-11 drafts claim none.
     const withKnowledgeReview = ROWS.filter((r) => r.definition.knowledgeReviewedAt != null);
-    expect(withKnowledgeReview.length).toBe(275);
+    expect(withKnowledgeReview.length).toBe(110);
+    const drafts = ROWS.filter((r) => r.definition.verificationStatus === "UNSOURCED" && r.definition.knowledgeReviewedAt == null);
+    expect(drafts.length).toBe(165);
+  });
+
+  it("does not invent commerce history for unpriced drafts", () => {
+    for (const { definition, offers } of ROWS) {
+      if (definition.knowledgeReviewedAt != null) continue;
+      for (const o of offers) {
+        expect(o.priceUsd).toBeNull();
+        expect(o.priceProvenance ?? "").not.toContain("Sean confirmed");
+        expect(o.syncedAt).toBeNull();
+      }
+    }
   });
 });
 

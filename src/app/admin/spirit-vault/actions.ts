@@ -1,4 +1,5 @@
 "use server";
+import { tastingOverride } from "@/lib/spirit-vault/tasting";
 
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
@@ -34,6 +35,8 @@ export interface SpiritEditInput {
   flavor: Record<string, number>;
   topNotes: string[];
   pairings: string[];
+  /** Nose / palate / finish. Blank or identical to the published note = inherit it. */
+  tasting?: { nose: string | null; palate: string | null; finish: string | null } | null;
   recordStatus: SpiritLifecycleStatus;
   publicationStatus: SpiritLifecycleStatus;
 }
@@ -96,6 +99,8 @@ export async function updateSpirit(input: SpiritEditInput): Promise<void> {
       topNotes,
       pairings,
     };
+    const tasting = tastingOverride(input.tasting, existing.definition.tasting);
+    if (tasting) (overrides as Record<string, unknown>).tasting = tasting;
     // Effective (merged) sensory values = venue override when set, else the
     // shared definition. This is what the guest sees, so it's what we validate.
     const effectiveBody = bodyOverride ?? existing.definition.body;

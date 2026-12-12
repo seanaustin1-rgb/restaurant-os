@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listingToVaultRecord, buildVaultPayloadScript, type VaultListingInput } from "./vault-payload";
+import { listingToVaultRecord, buildVaultPayloadScript, tastingNote, type VaultListingInput } from "./vault-payload";
 
 const baseListing: VaultListingInput = {
   id: "venue-1",
@@ -149,5 +149,28 @@ describe("buildVaultPayloadScript", () => {
     expect(script).toContain("\\u003c/script\\u003e");
     expect(script).toContain("\\u0026");
     expect(script).toContain("\\u2028");
+  });
+});
+
+describe("tasting note on the guest record", () => {
+  const published = { nose: "Rye bread", palate: "Pepper", finish: "Dry", sources: ["https://example.com/review"] };
+
+  it("carries the published note from the shared definition", () => {
+    const rec = listingToVaultRecord({ ...baseListing, definition: { ...baseListing.definition, tasting: published } });
+    expect(rec.tasting).toEqual(published);
+  });
+
+  it("prefers the venue override when Sean has rewritten it", () => {
+    const rec = listingToVaultRecord({
+      ...baseListing,
+      overrides: { tasting: { nose: "Sean's nose", palate: "Sean's palate", finish: "Sean's finish" } },
+      definition: { ...baseListing.definition, tasting: published },
+    });
+    expect(rec.tasting).toMatchObject({ nose: "Sean's nose", palate: "Sean's palate", finish: "Sean's finish" });
+  });
+
+  it("omits the block when there is no note", () => {
+    expect(listingToVaultRecord(baseListing)).not.toHaveProperty("tasting");
+    expect(tastingNote({ nose: " ", palate: "", finish: null })).toBeNull();
   });
 });

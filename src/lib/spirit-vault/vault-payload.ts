@@ -45,6 +45,7 @@ export interface VaultDefinitionInput {
   history?: string | null;
   coordinatesText?: string | null;
   press?: unknown;
+  tasting?: unknown;
   paths?: unknown;
   sources?: unknown;
   sourcingLimitations?: string[];
@@ -73,6 +74,7 @@ export interface VaultOverridesInput {
   flavor?: unknown;
   topNotes?: string[] | null;
   pairings?: unknown;
+  tasting?: unknown;
 }
 
 export interface VaultListingInput {
@@ -131,6 +133,18 @@ function priceDisplay(usd: number | null): string {
 }
 
 /** One VenueSpirit + definition + primary offer -> the guest engine record shape. */
+/** A tasting note is shown only when at least one of nose/palate/finish has text.
+ *  Venue overrides (Sean's edits) win; otherwise the published-source note. */
+export function tastingNote(v: unknown): { nose: string | null; palate: string | null; finish: string | null; sources: string[] } | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const t = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null);
+  const nose = t(o.nose), palate = t(o.palate), finish = t(o.finish);
+  if (!nose && !palate && !finish) return null;
+  const sources = Array.isArray(o.sources) ? o.sources.filter((x): x is string => typeof x === "string") : [];
+  return { nose, palate, finish, sources };
+}
+
 export function listingToVaultRecord(item: VaultListingInput): Record<string, unknown> {
   const d = item.definition;
   // Venue presentation overrides win over the shared definition for this tenant.
@@ -183,6 +197,8 @@ export function listingToVaultRecord(item: VaultListingInput): Record<string, un
   if (d.productionStructured) rec.productionStructured = d.productionStructured;
   rec.prodTags = d.prodTags ?? [];
   if (d.press) rec.press = d.press;
+  const tasting = tastingNote(ov.tasting) ?? tastingNote(d.tasting);
+  if (tasting) rec.tasting = tasting;
   rec.paths = paths(d.paths);
   rec.pairings = ov.pairings ?? d.pairings ?? [];
 

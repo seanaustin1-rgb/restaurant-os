@@ -12,8 +12,8 @@ Covers the 104 live Vault bottles (99 batch + 5 legacy). The 164 drafts come nex
 ## Totals
 
 - Tasting notes: 102/104 (no note for 2 bottles: Boondocks 6 Year needs a label check; Ironclad Honey Cask has no published review)
-- Press entries: 242. 173 verified and showing; the rest are hidden until confirmed
-- Why We Carry It filled: 86/104
+- Press entries: 242. 171 verified and showing; the rest are hidden until confirmed
+- Why We Carry It filled: 85/104
 
 ## No verified accolade, so Why We Carry It stays hidden
 
@@ -36,7 +36,8 @@ Sean's call: leave it blank, or confirm a hidden entry so it can show.
 - `penelope-valencia` (1 hidden entry)
 - `jack-daniels-old-no-7` (2 hidden entries)
 - `four-walls-whiskey` (0 hidden entries)
-- `melvale-straight-rye` (0 hidden entries)
+- `melvale-straight-rye`
+- `rebel-bottled-in-bond` (award hidden until the Rebel 100 vs BiB label is confirmed) (0 hidden entries)
 
 ## Flags for Sean
 
@@ -51,6 +52,7 @@ Sean's call: leave it blank, or confirm a hidden entry so it can show.
 - `rebel-small-batch-reserve`: Current label is 110 proof (older bottles 90.6). Confirm which is on the shelf.
 - `middle-west-straight-rye`: Record id says "straight-rye" but display name is Ported Pumpernickel Rye; notes follow the display name.
 - `four-walls-whiskey`: Four Walls cites "92 Points" on its site for the core Irish American blend, not Bartender's Blend; left off.
+- `new-riff-single-barrel-bourbon`: SFWSC Gold (2022) is cited only by a distributor (skurnik.com), so it's hidden until confirmed.
 - `whistlepig-piggyback-6-year-bourbon`: Thin palate/finish sources; Sean voice pass.
 - `chicken-cock-5-year`: Confirm this is the 90-proof Kentucky Straight Bourbon the WhiskyCast score covers. Existing venue-event press entry (Feb whiskey dinner) is operator data — kept, still unverified.
 - `macallan-12-double-cask`: Dropped the unverified "International Spirits Challenge Gold" entry; no source found.

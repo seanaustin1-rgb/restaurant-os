@@ -678,17 +678,18 @@ function prismaTxStore(db: PrismaLike): SpiritImportTxStore {
     async updateVenueSpirit(id, spiritDefinitionId, row) {
       // Include spiritDefinitionId so a listing on the wrong definition is fixed;
       // slug is written too, so a definition-match with a stale slug reconciles.
+      // Lifecycle (record/publication status) and review metadata are owned by
+      // admin once a listing exists: a re-import never republishes a bottle the
+      // venue unpublished, and never clears who reviewed it. New listings get
+      // their status from the import (createVenueSpirit).
       const data: Prisma.VenueSpiritUncheckedUpdateInput = {
         spiritDefinitionId,
         slug: row.slug,
-        recordStatus: row.recordStatus,
-        publicationStatus: row.publicationStatus,
-        reviewedAt: parseDate(row.reviewedAt),
-        reviewedBy: row.reviewedBy,
       };
       await db.venueSpirit.update({ where: { id }, data });
       // Preserve curated, venue-authored content (written in admin). Each field is
-      // filled only where the row is still empty or holds a static placeholder, and
+      // filled only where the row is still empty or holds one of the exact static
+      // placeholders (never free text that merely starts with "Pending"), and
       // the check and the write happen in ONE conditional statement, so an admin
       // edit committed meanwhile can never be overwritten by the import.
       const fillIfEmpty = async (field: "whyWeCarry" | "seanShort" | "notes", value: string | null) => {
@@ -699,7 +700,7 @@ function prismaTxStore(db: PrismaLike): SpiritImportTxStore {
             OR: [
               { [field]: null },
               { [field]: "" },
-              { [field]: { startsWith: "Pending", mode: "insensitive" } },
+              ...STATIC_PLACEHOLDERS.map((p) => ({ [field]: p })),
             ],
           },
           data: { [field]: value },
@@ -779,6 +780,9 @@ function prismaTxStore(db: PrismaLike): SpiritImportTxStore {
 function json(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull {
   return v == null ? Prisma.DbNull : (v as Prisma.InputJsonValue);
 }
+
+/** Exact placeholder strings the old static data wrote into curated fields. */
+const STATIC_PLACEHOLDERS = ["Pending Sean review.", "Pending", "Pending."];
 
 /** A curated string worth keeping — present and not blank. */
 function nonEmpty(v: string | null | undefined): v is string {

@@ -1088,8 +1088,9 @@ function renderDetail(i){
       `<div class="fact-item"><span class="fd">◆</span><span class="ft">${f}</span></div>`).join('')}`;
 
   const PATHS = [['lighter','◇','Lighter'],['similar','◆','Similar'],['adventurous','✦','Adventurous']];
+  const picks = pathsFor(b, BOTTLES, CAT_GROUPS);
   const compareBody = PATHS.map(([key,mark,label])=>{
-    const rows = (b.paths?.[key]||[]).map(cmpRow).join('');
+    const rows = (picks[key]||[]).map(cmpRow).join('');
     return rows ? `<div class="path-label"><span class="pl-mark">${mark}</span>${label}</div>${rows}` : '';
   }).join('');
 
@@ -1202,6 +1203,79 @@ function chipRow(el, options, key){
 
 // Guest-facing category tabs → the record categories each one covers.
 // Every published category must land in a tab (checked by the vault tests).
+// ── Compare & continue: automatic suggestions ──
+// Bottles with no hand-picked Lighter / Similar / Adventurous entries get them
+// from the guest Vault itself: same tab group, ranked by proof and the bottle's
+// flavor profile. Only guest-visible bottles are suggested (each row opens a
+// dossier), and every "why" line states a fact from the records (proof, age,
+// category, profile) — nothing is invented. Hand-picked entries always win.
+function autoPaths(b, pool, groups, exclude, skip){
+  const AX = ['Sweet','Oak','Spice','Fruit','Smoke','Earth','Herbal'];
+  const groupOf = (cat) => {
+    for (const [g, cats] of Object.entries(groups || {})) if (cats && cats.includes(cat)) return g;
+    return null;
+  };
+  const g = groupOf(b.cat);
+  const peers = pool.filter(x => x.id !== b.id && (g ? groupOf(x.cat) === g : x.cat === b.cat));
+  if (!peers.length) return {lighter:[], similar:[], adventurous:[]};
+  const fv = (x) => AX.map(k => Number(x.flavor?.[k] ?? 0)).concat([Number(x.body ?? 5)]);
+  const dist = (a, c) => { const p = fv(a), q = fv(c); return Math.sqrt(p.reduce((t, v, i) => t + (v - q[i]) ** 2, 0)); };
+  const pf = (x) => (typeof x.proofN === 'number' && isFinite(x.proofN)) ? x.proofN : null;
+  const bp = pf(b);
+  // Style strings sometimes repeat the proof ("… · 120 Proof"); show it once.
+  const styleOf = (x) => String(x.style || x.cat || '').split(' · ').filter(t => !/^[\d.]+\s*proof$/i.test(t.trim())).join(' · ');
+  const label = (x) => [pf(x) != null ? `${pf(x)} Proof` : null, styleOf(x)].filter(Boolean).join(' · ');
+  const used = new Set(exclude || []);
+  const row = (x, why) => { used.add(x.id); return {ref:x.id, name:x.name, d:label(x), why}; };
+  // Same category first (an amaro before a vermouth), then closest profile.
+  const byDist = peers.map(x => ({x, d: dist(b, x), other: x.cat === b.cat ? 0 : 1}))
+    .sort((a, c) => a.other - c.other || a.d - c.d || String(a.x.name).localeCompare(String(c.x.name)));
+
+  // Lighter: the closest-profile peers at least 5 proof gentler.
+  const want = (k) => !(skip && skip.has(k));
+  const lighter = (bp == null || !want('lighter')) ? [] : byDist
+    .filter(({x}) => !used.has(x.id) && pf(x) != null && pf(x) <= bp - 5)
+    .slice(0, 2)
+    .map(({x}) => row(x, `Gentler at ${pf(x)} proof (this one is ${bp})`));
+
+  // Similar: closest flavor profile, within 15 proof when both are known.
+  const similar = !want('similar') ? [] : byDist
+    .filter(({x}) => !used.has(x.id) && (bp == null || pf(x) == null || Math.abs(pf(x) - bp) <= 15))
+    .slice(0, 2)
+    .map(({x}) => row(x, x.cat === b.cat ? `Closest flavor profile among our ${b.cat.toLowerCase()} pours` : `Close flavor profile · ${x.cat}`));
+
+  // Adventurous: a step out — higher proof, or the profile that differs most
+  // on this bottle's quietest flavor axis.
+  const fb = fv(b);
+  const quiet = AX.reduce((m, k, i) => (fb[i] < fb[m] ? i : m), 0);
+  const adventurous = [];
+  if (!want('adventurous')) return {lighter, similar, adventurous};
+  const hot = bp == null ? null : byDist.find(({x}) => !used.has(x.id) && pf(x) != null && pf(x) >= bp + 10);
+  if (hot) adventurous.push(row(hot.x, `Bigger at ${pf(hot.x)} proof (this one is ${bp})`));
+  const bold = peers
+    .filter(x => !used.has(x.id) && fv(x)[quiet] >= fb[quiet] + 3)
+    .sort((a, c) => fv(c)[quiet] - fv(a)[quiet] || String(a.name).localeCompare(String(c.name)))[0];
+  if (bold) adventurous.push(row(bold, `Much more ${AX[quiet].toLowerCase()} in its flavor profile`));
+  return {lighter, similar, adventurous};
+}
+// Final Compare & Continue rows per section: hand-picked rows that open a guest
+// dossier win; empty sections get automatic picks, never repeating a bottle that
+// is already shown in another section.
+function pathsFor(b, pool, groups){
+  const ids = new Set(pool.map(x => x.id));
+  const curated = {};
+  const shown = new Set();
+  for (const k of ['lighter','similar','adventurous']) {
+    curated[k] = (b.paths?.[k] || []).filter(c => c && c.ref && ids.has(c.ref) && c.ref !== b.id);
+    curated[k].forEach(c => shown.add(c.ref));
+  }
+  // Only fill sections with no hand-picked rows, so curated sections don't use up candidates.
+  const skip = new Set(['lighter','similar','adventurous'].filter(k => curated[k].length));
+  const auto = autoPaths(b, pool, groups, shown, skip);
+  const out = {};
+  for (const k of ['lighter','similar','adventurous']) out[k] = curated[k].length ? curated[k] : auto[k];
+  return out;
+}
 const CAT_GROUPS = {
   'All': null,
   'Bourbon': ['Bourbon'],

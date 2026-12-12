@@ -36,8 +36,8 @@ Sean's call: leave it blank, or confirm a hidden entry so it can show.
 - `penelope-valencia` (1 hidden entry)
 - `jack-daniels-old-no-7` (2 hidden entries)
 - `four-walls-whiskey` (0 hidden entries)
-- `melvale-straight-rye`
-- `rebel-bottled-in-bond` (award hidden until the Rebel 100 vs BiB label is confirmed) (0 hidden entries)
+- `melvale-straight-rye` (0 hidden entries)
+- `rebel-bottled-in-bond` (1 hidden entry: award is for Rebel 100)
 
 ## Flags for Sean
 

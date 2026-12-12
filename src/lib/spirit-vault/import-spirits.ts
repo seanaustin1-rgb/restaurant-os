@@ -686,11 +686,16 @@ function prismaTxStore(db: PrismaLike): SpiritImportTxStore {
         reviewedAt: parseDate(row.reviewedAt),
         reviewedBy: row.reviewedBy,
       };
-      // Preserve curated, venue-authored content: only overwrite when the
-      // incoming value is present — never null a curated field from the payload.
-      if (nonEmpty(row.whyWeCarry)) data.whyWeCarry = row.whyWeCarry;
-      if (nonEmpty(row.seanShort)) data.seanShort = row.seanShort;
-      if (nonEmpty(row.notes)) data.notes = row.notes;
+      // Preserve curated, venue-authored content. These fields are written in
+      // admin by the venue; the import only fills them when the row has none, so
+      // a re-import never overwrites or blanks what the venue wrote.
+      const existing = await db.venueSpirit.findUnique({
+        where: { id },
+        select: { whyWeCarry: true, seanShort: true, notes: true },
+      });
+      if (nonEmpty(row.whyWeCarry) && !nonEmpty(existing?.whyWeCarry)) data.whyWeCarry = row.whyWeCarry;
+      if (nonEmpty(row.seanShort) && !nonEmpty(existing?.seanShort)) data.seanShort = row.seanShort;
+      if (nonEmpty(row.notes) && !nonEmpty(existing?.notes)) data.notes = row.notes;
       if (row.overrides != null) data.overrides = json(row.overrides);
       await db.venueSpirit.update({ where: { id }, data });
     },

@@ -38,9 +38,11 @@
  *   • --confirm-target must ALSO equal that ref (a conscious, typed acknowledgement).
  *   • Refuses when NODE_ENV=production (the process, not the database).
  *
- * Re-running is safe: rows update in place, and curated venue fields (Why We
- * Carry It, Sean's Notes, curator cue) are never blanked by an empty import value,
- * so text Sean writes in admin survives a later import.
+ * Re-running is safe for admin edits: rows update in place, but the venue's
+ * curated fields (Why We Carry It, Sean's Notes, curator cue) are only filled when
+ * the database has none — a value already there, e.g. one Sean wrote in admin, is
+ * never overwritten. Admin edits to the shared dossier live in
+ * VenueSpirit.overrides, which the import never touches.
  *
  * Idempotent, transactional, seed-first price history — see src/lib/spirit-vault/
  * import-spirits.ts. Reuses the merged transform + validate + loader (#137).
@@ -82,6 +84,17 @@ function targetIdentity(dbUrl: string | undefined): { token: string; host: strin
 }
 
 /** Supabase pooler URLs (transaction mode) — not safe for interactive transactions. */
+/** True only for the direct Supabase host of `ref` on the default Postgres port. */
+function isExactDirectHost(dbUrl: string | undefined, ref: string): boolean {
+  if (!dbUrl || !ref) return false;
+  try {
+    const u = new URL(dbUrl);
+    return u.hostname.toLowerCase() === `db.${ref}.supabase.co` && (u.port === "" || u.port === "5432");
+  } catch {
+    return false;
+  }
+}
+
 function isPooledUrl(dbUrl: string | undefined): boolean {
   if (!dbUrl) return false;
   return /pooler\.supabase\.com/i.test(dbUrl) || /:6543(\/|$)/.test(dbUrl) || /pgbouncer=true/i.test(dbUrl);
@@ -265,6 +278,16 @@ async function main() {
     if (prodRef !== target.token) {
       console.error(
         `\nRefusing to apply: DATABASE_URL points at "${target.token}", not the production ref "${prodRef}".`,
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    // Authorize on the HOST, not on anything else in the URL: a direct Supabase
+    // connection must be exactly db.<prodRef>.supabase.co on the default port.
+    if (!isExactDirectHost(process.env.DATABASE_URL, prodRef)) {
+      console.error(
+        `\nRefusing to apply: DATABASE_URL host must be exactly db.${prodRef}.supabase.co (port 5432).\n` +
+          `Got "${target.host}". Run with DATABASE_URL="$DIRECT_URL".`,
       );
       await prisma.$disconnect();
       process.exit(1);

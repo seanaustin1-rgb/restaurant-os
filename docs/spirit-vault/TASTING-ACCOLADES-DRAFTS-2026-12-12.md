@@ -23,11 +23,8 @@ The second pass covers the draft bottles. The 104 live bottles were done in PR #
 | Rey Supremo Gran Reserve Blanco Rosa | No | Label confirmed (Gran Reserve Tequila Blanco Rosa, 80 proof). No published tasting notes exist; needs Sean's tasting. |
 | Rupes Amaro | No | Label confirmed: Rupes Amaro (standard, Calabria). No published tasting notes; needs Sean's tasting. |
 | Vigo Amaro | Yes | Philadelphia Distilling publishes only a one-line description; needs Sean's notes. |
-| Carlo Alberto Vermouth Riserva | Yes | Assumed the Rosso Riserva; confirm the label (Carlo Alberto also makes Bianco and Extra Dry). |
 | Haavaldsen Aquavit | No | Håvaldsen makes more than one aquavit (e.g. Triple Cask, Kimerud); confirm which bottle before adding notes. |
-| Haavaldsen Kimerud Botanical Gin | Yes | Kimerud makes several gins; confirm this is the Distilled/Botanical gin before publishing. |
-| Haavaldsen Kimerud Pink Gin | Yes | Published notes are thin; add your own tasting. |
-| Market Alley Gin | No | No published listing found for Market Alley Gin; confirm the producer from the label. |
+| Market Alley Gin | No | Published notes are thin; add your own tasting. |
 | Príncipe de los Apóstoles Mate Gin Rosa | No | Published notes cover the original Mate Gin, not the Rosa Mosqueta (35%); needs Sean's tasting or the producer sheet. |
 
 ## Skipped (no research saved)
@@ -61,4 +58,5 @@ Some competition result pages (USA Spirits Ratings, Bartender Spirits Awards) li
 - **Lighthouse:** confirmed New Zealand. **Willett Family Estate bourbon:** confirmed 126.2 proof from the label.
 - **Rey Supremo Rosa and Rupes:** labels confirmed, but no published tasting notes exist. Both need your own tasting.
 - **Don Fulano Añejo (80), Don Fulano Fuerte (100), Terralta Reposado (80):** labels match the records.
-- **Still open:** the Carlo Alberto label, and photos of the two Kimerud bottles (they weren't among yesterday's 11 photos).
+- **Kimerud:** the Botanical Gin is 42.2% (84.4 proof). The Pink is a gin with raspberry flavor at 38% (76 proof), and it now has a short note. Both labels say "over 10 botanicals".
+- **Carlo Alberto:** it's the Riserva Red Vermouth (Vermouth di Torino Superiore), as assumed.

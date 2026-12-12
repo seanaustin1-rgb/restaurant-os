@@ -599,11 +599,11 @@ function makeBatchSpirit(config){
       // Unpriced records claim no provenance and no recorded date.
       priceProvenance:config.priceUsd == null && !config.toastItemGuid ? null : config.toastItemGuid
         ? 'Price and item identity from the Toast POS menu (toastItemGuid); Toast is the commerce source of truth.'
-        : 'Sean confirmed current Echo menu price on 2026-07-26; temporary venue commerce value pending Toast integration.',
+        : (config.priceProvenance || 'Sean confirmed current Echo menu price on 2026-07-26; temporary venue commerce value pending Toast integration.'),
       priceIsTemporary:!config.toastItemGuid,
       availability:null,
       source:config.toastItemGuid ? 'Toast' : 'Sean',
-      sourceRecordedAt:config.priceUsd == null && !config.toastItemGuid ? null : '2026-07-26',
+      sourceRecordedAt:config.priceUsd == null && !config.toastItemGuid ? null : (config.priceRecordedAt || '2026-07-26'),
     },
     provenance:{addedAt:'2026-07-26',updatedAt:'2026-07-26',reviewedAt:null,reviewedBy:null,sources:sourceObjects,sourcingLimitations:config.sourcingLimitations || []},
     sourceUrls:sourceObjects.map(source=>source.url),

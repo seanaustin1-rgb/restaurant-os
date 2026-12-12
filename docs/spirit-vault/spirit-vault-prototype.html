@@ -1196,21 +1196,35 @@ function chipRow(el, options, key){
     `<button class="fchip${filters[key]===o?' on':''}" onclick="setFilter('${key}','${o.replace(/'/g,"\\'")}')">${o}</button>`).join('');
 }
 
+// Guest-facing category tabs → the record categories each one covers.
+// Every published category must land in a tab (checked by the vault tests).
+const CAT_GROUPS = {
+  'All': null,
+  'Bourbon': ['Bourbon'],
+  'Rye': ['Rye'],
+  'American': ['American Whiskey','Tennessee','American Single Malt'],
+  'Scotch & World': ['Scotch','Irish','Japanese','Canadian','Blended'],
+  'Agave': ['Agave'],
+  'Rum': ['Rum'],
+  'Gin': ['Gin'],
+  'Vodka': ['Vodka'],
+  'Amaro & Aperitivo': ['Amaro','Aperitivo','Vermouth','Digestivo'],
+};
 function setFilter(key,val){ filters[key]=val; renderVault(); }
 
 function renderVault(){
-  chipRow('fCat', ['All','Bourbon','Rye','American','Scotch','Agave','Rum'], 'cat');
+  chipRow('fCat', Object.keys(CAT_GROUPS), 'cat');
   chipRow('fProof', Object.keys(PROOF_BUCKETS), 'proof');
   chipRow('fFlavor', Object.keys(FLAVOR_LEANS), 'flavor');
 
   const list = BOTTLES.map((b,i)=>({b,i})).filter(({b})=>
-    (filters.cat==='All' || b.cat===filters.cat) &&
+    (filters.cat==='All' || (CAT_GROUPS[filters.cat]||[filters.cat]).includes(b.cat)) &&
     PROOF_BUCKETS[filters.proof](b) &&
     FLAVOR_LEANS[filters.flavor](b)
   );
 
   document.getElementById('vaultCount').textContent =
-    list.length + ' OF ' + BOTTLES.length + ' DOSSIERS · ' + SPIRIT_COLLECTION_TARGET + ' AT LAUNCH';
+    (list.length === BOTTLES.length ? BOTTLES.length + ' DOSSIERS' : list.length + ' OF ' + BOTTLES.length + ' DOSSIERS');
 
   document.getElementById('vaultGrid').innerHTML = list.map(({b,i})=>`
     <div class="vcard" onclick="navTo(${i})">

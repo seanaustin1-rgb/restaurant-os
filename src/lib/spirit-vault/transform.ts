@@ -87,6 +87,7 @@ export interface SpiritDefinitionRow {
   finish: number | null;
   flavor: unknown | null;
   topNotes: string[];
+  tasting: unknown | null;
   whyShort: string | null;
   why: string | null;
   production: unknown | null;
@@ -262,6 +263,7 @@ export function guestRecordToRows(r: GuestRecord): TransformResult {
     history: nz(r.dist?.history),
     coordinatesText: nz(r.dist?.coord),
     press: r.press ?? null,
+    tasting: r.tasting ?? null,
     paths: r.paths ?? null,
     sources: r.provenance?.sources ?? null,
     sourcingLimitations: Array.isArray(r.provenance?.sourcingLimitations)

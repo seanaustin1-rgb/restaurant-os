@@ -822,6 +822,7 @@ function definitionData(row: SpiritDefinitionRow): Prisma.SpiritDefinitionUnchec
     history: row.history,
     coordinatesText: row.coordinatesText,
     press: json(row.press),
+    tasting: json(row.tasting),
     paths: json(row.paths),
     sources: json(row.sources),
     sourcingLimitations: row.sourcingLimitations,

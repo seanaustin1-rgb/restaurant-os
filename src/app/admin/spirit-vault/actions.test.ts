@@ -25,7 +25,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { updateSpirit, type SpiritEditInput } from "./actions";
+import { updateSpirit, tastingOverride, type SpiritEditInput } from "./actions";
 
 const baseInput: SpiritEditInput = {
   id: "venue_1",
@@ -97,5 +97,32 @@ describe("updateSpirit — sensory edits are venue-local overrides", () => {
       updateSpirit({ ...baseInput, recordStatus: "DRAFT", publicationStatus: "PUBLISHED" }),
     ).rejects.toThrow(/publication/i);
     expect(h.venueUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("tasting note — venue override only when Sean changes it", () => {
+  it("stores nothing when the form tasting is blank", async () => {
+    await updateSpirit({ ...baseInput, tasting: { nose: "  ", palate: null, finish: "" } });
+    const arg = h.venueUpdate.mock.calls[0][0] as { data: { overrides: Record<string, unknown> } };
+    expect(arg.data.overrides).not.toHaveProperty("tasting");
+  });
+
+  it("stores Sean's rewrite on VenueSpirit.overrides, never the definition", async () => {
+    await updateSpirit({ ...baseInput, tasting: { nose: "Campfire and cherry", palate: "Rye bread", finish: "Long" } });
+    const arg = h.venueUpdate.mock.calls[0][0] as { data: { overrides: Record<string, unknown> } };
+    expect(arg.data.overrides.tasting).toEqual({ nose: "Campfire and cherry", palate: "Rye bread", finish: "Long" });
+    expect(h.defUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("tastingOverride", () => {
+  const published = { nose: "Caramel", palate: "Spice", finish: "Long", sources: ["https://x"] };
+  it("returns null when unchanged from the published note", () => {
+    expect(tastingOverride({ nose: "Caramel", palate: "Spice", finish: "Long" }, published)).toBeNull();
+  });
+  it("returns the edit when any field differs", () => {
+    expect(tastingOverride({ nose: "Caramel", palate: "Spice", finish: "Short" }, published)).toEqual({
+      nose: "Caramel", palate: "Spice", finish: "Short",
+    });
   });
 });

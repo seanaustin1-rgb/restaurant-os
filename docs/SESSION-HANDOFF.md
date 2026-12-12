@@ -15,6 +15,12 @@
 > prices hidden and the 5 off-menu bottles removed (104 guest bottles). Backup is at
 > `index.html.bak-20261211`. No drafts were shipped live.
 
+> **🥃 2026-12-12 — Vault tasting notes + accolade-based Why We Carry It (stacked on #181, not merged):**
+> Branch `spirit-vault/tasting-notes-why-we-carry` adds `SpiritDefinition.tasting` (migration
+> `20261212090000_spirit_definition_tasting`, **not run**), a Nose/Palate/Finish editor in admin (stored as a
+> venue override), and sourced tasting/press/whyWeCarry for all 104 live bottles. See
+> `docs/spirit-vault/TASTING-ACCOLADES-2026-12-12.md`. **Next: the same pass for the 164 drafts.**
+
 ## Resume a session
 
 **Paste this into a fresh session to resume (laptop / next session):**

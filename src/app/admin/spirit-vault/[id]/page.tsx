@@ -43,6 +43,7 @@ export default async function SpiritEditPage({ params }: { params: { id: string 
     flavor?: unknown;
     topNotes?: unknown;
     pairings?: unknown;
+    tasting?: unknown;
   };
   const ovTopNotes = asStrings(ov.topNotes);
   const ovPairings = asStrings(ov.pairings);
@@ -72,10 +73,17 @@ export default async function SpiritEditPage({ params }: { params: { id: string 
           flavor: asFlavor(ov.flavor ?? item.definition.flavor),
           topNotes: ovTopNotes.length ? ovTopNotes : item.definition.topNotes,
           pairings: ovPairings.length ? ovPairings : asStrings(item.definition.pairings),
+          tasting: tastingFields(ov.tasting ?? item.definition.tasting),
           recordStatus: item.recordStatus,
           publicationStatus: item.publicationStatus,
         }}
       />
     </main>
   );
+}
+
+function tastingFields(v: unknown): { nose: string; palate: string; finish: string } {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const s = (x: unknown) => (typeof x === "string" ? x : "");
+  return { nose: s(o.nose), palate: s(o.palate), finish: s(o.finish) };
 }

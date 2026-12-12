@@ -18,6 +18,7 @@ export interface SpiritEditInitial {
   flavor: Record<string, number>;
   topNotes: string[];
   pairings: string[];
+  tasting: { nose: string; palate: string; finish: string };
   recordStatus: SpiritLifecycleStatus;
   publicationStatus: SpiritLifecycleStatus;
 }
@@ -78,6 +79,9 @@ export function SpiritEditForm({ initial }: { initial: SpiritEditInitial }) {
     initial.topNotes[2] ?? "",
   ]);
   const [pairings, setPairings] = useState(initial.pairings.join(", "));
+  const [nose, setNose] = useState(initial.tasting.nose);
+  const [palate, setPalate] = useState(initial.tasting.palate);
+  const [tFinish, setTFinish] = useState(initial.tasting.finish);
   const [recordStatus, setRecordStatus] = useState<SpiritLifecycleStatus>(initial.recordStatus);
   const [publicationStatus, setPublicationStatus] = useState<SpiritLifecycleStatus>(initial.publicationStatus);
 
@@ -104,6 +108,7 @@ export function SpiritEditForm({ initial }: { initial: SpiritEditInitial }) {
           flavor,
           topNotes: topNotes.map((t) => t.trim()).filter(Boolean),
           pairings: pairings.split(/[,\n]/).map((s) => s.trim()).filter(Boolean),
+          tasting: { nose: nullIfBlank(nose), palate: nullIfBlank(palate), finish: nullIfBlank(tFinish) },
           recordStatus,
           publicationStatus,
         });
@@ -126,6 +131,15 @@ export function SpiritEditForm({ initial }: { initial: SpiritEditInitial }) {
         <Textarea label="Why we carry it" hint="Guest-facing. General merit - no fabricated venue claims." value={whyWeCarry} onChange={setWhyWeCarry} />
         <Textarea label="Curator cue" hint='Short quote shown above the drawers, e.g. "Ask for it neat."' value={seanShort} onChange={setSeanShort} rows={2} />
         <Textarea label="Sean's Notes" hint="Signed note in the gold drawer. Leave blank to hide it." value={notes} onChange={setNotes} />
+      </div>
+
+      {/* Tasting note — starts from published producer/critic notes; edits stay venue-local */}
+      <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+        <h2 className="text-sm font-medium text-ink-text">Tasting note</h2>
+        <p className="text-xs text-muted">Pre-filled from published reviews. Rewrite it in your words any time; clear all three to fall back to the published note.</p>
+        <Textarea label="Nose" value={nose} onChange={setNose} rows={2} />
+        <Textarea label="Palate" value={palate} onChange={setPalate} rows={2} />
+        <Textarea label="Finish" value={tFinish} onChange={setTFinish} rows={2} />
       </div>
 
       {/* Flavor */}

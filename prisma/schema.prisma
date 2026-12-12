@@ -1432,6 +1432,9 @@ model SpiritDefinition {
   finish   Int      @default(5) // 0–10 (DB CHECK)
   flavor   Json? // { Sweet, Oak, Spice, Fruit, Smoke, Earth, Herbal } 0–10
   topNotes String[] // exactly 3 for published, ranked
+  // Published-source tasting note { nose, palate, finish, sources[] } — paraphrased
+  // from producer/critic notes; a venue may override it on VenueSpirit.overrides.
+  tasting  Json?
 
   // ── General editorial (bottle merit — NOT venue framing) ──
   whyShort String? // above-the-fold sentence

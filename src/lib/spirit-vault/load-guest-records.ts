@@ -46,6 +46,7 @@ export function loadGuestRecords(vaultDir: string = VAULT_DIR): GuestRecord[] {
   const dataJs = readFileSync(join(vaultDir, "spirit-vault-data.js"), "utf8");
 
   const formatMoneySrc = extractFunction(html, "formatMoney");
+  const guestTextSrc = extractFunction(html, "guestText");
   const makeBatchSrc = extractFunction(html, "makeBatchSpirit");
 
   // eslint-disable-next-line no-new-func -- controlled eval of first-party repo
@@ -58,6 +59,7 @@ export function loadGuestRecords(vaultDir: string = VAULT_DIR): GuestRecord[] {
   // records aren't built by makeBatchSpirit, so they have no `_config`.
   const runner = new Function(`
     ${formatMoneySrc}
+    ${guestTextSrc}
     ${makeBatchSrc}
     var __makeBatchSpirit = makeBatchSpirit;
     function makeBatchSpiritWithConfig(config){

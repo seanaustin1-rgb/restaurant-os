@@ -536,7 +536,7 @@ function makeBatchSpirit(config){
   const ageText = config.ageText || 'NAS';
   // Numeric proof always wins (clean "90"); proofDisplay is only the label for
   // barrel/varying/cask-strength bottles where proofN is intentionally null.
-  const proofText = config.proofN != null ? String(config.proofN) : (config.proofDisplay || 'Pending');
+  const proofText = config.proofN != null ? String(config.proofN) : (guestText(config.proofDisplay) ? config.proofDisplay : '—');
   const flavor = config.flavor || {Sweet:5,Oak:5,Spice:5,Fruit:4,Smoke:1,Earth:3,Herbal:2};
 
   return {
@@ -578,9 +578,10 @@ function makeBatchSpirit(config){
     dist:{
       name:config.distilleryName || config.producer || config.brand,
       place:[config.city, config.region, config.country || 'USA'].filter(Boolean).join(' · '),
-      coord:config.coordinatesText || 'Pending',
-      history:config.history || `${config.brand} production background is sourced for this draft; venue-ready story copy is pending Sean review.`,
-      timeline:config.timeline || [['Draft','Timeline pending source review']],
+      // Missing story facts stay empty and are not rendered — guests never see draft placeholders.
+      coord:config.coordinatesText || '',
+      history:config.history || '',
+      timeline:config.timeline || [],
     },
     btb:{stats:config.statTiles || [], facts:config.facts || []},
     notes:'Pending Sean review.',
@@ -1038,7 +1039,7 @@ function renderDetail(i){
     </div>`;
 
   const madeBody = `
-    <div class="spec-grid">${b.production.map(p=>
+    <div class="spec-grid">${b.production.filter(p=>guestText(p[1])).map(p=>
       `<div class="spec-cell${p[2]?' wide':''}"><div class="sl">${p[0]}</div><div class="sv">${p[1]}</div></div>`).join('')}</div>
     <div class="prod-tags">${b.prodTags.map(t=>`<span class="prod-tag">${t}</span>`).join('')}</div>`;
 
@@ -1073,15 +1074,15 @@ function renderDetail(i){
       </div>
       <div class="dist-loc">
         <div class="dn">${b.dist.name}</div>
-        <div class="dp">${b.dist.place}<br><span class="dcoord">${b.dist.coord}</span></div>
+        <div class="dp">${b.dist.place}${guestText(b.dist.coord) ? `<br><span class="dcoord">${b.dist.coord}</span>` : ''}</div>
       </div>
     </div>
-    <p class="dist-history">${b.dist.history}</p>
-    <div class="timeline">${b.dist.timeline.map(t=>
-      `<div class="tl-item"><div class="tl-year">${t[0]}</div><div class="tl-text">${t[1]}</div></div>`).join('')}</div>
-    <div class="btb-stats" style="margin-top:20px;">${b.btb.stats.map(s=>
-      `<div class="btb-stat"><div class="v">${s[1]}</div><div class="l">${s[0]}</div></div>`).join('')}</div>
-    ${b.btb.facts.map(f=>
+    ${guestText(b.dist.history) ? `<p class="dist-history">${b.dist.history}</p>` : ''}
+    ${(b.dist.timeline||[]).filter(t=>guestText(t[1])).length ? `<div class="timeline">${b.dist.timeline.filter(t=>guestText(t[1])).map(t=>
+      `<div class="tl-item"><div class="tl-year">${t[0]}</div><div class="tl-text">${t[1]}</div></div>`).join('')}</div>` : ''}
+    ${(b.btb.stats||[]).length ? `<div class="btb-stats" style="margin-top:20px;">${b.btb.stats.map(s=>
+      `<div class="btb-stat"><div class="v">${s[1]}</div><div class="l">${s[0]}</div></div>`).join('')}</div>` : ''}
+    ${(b.btb.facts||[]).filter(guestText).map(f=>
       `<div class="fact-item"><span class="fd">◆</span><span class="ft">${f}</span></div>`).join('')}`;
 
   const PATHS = [['lighter','◇','Lighter'],['similar','◆','Similar'],['adventurous','✦','Adventurous']];
@@ -1211,6 +1212,12 @@ const CAT_GROUPS = {
   'Vodka': ['Vodka'],
   'Amaro & Aperitivo': ['Amaro','Aperitivo','Vermouth','Digestivo'],
 };
+// True when a value is real guest copy, false for blanks and internal draft placeholders
+// ("Pending", "Pending source confirmation", "…pending Sean review", "Timeline pending …").
+function guestText(v){
+  const t = String(v ?? '').trim();
+  return !!t && !/^pending\b/i.test(t) && !/pending (sean|source|producer) (review|confirmation|detail)|venue-ready story copy|timeline pending/i.test(t);
+}
 function setFilter(key,val){ filters[key]=val; renderVault(); }
 
 function renderVault(){
@@ -1232,7 +1239,7 @@ function renderVault(){
       <span class="vstatus ${b.status[0].k}"></span>
       ${bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
       <div class="vn">${b.name}</div>
-      <div class="vd">${b.cat} · ${b.proof} Proof<br>${b.price} · ${b.age}</div>
+      <div class="vd">${b.cat}${b.proof !== '—' ? ` · ${b.proof} Proof` : ''}<br>${b.price} · ${b.age}</div>
     </div>`).join('')
     || '';
 }

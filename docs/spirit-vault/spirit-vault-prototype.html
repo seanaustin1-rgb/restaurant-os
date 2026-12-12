@@ -96,12 +96,13 @@ body::before{
 .bn-dot{width:5px;height:5px;border-radius:50%;background:var(--smoke);opacity:0.4;transition:all 0.25s;cursor:pointer;}
 .bn-dot.on{background:var(--gold-light);opacity:1;transform:scale(1.25);}
 .bn-vault-link{
-  background:none;border:none;cursor:pointer;
-  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.18em;
-  text-transform:uppercase;color:var(--muted);padding:6px 0 0;
-  transition:color 0.2s;display:block;margin:0 auto;
+  background:var(--gold-dim);border:1px solid var(--gold-border);cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:12px;font-weight:500;letter-spacing:0.12em;
+  text-transform:uppercase;color:var(--gold-light);padding:9px 16px;min-height:40px;
+  transition:background 0.2s,color 0.2s;display:block;margin:8px auto 0;white-space:nowrap;
 }
-.bn-vault-link:hover{color:var(--gold-light);}
+@media (max-width:360px){.bn-vault-link{font-size:10.5px;letter-spacing:0.08em;padding:9px 10px;}}
+.bn-vault-link:hover{background:var(--gold-border);color:var(--cream);}
 /* Contextual back control — appears only when arriving via a Compare & Continue link */
 .bn-back{
   display:none;width:100%;min-height:44px;box-sizing:border-box;
@@ -110,7 +111,7 @@ body::before{
   color:var(--gold-light);cursor:pointer;text-align:left;
   font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;
   padding:0 18px;transition:background 0.2s;
-  position:sticky;top:106px;z-index:89;backdrop-filter:blur(10px);
+  position:sticky;top:142px;z-index:89;backdrop-filter:blur(10px);
 }
 .bn-back.show{display:flex;}
 .bn-back:hover{background:var(--gold-border);}
@@ -467,7 +468,7 @@ body::before{
       <div class="bn-center">
         <div class="bn-index" id="bnIndex">01 / 05</div>
         <div class="bn-dots" id="bnDots"></div>
-        <button class="bn-vault-link" onclick="showVault()">◈ Open the Vault</button>
+        <button class="bn-vault-link" onclick="showVault()">◈ Back to Vault Main</button>
       </div>
       <button class="bn-btn" onclick="stepBottle(1)">›</button>
     </div>

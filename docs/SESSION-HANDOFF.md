@@ -68,6 +68,20 @@ Repo: **https://github.com/seanaustin1-rgb/restaurant-os** (private)
 
 ---
 
+## 📝 Spirit Vault side-track — 2026-12-12 (does not change the V1 gate above)
+
+- Live guest Vault is the static page at stonegrilleandtaphouse.com/echos-reserve/vault/ —
+  Bluehost addon-domain root is `public_html/website_f69777da/` (NOT `public_html/`, which is
+  thecoppercrust.com). Build = inline `docs/spirit-vault/spirit-vault-data.js` into
+  `spirit-vault-prototype.html`. Back up the live index.html before every upload; Sean approves each upload.
+- Merged + live: #186 (category tabs), #187 ("Back to Vault Main" button), #188 (placeholder text hidden).
+- #189 (vault/distillery-stories): sourced distillery stories for 170 of 175 bottles plus origin fixes,
+  and the Codex follow-ups from #188 (proof/place screened through guestText for DB-backed records;
+  Chicken Cock compare entry corrected). Still blank on purpose (no reliable source): Agavales, Crop x2,
+  Pomela, Il Tramonto. Awaiting Sean's OK to merge + upload.
+- outfrontdata.com/vault is empty because production has no Vault rows (importer writes demo only);
+  a production-import PR was offered, Sean would run it himself. Not started.
+
 ## ⏱️ RESUME HERE — 2026-10-18 — STATE RECONSTRUCTED · V1 GATE ON STONE IS THE ONLY PRIORITY
 
 **`main` tip: `aca6546`** (#173, strategy doc). This block was rebuilt from `git log`, the GitHub

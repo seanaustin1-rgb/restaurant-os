@@ -5,8 +5,8 @@ The second pass covers the draft bottles. The 104 live bottles were done in PR #
 ## What changed
 
 - 166 draft bottles researched. 158 now have a tasting note (nose, palate, finish, with sources).
-- 140 verified accolades written as press. Only verified entries show on the page.
-- 86 bottles have a whyWeCarry built from verified awards or scores. The rest keep it hidden. No Claude-written text remains in whyWeCarry.
+- 135 verified accolades written as press. Only verified entries show on the page.
+- 84 bottles have a whyWeCarry built from verified awards or scores. The rest keep it hidden. No Claude-written text remains in whyWeCarry.
 - New rule for whyWeCarry: Bronze medals and scores under 88 can appear as press, but never as a reason we carry the bottle.
 - Sean's Notes and the seanShort cue were not touched. They stay empty until Sean writes them.
 
@@ -52,3 +52,6 @@ Ironclad Small Batch Bourbon, Willett Family Estate Small Batch Bourbon 4 Year, 
 ## Unverified press
 
 14 bottles have only unverified press. Usually the award was cited by a retailer, or the year was not published. Each entry says what is missing; add the year or a source link in admin to make it show.
+## Fix after Codex review
+
+Some competition result pages (USA Spirits Ratings, Bartender Spirits Awards) list the bottle but not the medal or score. Those entries were titled "Special Award" or "Medal winner" and marked verified. They are now unverified, hidden, and dropped from Why We Carry It: Papa's Pilar Blonde, Rye Finish and Sherry Cask; Mount Gay Black Barrel; Jack Daniel's Single Barrel; and, among live bottles, Basil Hayden Dark Rye, Ironclad Monitor Blend and the Jeptha Creed 6 Year entry. World Whiskies Awards 2023 "Medal winner" is now "Silver", which is the medal the result URL names.

@@ -22,7 +22,7 @@
 > `docs/spirit-vault/TASTING-ACCOLADES-2026-12-12.md`. (#182 merged.)
 >
 > **🥃 2026-12-12 (later) — Drafts pass (branch `spirit-vault/drafts-tasting-accolades`, PR open, NOT merged):**
-> 166 draft bottles researched: 158 tasting notes, 140 verified accolades, 86 accolade-based Why We Carry It.
+> 166 draft bottles researched: 158 tasting notes, 135 verified accolades, 84 accolade-based Why We Carry It.
 > Bronze and sub-88 scores are press only, never whyWeCarry. Sean fields untouched. No migration.
 > Label checks for Sean: `docs/spirit-vault/TASTING-ACCOLADES-DRAFTS-2026-12-12.md`. Scripts: `/home/claude/vault/apply_drafts.py` + `notes_drafts.py` (session-local).
 

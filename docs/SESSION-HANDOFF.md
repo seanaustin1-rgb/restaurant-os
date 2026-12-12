@@ -7,6 +7,14 @@
 > bulk-upload workaround). It changes no code. V1 / A6 is still the gate — see the 2026-10-18
 > RESUME block below.
 
+> **🥃 2026-12-11 — Spirit Vault menu build-out (PR #180, not merged):** Echo's menu was
+> rebuilt (282 bottles). PR #180 adds 165 DRAFT Vault records (unverified, unsourced),
+> unpublishes 5 off-menu bottles, hides prices in the guest Vault, and adds category bottle
+> silhouettes. **Codex: verify the drafts per `docs/spirit-vault/CODEX-VERIFY-2026-12-11.md`.**
+> The live Bluehost Vault (`echos-reserve/vault/index.html`) was hand-patched the same day:
+> prices hidden and the 5 off-menu bottles removed (104 guest bottles). Backup is at
+> `index.html.bak-20261211`. No drafts were shipped live.
+
 ## Resume a session
 
 **Paste this into a fresh session to resume (laptop / next session):**

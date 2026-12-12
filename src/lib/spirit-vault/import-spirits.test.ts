@@ -276,11 +276,11 @@ const ECHO = "echo-reserve-restaurant-id";
 
 // ──────────────────────────────── Tests ────────────────────────────────
 
-describe("planImport — real 110 records", () => {
-  it("plans 110 records, 109 published, all writable", () => {
-    expect(PLAN.totals.records).toBe(110);
-    expect(PLAN.totals.published).toBe(109);
-    expect(PLAN.totals.writable).toBe(110);
+describe("planImport — real 275 records", () => {
+  it("plans 275 records, 104 published, all writable", () => {
+    expect(PLAN.totals.records).toBe(275);
+    expect(PLAN.totals.published).toBe(104);
+    expect(PLAN.totals.writable).toBe(275);
   });
 
   it("has no validation failures or duplicate canonical keys", () => {
@@ -297,10 +297,10 @@ describe("executeImport — dry-run projection", () => {
 
     expect(report.dryRun).toBe(true);
     // Against an empty tenant every record would be inserted — NOT all-zero.
-    expect(report.definitions).toEqual({ inserted: 110, updated: 0, skipped: 0 });
-    expect(report.venueListings).toEqual({ inserted: 110, updated: 0, skipped: 0 });
-    expect(report.offers).toEqual({ inserted: 110, updated: 0, skipped: 0 });
-    expect(report.priceObservations).toEqual({ inserted: 110, skipped: 0 });
+    expect(report.definitions).toEqual({ inserted: 275, updated: 0, skipped: 0 });
+    expect(report.venueListings).toEqual({ inserted: 275, updated: 0, skipped: 0 });
+    expect(report.offers).toEqual({ inserted: 275, updated: 0, skipped: 0 });
+    expect(report.priceObservations).toEqual({ inserted: 110, skipped: 165 }); // 165 unpriced 2026-12-11 drafts have no price to observe
 
     // …but nothing was actually written.
     expect(db.definitions).toHaveLength(0);
@@ -323,9 +323,9 @@ describe("executeImport — dry-run projection", () => {
     const dry = await executeImport(store, PLAN, { restaurantId: ECHO }); // dry-run
 
     expect(dry.dryRun).toBe(true);
-    expect(dry.definitions).toMatchObject({ inserted: 0, updated: 110 });
-    expect(dry.offers).toMatchObject({ inserted: 0, updated: 110 });
-    expect(dry.priceObservations).toEqual({ inserted: 0, skipped: 110 });
+    expect(dry.definitions).toMatchObject({ inserted: 0, updated: 275 });
+    expect(dry.offers).toMatchObject({ inserted: 0, updated: 275 });
+    expect(dry.priceObservations).toEqual({ inserted: 0, skipped: 275 });
     // No row counts changed by the projection.
     expect(db.definitions).toHaveLength(before.d);
     expect(db.venues).toHaveLength(before.v);
@@ -341,30 +341,30 @@ describe("executeImport — apply then idempotent rerun", () => {
 
     const first = await executeImport(store, PLAN, { restaurantId: ECHO, apply: true });
     expect(first.dryRun).toBe(false);
-    expect(first.definitions.inserted).toBe(110);
-    expect(first.venueListings.inserted).toBe(110);
-    expect(first.offers.inserted).toBe(110);
-    // Every real record has a price, so every offer seeds one observation.
+    expect(first.definitions.inserted).toBe(275);
+    expect(first.venueListings.inserted).toBe(275);
+    expect(first.offers.inserted).toBe(275);
+    // The 110 priced records each seed one observation; the 165 unpriced 2026-12-11 drafts are skipped.
     expect(first.priceObservations.inserted).toBe(110);
-    expect(first.priceObservations.skipped).toBe(0);
+    expect(first.priceObservations.skipped).toBe(165);
 
-    expect(db.definitions).toHaveLength(110);
-    expect(db.venues).toHaveLength(110);
-    expect(db.pours).toHaveLength(110);
+    expect(db.definitions).toHaveLength(275);
+    expect(db.venues).toHaveLength(275);
+    expect(db.pours).toHaveLength(275);
     expect(db.observations).toHaveLength(110);
 
     const second = await executeImport(store, PLAN, { restaurantId: ECHO, apply: true });
-    expect(second.definitions).toMatchObject({ inserted: 0, updated: 110 });
-    expect(second.venueListings).toMatchObject({ inserted: 0, updated: 110 });
-    expect(second.offers).toMatchObject({ inserted: 0, updated: 110 });
+    expect(second.definitions).toMatchObject({ inserted: 0, updated: 275 });
+    expect(second.venueListings).toMatchObject({ inserted: 0, updated: 275 });
+    expect(second.offers).toMatchObject({ inserted: 0, updated: 275 });
     // The first observation is never re-seeded.
     expect(second.priceObservations.inserted).toBe(0);
-    expect(second.priceObservations.skipped).toBe(110);
+    expect(second.priceObservations.skipped).toBe(275);
 
     // No row growth on the rerun.
-    expect(db.definitions).toHaveLength(110);
-    expect(db.venues).toHaveLength(110);
-    expect(db.pours).toHaveLength(110);
+    expect(db.definitions).toHaveLength(275);
+    expect(db.venues).toHaveLength(275);
+    expect(db.pours).toHaveLength(275);
     expect(db.observations).toHaveLength(110);
   });
 });
@@ -378,16 +378,16 @@ describe("executeImport — tenant isolation", () => {
     const secondTenant = await executeImport(store, PLAN, { restaurantId: "tenant-b", apply: true });
 
     // Shared knowledge: tenant B reuses (updates) A's definitions, adds none.
-    expect(secondTenant.definitions).toMatchObject({ inserted: 0, updated: 110 });
-    expect(db.definitions).toHaveLength(110);
+    expect(secondTenant.definitions).toMatchObject({ inserted: 0, updated: 275 });
+    expect(db.definitions).toHaveLength(275);
 
-    // Tenant-scoped: B gets its own 110 listings + pours; A's stay intact.
-    expect(secondTenant.venueListings.inserted).toBe(110);
-    expect(secondTenant.offers.inserted).toBe(110);
-    expect(db.venues.filter((v) => v.restaurantId === "tenant-a")).toHaveLength(110);
-    expect(db.venues.filter((v) => v.restaurantId === "tenant-b")).toHaveLength(110);
-    expect(db.pours.filter((p) => p.restaurantId === "tenant-a")).toHaveLength(110);
-    expect(db.pours.filter((p) => p.restaurantId === "tenant-b")).toHaveLength(110);
+    // Tenant-scoped: B gets its own 275 listings + pours; A's stay intact.
+    expect(secondTenant.venueListings.inserted).toBe(275);
+    expect(secondTenant.offers.inserted).toBe(275);
+    expect(db.venues.filter((v) => v.restaurantId === "tenant-a")).toHaveLength(275);
+    expect(db.venues.filter((v) => v.restaurantId === "tenant-b")).toHaveLength(275);
+    expect(db.pours.filter((p) => p.restaurantId === "tenant-a")).toHaveLength(275);
+    expect(db.pours.filter((p) => p.restaurantId === "tenant-b")).toHaveLength(275);
 
     // Every pour belongs to a venue of the same tenant (composite-FK invariant).
     const venueTenant = new Map(db.venues.map((v) => [v.id, v.restaurantId]));

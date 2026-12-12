@@ -9,9 +9,9 @@ const RECORDS = loadGuestRecords();
 const ROWS = RECORDS.map(guestRecordToRows);
 
 describe("loadGuestRecords", () => {
-  it("reconstructs the full vault (110 records)", () => {
-    expect(RECORDS.length).toBe(110);
-    expect(ROWS.length).toBe(110);
+  it("reconstructs the full vault (275 records)", () => {
+    expect(RECORDS.length).toBe(275);
+    expect(ROWS.length).toBe(275);
   });
 });
 
@@ -106,10 +106,10 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     }
   });
 
-  it("maps verification labels to the real distribution (56 SOURCED / 49 PARTIALLY / 5 UNSOURCED)", () => {
+  it("maps verification labels to the real distribution (56 SOURCED / 49 PARTIALLY / 170 UNSOURCED (165 drafted 2026-12-11))", () => {
     const counts = { SOURCED: 0, PARTIALLY_SOURCED: 0, UNSOURCED: 0 } as Record<string, number>;
     for (const { definition } of ROWS) counts[definition.verificationStatus]++;
-    expect(counts).toEqual({ SOURCED: 56, PARTIALLY_SOURCED: 49, UNSOURCED: 5 });
+    expect(counts).toEqual({ SOURCED: 56, PARTIALLY_SOURCED: 49, UNSOURCED: 170 });
   });
 
   it("retains the source's own provenance, appends the 1.5oz correction, and never mislabels a manual price as Toast", () => {
@@ -131,16 +131,29 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
       }
     }
     expect(toast).toBe(90); // real vault: 90 Toast offers
-    expect(manual).toBe(20); // 15 Sean + 5 legacy
+    expect(manual).toBe(185); // 15 Sean + 5 legacy + 165 unpriced 2026-12-11 drafts
   });
 
   it("puts the dossier review date on shared knowledge, not the venue listing", () => {
     for (const { definition, venueSpirit } of ROWS) {
       expect(venueSpirit.reviewedAt).toBeNull();
     }
-    // Every source record carries reviewedAt, so every definition gets it.
+    // The 110 reviewed records carry reviewedAt; the 165 unverified 2026-12-11 drafts claim none.
     const withKnowledgeReview = ROWS.filter((r) => r.definition.knowledgeReviewedAt != null);
     expect(withKnowledgeReview.length).toBe(110);
+    const drafts = ROWS.filter((r) => r.definition.verificationStatus === "UNSOURCED" && r.definition.knowledgeReviewedAt == null);
+    expect(drafts.length).toBe(165);
+  });
+
+  it("does not invent commerce history for unpriced drafts", () => {
+    for (const { definition, offers } of ROWS) {
+      if (definition.knowledgeReviewedAt != null) continue;
+      for (const o of offers) {
+        expect(o.priceUsd).toBeNull();
+        expect(o.priceProvenance ?? "").not.toContain("Sean confirmed");
+        expect(o.syncedAt).toBeNull();
+      }
+    }
   });
 });
 

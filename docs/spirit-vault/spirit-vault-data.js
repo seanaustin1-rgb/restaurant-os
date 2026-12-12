@@ -102,11 +102,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         "The 2023 MGP acquisition validated what blenders knew: the juice was never the secret. The blending was."
       ]
     },
-    "notes": "This is the bottle I hand to bourbon drinkers who think they've tried everything under fifty dollars. Barrel proof without the burn-for-burn's-sake. We keep it on the flight list on purpose — taste it against the Booker's and tell me the price difference makes sense.",
+    "notes": "Pending Sean review.",
     "reviewedAt": "2026-07-26",
     "topNotes": ["Caramel depth", "Baking spice", "Toasted oak"],
     "whyShort": "Three mash bills blended into one barrel-proof bourbon — architecture over heat.",
-    "seanShort": "“The bottle I hand to bourbon drinkers who think they’ve tried everything under fifty dollars.” — Sean",
+    "seanShort": "Pending Sean review.",
     "whyWeCarry": "Whisky Advocate (2020): 90 Points (Batch 4).",
     "tasting": {"nose": "Sweet caramel, maple syrup and candied sweetness with orange peel", "palate": "Caramel syrup, brown sugar, butterscotch, crème brûlée and black cherry over subtle barrel char", "finish": "Candied sweetness balancing the heat", "sources": ["https://reservebar.com/products/penelope-bourbon-barrel-strength/GROUPING-1267651", "https://mashandgrape.com/products/penelopefourgrainbarrelstrengthbourbon", "https://bourbonobsessed.com/penelope-barrel-strength-bourbon-review/"]},
     "press": [
@@ -197,11 +197,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         "We ran this bottle through a six-course dinner with Chef Daniel Gramas in February — ask about the next one."
       ]
     },
-    "notes": "We built a whole evening around this label in February — six whiskeys, six courses — and this 5 Year was the pour that surprised the room. History gets a bottle on my shelf once. Liquid keeps it there. This one stayed. Low inventory right now, so if the bartender offers it, say yes.",
+    "notes": "Pending Sean review.",
     "reviewedAt": "2026-07-26",
     "topNotes": ["Vanilla", "Orchard fruit", "Soft oak"],
     "whyShort": "A pre–Civil War Kentucky label that survived Prohibition in tin cans at the Cotton Club.",
-    "seanShort": "“History gets a bottle on my shelf once. Liquid keeps it there. This one stayed.” — Sean",
+    "seanShort": "Pending Sean review.",
     "whyWeCarry": "WhiskyCast (2020): 89 Points (Kentucky Straight Bourbon, 90 proof).",
     "tasting": {"nose": "Floral, fruity and malty, with dried fruit, caramel and vanilla", "palate": "Creamy and buttery, with clove, orange peel and oak spice", "finish": "Vanilla with gentle bourbon heat and citrus", "sources": ["https://www.insidehook.com/whiskey/chicken-cock-bourbon-rye-whiskey-review/amp", "https://flaviar.com/blogs/reviews/chicken-cock-bourbon-review"]},
     "press": [
@@ -288,11 +288,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         "No caramel coloring, ever. What you see is the cask."
       ]
     },
-    "notes": "The sherry seasoning here is a wine-cellar play, and as a winemaker that's exactly why I respect it — Macallan spends more on oak than anyone in the business because they know the barrel IS the recipe. If you're a bourbon drinker who's never crossed the Atlantic, this is the bridge. Start here, then let us walk you toward the Tomatin.",
+    "notes": "Pending Sean review.",
     "reviewedAt": "2026-07-26",
     "topNotes": ["Dried fruit", "Honeyed malt", "Sherry spice"],
     "whyShort": "The benchmark sherried Speyside — two oaks, some of the smallest stills in Scotland, no shortcuts.",
-    "seanShort": "“If bourbon is home base, this is the bridge across the Atlantic.” — Sean",
+    "seanShort": "Pending Sean review.",
     "whyWeCarry": "VinePair (2022): 94 Points. Whisky Advocate (2017): 90 Points · #17 on Top 20 Whiskies.",
     "tasting": {"nose": "Sugar cane, candied apple, raisin, cherry, apricot and orange zest with butterscotch and honey", "palate": "Honeyed and rounded: vanilla from American oak, dried fruit from European oak", "finish": "Smooth, with dried fruit and soft oak", "sources": ["https://www.whiskeyful.com/reviews/macallan-double-cask-12-year-old", "https://thewhiskyphiles.com/2016/09/21/the-macallan-double-cask-12-years-old-40-edrington/"]},
     "press": [
@@ -378,11 +378,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         "\"Fuerte\" is the same tequila as the standard blanco — just not watered down for export."
       ]
     },
-    "notes": "This pours in the Reserve room only, and that's deliberate — I want a conversation happening when it's opened. If you think you know blanco tequila from the 80-proof shelf, this will reset your reference point. It's the winemaking rule all over again: great farming, minimal handling, nothing added. Ask for it neat, no lime, no salt.",
+    "notes": "Pending Sean review.",
     "reviewedAt": "2026-07-26",
     "topNotes": ["Cooked agave", "White pepper", "Fresh herbs"],
     "whyShort": "Estate-grown highland agave bottled at a full 100 proof — tequila before the export waterline.",
-    "seanShort": "“Ask for it neat. No lime, no salt.” — Sean",
+    "seanShort": "Pending Sean review.",
     "whyWeCarry": "Tastings.com (Beverage Testing Institute) (2022): Gold Medal · 95 Points. San Francisco World Spirits Competition (2022): Gold. Agavos Awards (2026): Gold.",
     "tasting": {"nose": "Yeasty cookie dough, toasted meringue and cooked agave with jasmine and orange blossom", "palate": "Robust and spicy: spiced yam, peppers and peppercorn, herbed chèvre, olive brine and fleur de sel", "finish": "Long and warming", "sources": ["https://thedailypour.com/?p=61701", "https://tastings.com/Spirits-Review/Don-Fulano-Blanco-Fuerte-Tequila-Mexico-100-Proof-06-01-2022.aspx", "https://thetastingalliance.com/bottles/don-fulano-fuerte-gold-mexico-blanco-tequila"]},
     "press": [
@@ -471,11 +471,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         "Yes, it’s sweet. That’s the assignment. Pour it where you’d pour dessert."
       ]
     },
-    "notes": "When a table finishes dinner and wants \"something like a bourbon, but different,\" this is the pour. It converts more bourbon drinkers to rum than anything else on the shelf. We keep it on the flight list next to the Don Q XO on purpose — sweet versus structured, side by side. Taste both and you'll know which camp you're in.",
+    "notes": "Pending Sean review.",
     "reviewedAt": "2026-07-26",
     "topNotes": ["Toffee", "Vanilla bean", "Baked banana"],
     "whyShort": "The dessert-rum benchmark — pot-still weight and cane honeys aged up to twelve years.",
-    "seanShort": "“The pour for tables that want something like bourbon, but different.” — Sean",
+    "seanShort": "Pending Sean review.",
     "whyWeCarry": "Natalie MacLean (2025): 96 / 100. VinePair (2024): 89 Points.",
     "tasting": {"nose": "Fruitcake, rum-raisin, cocoa and cake spice with toffee and almond", "palate": "Rich and sweet: bittersweet orange, dark chocolate and vanilla cream", "finish": "Lingering, with a note of warm spice", "sources": ["https://www.thewhiskyexchange.com/P-4475.aspx", "https://www.diffordsguide.com/en-au/beer-wine-spirits/1795/diplomatico-reserva-exclusiva-rum"]},
     "press": [

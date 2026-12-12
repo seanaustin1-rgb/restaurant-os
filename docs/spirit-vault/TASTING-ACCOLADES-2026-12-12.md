@@ -57,3 +57,18 @@ Sean's call: leave it blank, or confirm a hidden entry so it can show.
 - `chicken-cock-5-year`: Confirm this is the 90-proof Kentucky Straight Bourbon the WhiskyCast score covers. Existing venue-event press entry (Feb whiskey dinner) is operator data — kept, still unverified.
 - `macallan-12-double-cask`: Dropped the unverified "International Spirits Challenge Gold" entry; no source found.
 - `diplomatico-reserva-exclusiva`: Dropped the unverified "International Rum Conference, Madrid Gold" entry; no source found.
+
+## Sean's Notes cleared (12/12)
+
+Sean's rule: nothing shows under his name unless he typed it in admin. These five came over from the original prototype. Each one is cleared, so the section is hidden until Sean writes his own. The old text is kept below in case any of it is his and he wants to paste it back.
+
+- `penelope-barrel-strength` · seanShort: “The bottle I hand to bourbon drinkers who think they’ve tried everything under fifty dollars.” — Sean
+- `penelope-barrel-strength` · notes: This is the bottle I hand to bourbon drinkers who think they've tried everything under fifty dollars. Barrel proof without the burn-for-burn's-sake. We keep it on the flight list on purpose — taste it against the Booker's and tell me the price difference makes sense.
+- `chicken-cock-5-year` · seanShort: “History gets a bottle on my shelf once. Liquid keeps it there. This one stayed.” — Sean
+- `chicken-cock-5-year` · notes: We built a whole evening around this label in February — six whiskeys, six courses — and this 5 Year was the pour that surprised the room. History gets a bottle on my shelf once. Liquid keeps it there. This one stayed. Low inventory right now, so if the bartender offers it, say yes.
+- `macallan-12-double-cask` · seanShort: “If bourbon is home base, this is the bridge across the Atlantic.” — Sean
+- `macallan-12-double-cask` · notes: The sherry seasoning here is a wine-cellar play, and as a winemaker that's exactly why I respect it — Macallan spends more on oak than anyone in the business because they know the barrel IS the recipe. If you're a bourbon drinker who's never crossed the Atlantic, this is the bridge. Start here, then let us walk you toward the Tomatin.
+- `don-fulano-blanco-fuerte` · seanShort: “Ask for it neat. No lime, no salt.” — Sean
+- `don-fulano-blanco-fuerte` · notes: This pours in the Reserve room only, and that's deliberate — I want a conversation happening when it's opened. If you think you know blanco tequila from the 80-proof shelf, this will reset your reference point. It's the winemaking rule all over again: great farming, minimal handling, nothing added. Ask for it neat, no lime, no salt.
+- `diplomatico-reserva-exclusiva` · seanShort: “The pour for tables that want something like bourbon, but different.” — Sean
+- `diplomatico-reserva-exclusiva` · notes: When a table finishes dinner and wants "something like a bourbon, but different," this is the pour. It converts more bourbon drinkers to rum than anything else on the shelf. We keep it on the flight list next to the Don Q XO on purpose — sweet versus structured, side by side. Taste both and you'll know which camp you're in.

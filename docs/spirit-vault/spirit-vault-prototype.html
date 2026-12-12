@@ -155,7 +155,7 @@ body::before{
 .chip.draft{border-color:rgba(163,150,125,0.45);color:var(--muted);}
 .chip.draft .dot{background:var(--smoke);}
 .hero-specs{
-  display:grid;grid-template-columns:repeat(3,1fr);
+  display:grid;grid-template-columns:repeat(4,1fr);
   border-top:1px solid var(--hairline);
 }
 .hspec{padding:13px 4px 2px;border-right:1px solid var(--hairline);}
@@ -422,7 +422,7 @@ body::before{
   .drawer-body{padding:14px 15px 18px;}
 }
 @media(max-width:380px){
-  .hero-specs{grid-template-columns:repeat(3,1fr);}
+  .hero-specs{grid-template-columns:repeat(2,1fr);}
   .hspec{border-bottom:1px solid var(--hairline);}
   .snap-grid{grid-template-columns:88px 1fr;gap:12px;}
   .award{flex:1 1 100%;}
@@ -561,8 +561,8 @@ function makeBatchSpirit(config){
     age:ageText,
     ageData:{text:ageText,minYears:config.minYears ?? null,maxYears:config.maxYears ?? null,unaged:false,sourceUrl:config.ageSourceUrl || null,pending:config.agePending || false},
     price:formatMoney(config.priceUsd),
-    priceL:'2 oz pour',
-    status:[{k:'draft',t:'Draft · Toast Pending'}],
+    priceL:'1.5 oz pour',
+    status:config.status || (config.publicationStatus === 'published' ? [{k:'available',t:'Currently Available'}] : [{k:'draft',t:'Draft · Toast Pending'}]),
     flavor,
     body:config.body ?? 5,
     finish:config.finish ?? 5,
@@ -1110,6 +1110,7 @@ function renderDetail(i){
       <div class="hero-specs">
         <div class="hspec"><div class="v">${b.proof}</div><div class="l">Proof</div></div>
         <div class="hspec"><div class="v">${b.age}</div><div class="l">Age</div></div>
+        <div class="hspec"><div class="v">${b.price}</div><div class="l">${b.priceL}</div></div>
         <div class="hspec"><div class="v">${b.cat}</div><div class="l">Category</div></div>
       </div>
       <div class="hero-style">${b.style}</div>
@@ -1216,7 +1217,7 @@ function renderVault(){
       <span class="vstatus ${b.status[0].k}"></span>
       ${bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
       <div class="vn">${b.name}</div>
-      <div class="vd">${b.cat} · ${b.proof} Proof<br>${b.age}</div>
+      <div class="vd">${b.cat} · ${b.proof} Proof<br>${b.price} · ${b.age}</div>
     </div>`).join('')
     || '';
 }

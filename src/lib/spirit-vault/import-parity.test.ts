@@ -11,13 +11,13 @@ import { validatePublishableSpirit } from "./validate";
 const ROWS = loadGuestRecords().map(guestRecordToRows);
 
 describe("import parity — transform output satisfies the publish validator", () => {
-  it("maps 104 guest-visible records (5 off-menu bottles unpublished 2026-12-11)", () => {
+  it("maps 264 guest-visible records (160 menu drafts published 2026-12-12; 4 off-menu + 5 held stay hidden)", () => {
     const visible = ROWS.filter(
       ({ venueSpirit }) =>
         venueSpirit.recordStatus === "PUBLISHED" &&
         venueSpirit.publicationStatus === "PUBLISHED",
     );
-    expect(visible.length).toBe(104);
+    expect(visible.length).toBe(264);
   });
 
   it("every published record passes validatePublishableSpirit", () => {

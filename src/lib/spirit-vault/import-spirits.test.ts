@@ -277,9 +277,9 @@ const ECHO = "echo-reserve-restaurant-id";
 // ──────────────────────────────── Tests ────────────────────────────────
 
 describe("planImport — real 273 records", () => {
-  it("plans 273 records, 104 published, all writable", () => {
+  it("plans 273 records, 264 published, all writable", () => {
     expect(PLAN.totals.records).toBe(273);
-    expect(PLAN.totals.published).toBe(104);
+    expect(PLAN.totals.published).toBe(264);
     expect(PLAN.totals.writable).toBe(273);
   });
 
@@ -300,7 +300,7 @@ describe("executeImport — dry-run projection", () => {
     expect(report.definitions).toEqual({ inserted: 273, updated: 0, skipped: 0 });
     expect(report.venueListings).toEqual({ inserted: 273, updated: 0, skipped: 0 });
     expect(report.offers).toEqual({ inserted: 273, updated: 0, skipped: 0 });
-    expect(report.priceObservations).toEqual({ inserted: 109, skipped: 164 }); // 164 unpriced 2026-12-11 drafts have no price to observe
+    expect(report.priceObservations).toEqual({ inserted: 269, skipped: 4 }); // 4 held drafts still have no menu price
 
     // …but nothing was actually written.
     expect(db.definitions).toHaveLength(0);
@@ -344,14 +344,14 @@ describe("executeImport — apply then idempotent rerun", () => {
     expect(first.definitions.inserted).toBe(273);
     expect(first.venueListings.inserted).toBe(273);
     expect(first.offers.inserted).toBe(273);
-    // The 109 priced records each seed one observation; the 164 unpriced 2026-12-11 drafts are skipped.
-    expect(first.priceObservations.inserted).toBe(109);
-    expect(first.priceObservations.skipped).toBe(164);
+    // The 269 priced records each seed one observation; the 4 unpriced held drafts are skipped.
+    expect(first.priceObservations.inserted).toBe(269);
+    expect(first.priceObservations.skipped).toBe(4);
 
     expect(db.definitions).toHaveLength(273);
     expect(db.venues).toHaveLength(273);
     expect(db.pours).toHaveLength(273);
-    expect(db.observations).toHaveLength(109);
+    expect(db.observations).toHaveLength(269);
 
     const second = await executeImport(store, PLAN, { restaurantId: ECHO, apply: true });
     expect(second.definitions).toMatchObject({ inserted: 0, updated: 273 });
@@ -365,7 +365,7 @@ describe("executeImport — apply then idempotent rerun", () => {
     expect(db.definitions).toHaveLength(273);
     expect(db.venues).toHaveLength(273);
     expect(db.pours).toHaveLength(273);
-    expect(db.observations).toHaveLength(109);
+    expect(db.observations).toHaveLength(269);
   });
 });
 

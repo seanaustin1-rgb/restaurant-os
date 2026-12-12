@@ -33,8 +33,10 @@
  *     sourced INDEPENDENTLY of DATABASE_URL; the DATABASE_URL-derived ref must be
  *     on it, so a production URL cannot authorize itself by echoing its own ref.
  *   • Production: only with --production, and SPIRIT_VAULT_PROD_TARGET (env,
- *     typed by the operator) must equal the DATABASE_URL-derived ref. The pooler
- *     is refused — the import runs in one interactive transaction.
+ *     typed by the operator) must name the database: the direct host
+ *     db.<ref>.supabase.co, or the session pooler (port 5432) with user
+ *     postgres.<ref>. The transaction pooler (6543) is refused — the import runs
+ *     in one interactive transaction.
  *   • --confirm-target must ALSO equal that ref (a conscious, typed acknowledgement).
  *   • Refuses when NODE_ENV=production (the process, not the database).
  *
@@ -48,6 +50,7 @@
  * import-spirits.ts. Reuses the merged transform + validate + loader (#137).
  */
 import { prisma } from "../src/lib/prisma";
+import { classifySupabaseTarget } from "../src/lib/spirit-vault/prod-target";
 import { loadGuestRecords } from "../src/lib/spirit-vault/load-guest-records";
 import {
   planImport,
@@ -84,22 +87,6 @@ function targetIdentity(dbUrl: string | undefined): { token: string; host: strin
 }
 
 /** Supabase pooler URLs (transaction mode) — not safe for interactive transactions. */
-/** True only for the direct Supabase host of `ref` on the default Postgres port. */
-function isExactDirectHost(dbUrl: string | undefined, ref: string): boolean {
-  if (!dbUrl || !ref) return false;
-  try {
-    const u = new URL(dbUrl);
-    return u.hostname.toLowerCase() === `db.${ref}.supabase.co` && (u.port === "" || u.port === "5432");
-  } catch {
-    return false;
-  }
-}
-
-function isPooledUrl(dbUrl: string | undefined): boolean {
-  if (!dbUrl) return false;
-  return /pooler\.supabase\.com/i.test(dbUrl) || /:6543(\/|$)/.test(dbUrl) || /pgbouncer=true/i.test(dbUrl);
-}
-
 function printReport(report: ImportReport) {
   const { totals } = report;
   console.log("\n───────────── Spirit Vault import report ─────────────");
@@ -282,24 +269,27 @@ async function main() {
       await prisma.$disconnect();
       process.exit(1);
     }
-    // Authorize on the HOST, not on anything else in the URL: a direct Supabase
-    // connection must be exactly db.<prodRef>.supabase.co on the default port.
-    if (!isExactDirectHost(process.env.DATABASE_URL, prodRef)) {
+    // Authorize on how Supabase itself identifies the project: the host for a
+    // direct connection, the postgres.<ref> username for the session pooler.
+    // The transaction pooler (6543) is refused — the import is one interactive
+    // transaction. See src/lib/spirit-vault/prod-target.ts.
+    const kind = classifySupabaseTarget(process.env.DATABASE_URL, prodRef);
+    if (kind !== "direct" && kind !== "session-pooler") {
+      const why =
+        kind === "transaction-pooler"
+          ? "it is the transaction pooler (port 6543), which can break the import's single transaction"
+          : kind === "other-project"
+            ? `it belongs to a different Supabase project than "${prodRef}"`
+            : "it is not a recognized Supabase direct or session-pooler connection";
       console.error(
-        `\nRefusing to apply: DATABASE_URL host must be exactly db.${prodRef}.supabase.co (port 5432).\n` +
-          `Got "${target.host}". Run with DATABASE_URL="$DIRECT_URL".`,
+        `\nRefusing to apply: DATABASE_URL (${target.host}) — ${why}.\n` +
+          `Use the direct connection (db.${prodRef}.supabase.co:5432) or the session pooler\n` +
+          `(*.pooler.supabase.com:5432, user postgres.${prodRef}).`,
       );
       await prisma.$disconnect();
       process.exit(1);
     }
-    if (isPooledUrl(process.env.DATABASE_URL)) {
-      console.error(
-        "\nRefusing to apply: DATABASE_URL is the pooled connection. The import runs in one\n" +
-          "interactive transaction, which the pooler can break. Run with DATABASE_URL=\"$DIRECT_URL\".",
-      );
-      await prisma.$disconnect();
-      process.exit(1);
-    }
+    console.log(`Connection:               ${kind}`);
     console.log("Mode:                     PRODUCTION");
   } else {
     // The non-production allowlist is the authority — sourced INDEPENDENTLY of

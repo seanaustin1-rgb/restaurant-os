@@ -997,8 +997,10 @@ function gotoBottleId(id){ const i = spiritIndexById(id); if(i>=0 && i!==current
 
 function cmpRow(c){
   const idx = c.ref ? spiritIndexById(c.ref) : -1;
-  const go = idx>=0 ? `onclick="gotoBottleId('${c.ref}')" role="button" tabindex="0"` : '';
-  const tag = idx>=0 ? 'Open dossier →' : 'On the shelf · dossier at launch';
+  // Only suggest bottles that have a guest page — an unlinked name can't promise it's on the shelf.
+  if(idx < 0) return '';
+  const go = `onclick="gotoBottleId('${c.ref}')" role="button" tabindex="0"`;
+  const tag = 'Open dossier →';
   return `<div class="cmp-row${idx>=0?' invault':''}" ${go}>
     <span class="cn">${c.name}</span>
     <div class="cd">${c.d}</div>

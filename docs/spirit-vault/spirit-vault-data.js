@@ -69,10 +69,10 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       { "t": "93 Points", "s": "Whisky Advocate" }
     ],
     "compare": [
-      { "name": "Penelope Project X Oloroso", "d": "Sherry Barrel Finish", "why": "Same house, darker turn", "link": null, "invault": true },
+      { "ref": "penelope-project-x-oloroso", "name": "Penelope Project X Oloroso", "d": "Sherry Barrel Finish", "why": "Same house, darker turn", "link": null, "invault": true },
       { "name": "Maker's Mark Cask Strength", "d": "Wheated · Cask Strength", "why": "Softer grain, same muscle", "invault": true },
-      { "name": "Booker's", "d": "Barrel Proof · Unfiltered", "why": "The old-guard benchmark", "invault": true },
-      { "name": "New Riff Single Barrel", "d": "Single Barrel · Straight", "why": "One barrel, no blending — the counter-argument", "invault": true },
+      { "ref": "bookers-bourbon", "name": "Booker's", "d": "Barrel Proof · Unfiltered", "why": "The old-guard benchmark", "invault": true },
+      { "ref": "new-riff-single-barrel-bourbon", "name": "New Riff Single Barrel", "d": "Single Barrel · Straight", "why": "One barrel, no blending — the counter-argument", "invault": true },
       { "name": "Old Grand-Dad 7 Year", "d": "100 Proof · High-Rye", "why": "Rye-heavy, honest, half the price", "invault": true }
     ],
     "pairings": [
@@ -122,11 +122,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       ],
       "similar": [
         { "name": "Maker's Mark Cask Strength", "d": "Wheated · Cask Strength", "why": "Softer grain, same muscle" },
-        { "name": "Booker's", "d": "Barrel Proof · Unfiltered", "why": "The old-guard benchmark" }
+        { "ref": "bookers-bourbon", "name": "Booker's", "d": "Barrel Proof · Unfiltered", "why": "The old-guard benchmark" }
       ],
       "adventurous": [
-        { "name": "Penelope Project X Oloroso", "d": "Sherry Barrel Finish", "why": "Same house, darker turn" },
-        { "name": "New Riff Single Barrel", "d": "Single Barrel · Straight", "why": "One barrel, no blending — the counter-argument" }
+        { "ref": "penelope-project-x-oloroso", "name": "Penelope Project X Oloroso", "d": "Sherry Barrel Finish", "why": "Same house, darker turn" },
+        { "ref": "new-riff-single-barrel-bourbon", "name": "New Riff Single Barrel", "d": "Single Barrel · Straight", "why": "One barrel, no blending — the counter-argument" }
       ]
     }
   },
@@ -164,10 +164,10 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       { "t": "Cotton Club Pour", "s": "Prohibition Era · Harlem" }
     ],
     "compare": [
-      { "name": "Buffalo Trace", "d": "90 Proof · Low-Rye", "why": "Same weight class, same honesty", "invault": true },
+      { "ref": "buffalo-trace-kentucky-straight-bourbon", "name": "Buffalo Trace", "d": "90 Proof · Low-Rye", "why": "Same weight class, same honesty", "invault": true },
       { "name": "Elijah Craig Small Batch", "d": "94 Proof · Small Batch", "why": "A touch more oak", "invault": true },
       { "name": "Heaven Hill BiB", "d": "100 Proof · Bottled in Bond", "why": "Step up in proof, not price", "invault": true },
-      { "name": "Chicken Cock Ryeteous Rye", "d": "90 Proof · Straight Rye", "why": "The sibling — spice over sweet", "invault": true }
+      { "ref": "chicken-cock-ryeteous-rye", "name": "Chicken Cock Ryeteous Rye", "d": "90 Proof · Straight Rye", "why": "The sibling — spice over sweet", "invault": true }
     ],
     "pairings": [
       ["🧀", "Cheese", "Smoked gouda · mild blue"],
@@ -210,14 +210,14 @@ window.SPIRIT_VAULT_DATA = function(ctx){
     ],
     "paths": {
       "lighter": [
-        { "name": "Buffalo Trace", "d": "90 Proof · Low-Rye", "why": "Same weight class, same honesty" }
+        { "ref": "buffalo-trace-kentucky-straight-bourbon", "name": "Buffalo Trace", "d": "90 Proof · Low-Rye", "why": "Same weight class, same honesty" }
       ],
       "similar": [
         { "name": "Elijah Craig Small Batch", "d": "94 Proof · Small Batch", "why": "A touch more oak" },
-        { "name": "Heaven Hill Bottled in Bond", "d": "100 Proof", "why": "Step up in proof, not price" }
+        { "ref": "heaven-hill-bottled-in-bond", "name": "Heaven Hill Bottled in Bond", "d": "100 Proof", "why": "Step up in proof, not price" }
       ],
       "adventurous": [
-        { "name": "Chicken Cock Ryeteous Rye", "d": "90 Proof · Straight Rye", "why": "The sibling — spice over sweet" },
+        { "ref": "chicken-cock-ryeteous-rye", "name": "Chicken Cock Ryeteous Rye", "d": "90 Proof · Straight Rye", "why": "The sibling — spice over sweet" },
         { "ref": "penelope-barrel-strength", "name": "Penelope Barrel Strength", "d": "Four-Grain · Barrel Strength", "why": "When you want the dial turned up" }
       ]
     }
@@ -255,11 +255,11 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       { "t": "Icon Distillery", "s": "Speyside · Est. 1824" }
     ],
     "compare": [
-      { "name": "Glenlivet 12 Double Oak", "d": "Speyside · Double Oak", "why": "Lighter, brighter take on the same idea", "invault": true },
-      { "name": "Tomatin 12 Year", "d": "Highland Single Malt", "why": "Highland honey, gentler price", "invault": true },
-      { "name": "Monkey Shoulder", "d": "Blended Malt", "why": "The mixable cousin", "invault": true },
-      { "name": "Green Spot", "d": "Irish Single Pot Still", "why": "Creamy where this is rich", "invault": true },
-      { "name": "Toki Suntory", "d": "Japanese Blended", "why": "Precision over power", "invault": true }
+      { "ref": "the-glenlivet-12-year-old", "name": "Glenlivet 12 Double Oak", "d": "Speyside · Double Oak", "why": "Lighter, brighter take on the same idea", "invault": true },
+      { "ref": "tomatin-12-year", "name": "Tomatin 12 Year", "d": "Highland Single Malt", "why": "Highland honey, gentler price", "invault": true },
+      { "ref": "monkey-shoulder-blended-malt-scotch", "name": "Monkey Shoulder", "d": "Blended Malt", "why": "The mixable cousin", "invault": true },
+      { "ref": "green-spot-single-pot-still", "name": "Green Spot", "d": "Irish Single Pot Still", "why": "Creamy where this is rich", "invault": true },
+      { "ref": "suntory-toki", "name": "Toki Suntory", "d": "Japanese Blended", "why": "Precision over power", "invault": true }
     ],
     "pairings": [
       ["🧀", "Cheese", "Manchego · aged gouda"],
@@ -301,15 +301,15 @@ window.SPIRIT_VAULT_DATA = function(ctx){
     ],
     "paths": {
       "lighter": [
-        { "name": "Monkey Shoulder", "d": "Blended Malt", "why": "The mixable cousin" },
-        { "name": "Glenlivet 12 Double Oak", "d": "Speyside Single Malt", "why": "Lighter, brighter, same idea" }
+        { "ref": "monkey-shoulder-blended-malt-scotch", "name": "Monkey Shoulder", "d": "Blended Malt", "why": "The mixable cousin" },
+        { "ref": "the-glenlivet-12-year-old", "name": "Glenlivet 12 Double Oak", "d": "Speyside Single Malt", "why": "Lighter, brighter, same idea" }
       ],
       "similar": [
-        { "name": "Tomatin 12 Year", "d": "Highland Single Malt", "why": "Highland honey, gentler price" }
+        { "ref": "tomatin-12-year", "name": "Tomatin 12 Year", "d": "Highland Single Malt", "why": "Highland honey, gentler price" }
       ],
       "adventurous": [
-        { "name": "Green Spot", "d": "Irish Single Pot Still", "why": "Creamy where this is rich" },
-        { "name": "Toki Suntory", "d": "Japanese Blended", "why": "Precision over power" }
+        { "ref": "green-spot-single-pot-still", "name": "Green Spot", "d": "Irish Single Pot Still", "why": "Creamy where this is rich" },
+        { "ref": "suntory-toki", "name": "Toki Suntory", "d": "Japanese Blended", "why": "Precision over power" }
       ]
     }
   },
@@ -349,7 +349,7 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       { "name": "El Luchador Blanco", "d": "110 Proof · High-Proof Blanco", "why": "The only bottle here that hits harder", "invault": true },
       { "name": "Herradura Silver", "d": "80 Proof · Estate Grown", "why": "Same estate philosophy, softer landing", "invault": true },
       { "name": "Terralta Reposado", "d": "80 Proof · Highlands", "why": "Add two months of oak", "invault": true },
-      { "name": "Fosforo Mezcal", "d": "Artisanal · 100% Maguey", "why": "Trade pepper for smoke", "invault": true }
+      { "ref": "fosforo-mezcal", "name": "Fosforo Mezcal", "d": "Artisanal · 100% Maguey", "why": "Trade pepper for smoke", "invault": true }
     ],
     "pairings": [
       ["🧀", "Cheese", "Cotija · fresh queso fresco"],
@@ -400,8 +400,8 @@ window.SPIRIT_VAULT_DATA = function(ctx){
         { "name": "El Luchador Blanco", "d": "110 Proof · High-Proof Blanco", "why": "The only bottle here that hits harder" }
       ],
       "adventurous": [
-        { "name": "Fosforo Mezcal", "d": "Artisanal · 100% Maguey", "why": "Trade pepper for smoke" },
-        { "name": "Granja Nómada", "d": "Traditional Production", "why": "Deeper into terroir" }
+        { "ref": "fosforo-mezcal", "name": "Fosforo Mezcal", "d": "Artisanal · 100% Maguey", "why": "Trade pepper for smoke" },
+        { "ref": "granja-mezcal", "name": "Granja Nómada", "d": "Traditional Production", "why": "Deeper into terroir" }
       ]
     }
   },
@@ -440,7 +440,7 @@ window.SPIRIT_VAULT_DATA = function(ctx){
     ],
     "compare": [
       { "name": "Zaya Gran Reserva 16", "d": "16 Yr · Guatemala · Solera", "why": "Sweeter still, silkier", "invault": true },
-      { "name": "Don Q Gran Reserva XO", "d": "Puerto Rico · XO Solera", "why": "Drier, more structured", "invault": true },
+      { "ref": "don-q-gran-reserva-xo", "name": "Don Q Gran Reserva XO", "d": "Puerto Rico · XO Solera", "why": "Drier, more structured", "invault": true },
       { "name": "Papa's Pilar Sherry Cask", "d": "86 Proof · Sherry Finish", "why": "The wine-cask cousin", "invault": true },
       { "name": "Ron Barceló Imperial", "d": "Dominican · 10 Yr", "why": "The value play in the same lane", "invault": true }
     ],
@@ -489,10 +489,10 @@ window.SPIRIT_VAULT_DATA = function(ctx){
       ],
       "similar": [
         { "name": "Zaya Gran Reserva 16", "d": "Guatemala · Solera", "why": "Sweeter still, silkier" },
-        { "name": "Don Q Gran Reserva XO", "d": "Puerto Rico · XO Solera", "why": "Drier, more structured — taste them side by side" }
+        { "ref": "don-q-gran-reserva-xo", "name": "Don Q Gran Reserva XO", "d": "Puerto Rico · XO Solera", "why": "Drier, more structured — taste them side by side" }
       ],
       "adventurous": [
-        { "name": "Papa's Pilar Dark Rye Barrel", "d": "Rye Whiskey Cask Finish", "why": "A whiskey drinker’s rum" },
+        { "ref": "papas-pilar-dark-rye-barrel", "name": "Papa's Pilar Dark Rye Barrel", "d": "Rye Whiskey Cask Finish", "why": "A whiskey drinker’s rum" },
         { "ref": "macallan-12-double-cask", "name": "Macallan 12 Double Cask", "d": "Sherried Speyside Malt", "why": "Cross categories entirely" }
       ]
     }

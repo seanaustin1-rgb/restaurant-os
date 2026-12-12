@@ -161,6 +161,24 @@ function nz(v: unknown): string | null {
   return typeof v === "string" && v.trim() !== "" ? v : null;
 }
 
+/**
+ * Curated prose (Sean's voice, Why We Carry It, the distillery story): a static
+ * placeholder like "Pending Sean review." becomes null. Same rule as the guest
+ * engine's guestText(), so the DB never stores placeholder text as real content.
+ * It matters on re-import too: the importer only overwrites curated fields when
+ * the incoming value is non-empty, so a placeholder left in would replace notes
+ * Sean has since written in admin.
+ */
+export function curatedText(v: unknown): string | null {
+  const t = nz(v);
+  if (t == null) return null;
+  const s = t.trim();
+  if (/^pending\b/i.test(s)) return null;
+  if (/pending (sean|source|producer) (review|confirmation|detail)|venue-ready story copy|timeline pending/i.test(s))
+    return null;
+  return t;
+}
+
 /** Parse a "$14" / "$16.50" display string into a number, or null. */
 function parseMoney(v: unknown): number | null {
   if (typeof v === "number") return v;
@@ -251,8 +269,8 @@ export function guestRecordToRows(r: GuestRecord): TransformResult {
     finish: typeof r.finish === "number" ? r.finish : null,
     flavor: r.flavor ?? null,
     topNotes: Array.isArray(r.topNotes) ? r.topNotes.filter((x: unknown) => typeof x === "string") : [],
-    whyShort: nz(r.whyShort),
-    why: nz(r.why),
+    whyShort: curatedText(r.whyShort),
+    why: curatedText(r.why),
     production: r.production ?? null,
     productionStructured: r.productionStructured ?? null,
     prodTags: Array.isArray(r.prodTags) ? r.prodTags.filter((x: unknown) => typeof x === "string") : [],
@@ -260,7 +278,7 @@ export function guestRecordToRows(r: GuestRecord): TransformResult {
     timeline: r.dist?.timeline ?? null,
     statTiles: r.btb?.stats ?? null,
     facts: r.btb?.facts ?? null,
-    history: nz(r.dist?.history),
+    history: curatedText(r.dist?.history),
     coordinatesText: nz(r.dist?.coord),
     press: r.press ?? null,
     tasting: r.tasting ?? null,
@@ -279,9 +297,9 @@ export function guestRecordToRows(r: GuestRecord): TransformResult {
     slug: String(r.id),
     recordStatus,
     publicationStatus,
-    whyWeCarry: nz(r.whyWeCarry),
-    seanShort: nz(r.seanShort),
-    notes: nz(r.notes),
+    whyWeCarry: curatedText(r.whyWeCarry),
+    seanShort: curatedText(r.seanShort),
+    notes: curatedText(r.notes),
     overrides: null,
     // Venue-level publication review is distinct from the dossier's knowledge
     // review; none has happened at import time.

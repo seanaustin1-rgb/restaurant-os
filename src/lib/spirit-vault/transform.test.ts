@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { loadGuestRecords } from "./load-guest-records";
-import { guestRecordToRows, ECHO_TOAST_POUR_OZ } from "./transform";
+import { guestRecordToRows, ECHO_TOAST_POUR_OZ, curatedText } from "./transform";
 
 // These run against the REAL static vault (docs/spirit-vault/*), reconstructed
 // exactly as a guest's browser builds it — so the transform is proven on all
@@ -185,5 +185,26 @@ describe("guestRecordToRows — legacy/batch data-loss fixes (Codex review)", ()
 
   it("derives the unaged flag from legacy age text", () => {
     expect(bySlug("don-fulano-blanco-fuerte").definition.unaged).toBe(true);
+  });
+});
+
+describe("curatedText — placeholders never become curated DB text", () => {
+  it("drops the static placeholders", () => {
+    for (const v of ["Pending Sean review.", "Pending", "Pending source confirmation", "Timeline pending source review", "", "  ", null, undefined]) {
+      expect(curatedText(v)).toBeNull();
+    }
+  });
+  it("keeps real prose", () => {
+    expect(curatedText("Falstaff (2018): 93 Points.")).toBe("Falstaff (2018): 93 Points.");
+    expect(curatedText("Ask for it neat.")).toBe("Ask for it neat.");
+  });
+  it("no imported record carries a placeholder in Sean's voice, Why We Carry It, or the story", () => {
+    const placeholder = /pending/i;
+    for (const r of loadGuestRecords()) {
+      const { definition, venueSpirit } = guestRecordToRows(r);
+      for (const v of [venueSpirit.seanShort, venueSpirit.notes, venueSpirit.whyWeCarry, definition.history, definition.why, definition.whyShort]) {
+        if (v != null) expect(v).not.toMatch(placeholder);
+      }
+    }
   });
 });

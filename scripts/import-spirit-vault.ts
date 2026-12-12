@@ -1,26 +1,48 @@
 /**
- * Import the 110 static Spirit Vault guest records into the #137 split schema
+ * Import the Spirit Vault guest records (docs/spirit-vault/spirit-vault-data.js,
+ * the same data the live Bluehost Vault renders) into the #137 split schema
  * (SpiritDefinition / VenueSpirit / SpiritPour / SpiritPriceObservation).
  *
- * Run (DRY RUN — projects the DB effect, writes nothing):
- *   npx dotenv -e .env.local -o -- node scripts/demo-db.cjs "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --require-db"
- *   (reads existing rows to show would-insert/would-update; falls back to PLANNED
- *    counts with existence unverified if the DB is unreachable)
+ * Step 1, DRY RUN (always first; reads only, writes nothing). Note the
+ * "records" and "published" counts it prints; step 2 makes you type them back.
  *
- * Run (APPLY — writes to the DB DATABASE_URL points at; NON-PROD only):
- *   SPIRIT_VAULT_ALLOWED_TARGETS=<outfront-demo-ref> \
+ *   Demo DB:
+ *   npx dotenv -e .env.local -o -- node scripts/demo-db.cjs "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --require-db"
+ *
+ *   Production (outfrontdata.com) — uses the DIRECT connection, not the pooler:
+ *   npx dotenv -e .env.local -o -- bash -c 'DATABASE_URL="$DIRECT_URL" npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --require-db'
+ *
+ * Step 2, APPLY.
+ *
+ *   Demo DB (ref must be on the non-prod allowlist):
+ *   SPIRIT_VAULT_ALLOWED_TARGETS=<demo-ref> \
  *   npx dotenv -e .env.local -o -- node scripts/demo-db.cjs \
- *     "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --confirm-target=<outfront-demo-ref>"
+ *     "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --expect=<records>/<published> --confirm-target=<demo-ref>"
+ *
+ *   Production — Sean runs this himself; Claude never does:
+ *   SPIRIT_VAULT_PROD_TARGET=<prod-ref> \
+ *   npx dotenv -e .env.local -o -- bash -c 'DATABASE_URL="$DIRECT_URL" npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --production --expect=<records>/<published> --confirm-target=<prod-ref>'
  *
  * Guards (all must hold before a single row is written):
  *   • --apply is required to write; default is a dry run with ZERO writes.
  *   • --restaurant=<id> is required and must resolve to an existing Restaurant —
  *     the tenant is NEVER guessed.
- *   • SPIRIT_VAULT_ALLOWED_TARGETS (env) is the approved non-prod allowlist,
- *     sourced INDEPENDENTLY of DATABASE_URL. The DATABASE_URL-derived ref must be
+ *   • --expect=<records>/<published> must equal the plan (the counts the dry run
+ *     printed), with zero validation failures and zero duplicate keys.
+ *   • Demo: SPIRIT_VAULT_ALLOWED_TARGETS (env) is the approved non-prod allowlist,
+ *     sourced INDEPENDENTLY of DATABASE_URL; the DATABASE_URL-derived ref must be
  *     on it, so a production URL cannot authorize itself by echoing its own ref.
+ *   • Production: only with --production, and SPIRIT_VAULT_PROD_TARGET (env,
+ *     typed by the operator) must equal the DATABASE_URL-derived ref. The pooler
+ *     is refused — the import runs in one interactive transaction.
  *   • --confirm-target must ALSO equal that ref (a conscious, typed acknowledgement).
- *   • Refuses when NODE_ENV=production (belt-and-suspenders; not the primary guard).
+ *   • Refuses when NODE_ENV=production (the process, not the database).
+ *
+ * Re-running is safe for admin edits: rows update in place, but the venue's
+ * curated fields (Why We Carry It, Sean's Notes, curator cue) are only filled when
+ * the database has none — a value already there, e.g. one Sean wrote in admin, is
+ * never overwritten. Admin edits to the shared dossier live in
+ * VenueSpirit.overrides, which the import never touches.
  *
  * Idempotent, transactional, seed-first price history — see src/lib/spirit-vault/
  * import-spirits.ts. Reuses the merged transform + validate + loader (#137).
@@ -59,6 +81,23 @@ function targetIdentity(dbUrl: string | undefined): { token: string; host: strin
   const direct = host.match(/db\.([a-z0-9]{16,})\.supabase/i);
   const token = (pooler?.[1] || direct?.[1] || host).toLowerCase();
   return { token, host };
+}
+
+/** Supabase pooler URLs (transaction mode) — not safe for interactive transactions. */
+/** True only for the direct Supabase host of `ref` on the default Postgres port. */
+function isExactDirectHost(dbUrl: string | undefined, ref: string): boolean {
+  if (!dbUrl || !ref) return false;
+  try {
+    const u = new URL(dbUrl);
+    return u.hostname.toLowerCase() === `db.${ref}.supabase.co` && (u.port === "" || u.port === "5432");
+  } catch {
+    return false;
+  }
+}
+
+function isPooledUrl(dbUrl: string | undefined): boolean {
+  if (!dbUrl) return false;
+  return /pooler\.supabase\.com/i.test(dbUrl) || /:6543(\/|$)/.test(dbUrl) || /pgbouncer=true/i.test(dbUrl);
 }
 
 function printReport(report: ImportReport) {
@@ -114,20 +153,34 @@ function printPlannedFallback(plan: ImportPlan, restaurantId: string) {
   console.log("──────────────────────────────────────────────────────────\n");
 }
 
-function assertPlanMatchesExpectation(plan: ImportPlan) {
+/** Parse --expect=<records>/<published>. */
+function parseExpect(v: string | undefined): { records: number; published: number } | null {
+  const m = v?.match(/^(\d+)\/(\d+)$/);
+  return m ? { records: Number(m[1]), published: Number(m[2]) } : null;
+}
+
+function assertPlanMatchesExpectation(
+  plan: ImportPlan,
+  expect: { records: number; published: number } | null,
+) {
   const problems: string[] = [];
-  if (plan.totals.records !== 110) problems.push(`expected 110 records, got ${plan.totals.records}`);
-  if (plan.totals.published !== 109) problems.push(`expected 109 published, got ${plan.totals.published}`);
+  if (!expect) {
+    problems.push(
+      `pass --expect=${plan.totals.records}/${plan.totals.published} (records/published from the dry run) to confirm the plan`,
+    );
+  } else {
+    if (plan.totals.records !== expect.records)
+      problems.push(`expected ${expect.records} records, got ${plan.totals.records}`);
+    if (plan.totals.published !== expect.published)
+      problems.push(`expected ${expect.published} published, got ${plan.totals.published}`);
+  }
   if (plan.validationFailures.length)
     problems.push(`expected 0 validation failures, got ${plan.validationFailures.length}`);
   if (plan.duplicateKeys.length)
     problems.push(`expected 0 duplicate keys, got ${plan.duplicateKeys.length}`);
   if (problems.length) {
-    console.error("\n✗ Plan does not match the known-good baseline — refusing to apply:");
+    console.error("\n✗ Plan does not match what you confirmed — refusing to apply:");
     for (const p of problems) console.error(`  • ${p}`);
-    console.error(
-      "\n(Dry-run only prints; --apply is blocked until the vault plans to 110/109 cleanly.)",
-    );
     return false;
   }
   return true;
@@ -138,6 +191,8 @@ async function main() {
   const apply = flag("apply");
   const requireDb = flag("require-db");
   const confirmTarget = arg("confirm-target");
+  const production = flag("production");
+  const expect = parseExpect(arg("expect"));
 
   if (!restaurantId) {
     console.error("Missing --restaurant=<restaurantId>. The tenant is never guessed.");
@@ -147,7 +202,6 @@ async function main() {
   // ── Pure planning stage (no DB) ──
   const records = loadGuestRecords();
   const plan = planImport(records);
-  const planOk = assertPlanMatchesExpectation(plan);
 
   // ── DRY RUN (default): project the planned DB effect, write nothing ──
   if (!apply) {
@@ -188,7 +242,7 @@ async function main() {
   }
 
   // ── APPLY: every guard must pass ──
-  if (!planOk) {
+  if (!assertPlanMatchesExpectation(plan, expect)) {
     await prisma.$disconnect();
     process.exit(1);
   }
@@ -206,35 +260,74 @@ async function main() {
     process.exit(1);
   }
 
-  // The non-production allowlist is the authority — sourced INDEPENDENTLY of
-  // DATABASE_URL (env SPIRIT_VAULT_ALLOWED_TARGETS), so a production URL cannot
-  // authorize itself just by echoing its own ref. NODE_ENV describes the process,
-  // never the database, so it is not trusted for this.
-  const allowlist = (process.env.SPIRIT_VAULT_ALLOWED_TARGETS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-
   console.log(`\nDATABASE_URL target host: ${target.host}`);
   console.log(`DATABASE_URL target ref:  ${target.token}`);
 
-  if (allowlist.length === 0) {
-    console.error(
-      "\nRefusing to apply: no approved non-production targets configured.\n" +
-        "Set SPIRIT_VAULT_ALLOWED_TARGETS to the approved non-prod project ref(s) — the #137\n" +
-        "migration was applied to `outfront-demo`, so set it to that project's ref (comma-separated\n" +
-        "for multiple). This allowlist is deliberately NOT derived from DATABASE_URL.",
-    );
-    await prisma.$disconnect();
-    process.exit(1);
-  }
-  if (!allowlist.includes(target.token)) {
-    console.error(
-      `\nRefusing to apply: DATABASE_URL target "${target.token}" is NOT in the approved\n` +
-        `non-production allowlist [${allowlist.join(", ")}]. Point at an approved DB or fix the allowlist.`,
-    );
-    await prisma.$disconnect();
-    process.exit(1);
+  if (production) {
+    // Production is authorized ONLY by an operator-typed ref (env), never by
+    // DATABASE_URL itself, plus the typed --confirm-target below.
+    const prodRef = (process.env.SPIRIT_VAULT_PROD_TARGET ?? "").trim().toLowerCase();
+    if (!prodRef) {
+      console.error(
+        "\nRefusing to apply: --production needs SPIRIT_VAULT_PROD_TARGET set to the production\n" +
+          "Supabase project ref (typed by you, not derived from DATABASE_URL).",
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    if (prodRef !== target.token) {
+      console.error(
+        `\nRefusing to apply: DATABASE_URL points at "${target.token}", not the production ref "${prodRef}".`,
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    // Authorize on the HOST, not on anything else in the URL: a direct Supabase
+    // connection must be exactly db.<prodRef>.supabase.co on the default port.
+    if (!isExactDirectHost(process.env.DATABASE_URL, prodRef)) {
+      console.error(
+        `\nRefusing to apply: DATABASE_URL host must be exactly db.${prodRef}.supabase.co (port 5432).\n` +
+          `Got "${target.host}". Run with DATABASE_URL="$DIRECT_URL".`,
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    if (isPooledUrl(process.env.DATABASE_URL)) {
+      console.error(
+        "\nRefusing to apply: DATABASE_URL is the pooled connection. The import runs in one\n" +
+          "interactive transaction, which the pooler can break. Run with DATABASE_URL=\"$DIRECT_URL\".",
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    console.log("Mode:                     PRODUCTION");
+  } else {
+    // The non-production allowlist is the authority — sourced INDEPENDENTLY of
+    // DATABASE_URL (env SPIRIT_VAULT_ALLOWED_TARGETS), so a production URL cannot
+    // authorize itself just by echoing its own ref. NODE_ENV describes the process,
+    // never the database, so it is not trusted for this.
+    const allowlist = (process.env.SPIRIT_VAULT_ALLOWED_TARGETS ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (allowlist.length === 0) {
+      console.error(
+        "\nRefusing to apply: no approved non-production targets configured.\n" +
+          "Set SPIRIT_VAULT_ALLOWED_TARGETS to the approved non-prod project ref(s) (comma-separated).\n" +
+          "This allowlist is deliberately NOT derived from DATABASE_URL. For production, use --production.",
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    if (!allowlist.includes(target.token)) {
+      console.error(
+        `\nRefusing to apply: DATABASE_URL target "${target.token}" is NOT in the approved\n` +
+          `non-production allowlist [${allowlist.join(", ")}]. Point at an approved DB or fix the allowlist.`,
+      );
+      await prisma.$disconnect();
+      process.exit(1);
+    }
   }
   // Second, conscious acknowledgement: the operator must type the ref too.
   if (confirmTarget == null || confirmTarget.toLowerCase() !== target.token) {

@@ -1209,7 +1209,7 @@ function chipRow(el, options, key){
 // flavor profile. Only guest-visible bottles are suggested (each row opens a
 // dossier), and every "why" line states a fact from the records (proof, age,
 // category, profile) — nothing is invented. Hand-picked entries always win.
-function autoPaths(b, pool, groups, exclude){
+function autoPaths(b, pool, groups, exclude, skip){
   const AX = ['Sweet','Oak','Spice','Fruit','Smoke','Earth','Herbal'];
   const groupOf = (cat) => {
     for (const [g, cats] of Object.entries(groups || {})) if (cats && cats.includes(cat)) return g;
@@ -1232,13 +1232,14 @@ function autoPaths(b, pool, groups, exclude){
     .sort((a, c) => a.other - c.other || a.d - c.d || String(a.x.name).localeCompare(String(c.x.name)));
 
   // Lighter: the closest-profile peers at least 5 proof gentler.
-  const lighter = bp == null ? [] : byDist
-    .filter(({x}) => pf(x) != null && pf(x) <= bp - 5)
+  const want = (k) => !(skip && skip.has(k));
+  const lighter = (bp == null || !want('lighter')) ? [] : byDist
+    .filter(({x}) => !used.has(x.id) && pf(x) != null && pf(x) <= bp - 5)
     .slice(0, 2)
     .map(({x}) => row(x, `Gentler at ${pf(x)} proof (this one is ${bp})`));
 
   // Similar: closest flavor profile, within 15 proof when both are known.
-  const similar = byDist
+  const similar = !want('similar') ? [] : byDist
     .filter(({x}) => !used.has(x.id) && (bp == null || pf(x) == null || Math.abs(pf(x) - bp) <= 15))
     .slice(0, 2)
     .map(({x}) => row(x, x.cat === b.cat ? `Closest flavor profile among our ${b.cat.toLowerCase()} pours` : `Close flavor profile · ${x.cat}`));
@@ -1248,6 +1249,7 @@ function autoPaths(b, pool, groups, exclude){
   const fb = fv(b);
   const quiet = AX.reduce((m, k, i) => (fb[i] < fb[m] ? i : m), 0);
   const adventurous = [];
+  if (!want('adventurous')) return {lighter, similar, adventurous};
   const hot = bp == null ? null : byDist.find(({x}) => !used.has(x.id) && pf(x) != null && pf(x) >= bp + 10);
   if (hot) adventurous.push(row(hot.x, `Bigger at ${pf(hot.x)} proof (this one is ${bp})`));
   const bold = peers
@@ -1267,7 +1269,9 @@ function pathsFor(b, pool, groups){
     curated[k] = (b.paths?.[k] || []).filter(c => c && c.ref && ids.has(c.ref) && c.ref !== b.id);
     curated[k].forEach(c => shown.add(c.ref));
   }
-  const auto = autoPaths(b, pool, groups, shown);
+  // Only fill sections with no hand-picked rows, so curated sections don't use up candidates.
+  const skip = new Set(['lighter','similar','adventurous'].filter(k => curated[k].length));
+  const auto = autoPaths(b, pool, groups, shown, skip);
   const out = {};
   for (const k of ['lighter','similar','adventurous']) out[k] = curated[k].length ? curated[k] : auto[k];
   return out;

@@ -60,3 +60,7 @@ Some competition result pages (USA Spirits Ratings, Bartender Spirits Awards) li
 - **Don Fulano Añejo (80), Don Fulano Fuerte (100), Terralta Reposado (80):** labels match the records.
 - **Kimerud:** the Botanical Gin is 42.2% (84.4 proof). The Pink is a gin with raspberry flavor at 38% (76 proof), and it now has a short note. Both labels say "over 10 botanicals".
 - **Carlo Alberto:** it's the Riserva Red Vermouth (Vermouth di Torino Superiore), as assumed.
+
+## Sean's tasting notes, 2026-12-12
+
+Sean supplied nose, palate and finish for the last six drafts with no published notes: Rey Supremo Blanco Rosa, Rupes, Hidden Still Spiced, Thistle Finch Market Alley, Príncipe de los Apóstoles Mate Gin Rosa Mosqueta, and Håvaldsen Triple Cask. Each is sourced as "Provided by Sean". They are the published tasting notes, not Sean's Notes. All 165 drafts now have a tasting note.

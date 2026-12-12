@@ -21,10 +21,11 @@
 > venue override), and sourced tasting/press/whyWeCarry for all 104 live bottles. See
 > `docs/spirit-vault/TASTING-ACCOLADES-2026-12-12.md`. (#182 merged.)
 >
-> **🥃 2026-12-12 (later) — Drafts pass (branch `spirit-vault/drafts-tasting-accolades`, PR open, NOT merged):**
+> **🥃 2026-12-12 (later) — Drafts pass (PR #183, merged + deployed 2026-12-12):**
 > 166 draft bottles researched: 159 tasting notes, 135 verified accolades, 84 accolade-based Why We Carry It.
 > Bronze and sub-88 scores are press only, never whyWeCarry. Sean fields untouched. No migration.
 > Label checks for Sean: `docs/spirit-vault/TASTING-ACCOLADES-DRAFTS-2026-12-12.md`. Scripts: `/home/claude/vault/apply_drafts.py` + `notes_drafts.py` (session-local).
+> Follow-up: Sean supplied tasting notes for the last six drafts (Rey Supremo Rosa, Rupes, Hidden Still Spiced, Market Alley, Mate Gin Rosa, Håvaldsen Triple Cask), sourced as "Provided by Sean". All 165 drafts now have a tasting note.
 
 ## Resume a session
 

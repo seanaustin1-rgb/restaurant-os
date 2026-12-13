@@ -13,6 +13,24 @@ first, current docs), the financial-core non-negotiables, and the Spirit Vault
 rules (Bluehost path, production import, guest content rules). When this file and
 `CLAUDE.md` disagree, flag it in the review rather than picking one.
 
+## Efficient execution and communication
+
+- Reuse first. Check existing code and follow the off-the-shelf search in
+  CLAUDE.md. Keep comparisons brief. Check security, compatibility and total
+  maintenance cost before adopting a tool. Build only the missing pieces.
+- Minimize token use. Read targeted files and diffs, summarize long logs,
+  reuse verified findings and avoid duplicate research or repeated work.
+- Delegate only when authorized and likely to save time or usage. Prefer
+  scripts for deterministic work and a lower-cost model for bounded routine
+  tasks when available. Give each agent only the context it needs, a distinct
+  scope and a clear acceptance test. Request a short result and evidence.
+- Reserve advanced reasoning for architecture, complex debugging, sensitive
+  changes and final review. The lead agent owns integration and verification.
+  Run focused checks during development and retain all required quality gates.
+- Keep replies and progress updates brief. Lead with the outcome. Mention
+  material risks, blockers or decisions Sean needs to make. Skip lengthy
+  explanations, recaps and extra review documents unless requested.
+
 ## Project
 
 **Restaurant OS / OutFront Data** — a multi-tenant SaaS giving restaurant

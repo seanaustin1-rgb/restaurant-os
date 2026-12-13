@@ -5,6 +5,14 @@ reads this file automatically for project context, conventions, and the commands
 it should run to check its own work. Keep it accurate — stale instructions here
 cause bad changes.
 
+## Read CLAUDE.md too
+
+`CLAUDE.md` is the hub for every project in this repo and applies to Codex as well:
+the working rules (ask before building anything it doesn't cover, off-the-shelf
+first, current docs), the financial-core non-negotiables, and the Spirit Vault
+rules (Bluehost path, production import, guest content rules). When this file and
+`CLAUDE.md` disagree, flag it in the review rather than picking one.
+
 ## Project
 
 **Restaurant OS / OutFront Data** — a multi-tenant SaaS giving restaurant

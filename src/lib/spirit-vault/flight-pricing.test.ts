@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { calculateFlightLinePriceCents, calculateFlightPricing, FLIGHT_PRICING_FORMULA_VERSION } from "./flight-pricing";
+import {
+  calculateFlightLinePriceCents,
+  calculateFlightPricing,
+  FLIGHT_PRICING_FORMULA_VERSION,
+} from "./flight-pricing";
 
 describe("Spirit Vault flight pricing", () => {
   it("prices each selected spirit as a 1 oz pour from its source pour", () => {
@@ -15,8 +19,18 @@ describe("Spirit Vault flight pricing", () => {
 
   it("returns a versioned sum of rounded 1 oz component prices", () => {
     const pricing = calculateFlightPricing([
-      { id: "pour_1", venueSpiritId: "venue_1", priceUsd: "14.00", pourSizeOz: "2.0" },
-      { id: "pour_2", venueSpiritId: "venue_2", priceUsd: "18.00", pourSizeOz: "1.5" },
+      {
+        id: "pour_1",
+        venueSpiritId: "venue_1",
+        priceUsd: "14.00",
+        pourSizeOz: "2.0",
+      },
+      {
+        id: "pour_2",
+        venueSpiritId: "venue_2",
+        priceUsd: "18.00",
+        pourSizeOz: "1.5",
+      },
     ]);
 
     expect(pricing).toEqual({
@@ -39,4 +53,21 @@ describe("Spirit Vault flight pricing", () => {
       }),
     ).toThrow(/priced source pour/i);
   });
+});
+
+it("rounds once after adding fractional cents and reconciles the lines", () => {
+  const price = (prices: number[]) =>
+    calculateFlightPricing(
+      prices.map((priceUsd, i) => ({
+        id: String(i),
+        venueSpiritId: String(i),
+        priceUsd,
+        pourSizeOz: 1.5,
+      })),
+    );
+  const three = price([9.25, 11.25, 12.25]);
+  expect(three.totalPriceUsd).toBe(16.38);
+  expect(three.lines.map((l) => l.linePriceUsd)).toEqual([4.63, 5.63, 6.12]);
+  expect(price([10, 12, 14, 16]).totalPriceUsd).toBe(26);
+  expect(price([12, 12, 12, 12, 12]).totalPriceUsd).toBe(40);
 });

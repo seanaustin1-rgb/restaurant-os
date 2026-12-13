@@ -1,3 +1,4 @@
+import {ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
@@ -59,7 +60,7 @@ function prepHtml(v: FlightView, dayCode: string | null): string {
   <div class="sheet">
     <div class="kicker">${esc(v.venueName ?? "Spirit Vault")} · Flight prep</div>
     <h1>${esc(v.name)}</h1>
-    <div class="sub">${v.pours.length} pours · 1 oz each · bites are a 1–2 bite accompaniment</div>
+    <div class="sub">${v.pours.length} pours · ${ozLabel(v.pours[0]?.pourSizeOz ?? 1)} each · bites are a 1–2 bite accompaniment</div>
     <div class="note">Suggested from each pour's flavor profile — adjust to what the kitchen can build.</div>
     ${dayCode ? `<div class="daycode"><span class="l">Today's vault code</span><span class="c">${esc(dayCode)}</span></div>` : ""}
     <table>

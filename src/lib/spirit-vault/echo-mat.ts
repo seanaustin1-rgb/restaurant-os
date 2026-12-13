@@ -1,10 +1,11 @@
+import {flightSize,ozLabel} from "./flight-pricing";
 import type { FlightView, FlightPourView } from "./flight-view";
 
 export type MatPour = Pick<
   FlightPourView,
   "name" | "style" | "proof" | "origin" | "topNotes" | "itemNote" | "taste"
 >;
-type Mat = Pick<FlightView, "name" | "venueName"> & { pours: MatPour[] };
+type Mat = Pick<FlightView, "name" | "venueName"> & { pours: (MatPour & {pourSizeOz?:number})[] };
 const esc = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const clean = (s?: string | null) =>
@@ -54,7 +55,7 @@ export function echoMat(v: Mat) {
   [contenteditable]:hover{outline:1px dashed #ad762e}@media print{.why:empty:before{content:none}[contenteditable]{outline:none!important}nav{display:none}body{background:white}}
   </style><nav><button onclick="print()">Print placemat</button>Legal · Landscape · Actual size · Headers and footers off<br>Click the title, tasting notes or footer to edit this print only. <output></output></nav>
   <main><header><small>${esc(v.venueName || "Spirit Vault")}</small><h1 contenteditable="plaintext-only">${esc(name(v.name))}</h1></header>
-  <section>${columns}</section><footer contenteditable="plaintext-only">${v.pours.length} pours · 1 oz each · Taste from left to right</footer></main>
+  <section>${columns}</section><footer contenteditable="plaintext-only">${v.pours.length} pours · ${ozLabel(v.pours[0]?.pourSizeOz ?? flightSize(v.pours.length))} each · Taste from left to right</footer></main>
   <script>function fit(){let overflow=false;for(const box of document.querySelectorAll('header,.info,.menu,footer')){
     for(let i=0;i<12 && box.scrollHeight>box.clientHeight+1;i++){
       for(const el of [box,...box.querySelectorAll('h1,h2,h3,strong,small')]){

@@ -1,7 +1,12 @@
 "use client";
+import { menuFlight, ozLabel } from "@/lib/spirit-vault/flight-pricing";
 import { useState, useRef } from "react";
 import { echoMat, type MatPour } from "@/lib/spirit-vault/echo-mat";
-type Bottle = MatPour & { slug: string; category: string };
+type Bottle = MatPour & {
+  menu: { priceUsd: number; pourSizeOz: number };
+  slug: string;
+  category: string;
+};
 const button =
   "rounded-lg border border-copper-dim px-3 py-2 text-sm text-copper-soft disabled:opacity-40";
 export function GuestFlight({
@@ -29,6 +34,8 @@ export function GuestFlight({
   );
   const [limit, more] = useState(8);
   const categories = [...new Set(bottles.map((b) => b.category))].sort();
+  const quote = menuFlight(picks.map((p) => p.menu));
+  const summary = ozLabel(quote.size) + " each · $" + quote.total.toFixed(2);
   const mat = () =>
     echoMat({
       name: title.trim() || "My tasting flight",
@@ -49,11 +56,11 @@ export function GuestFlight({
         Build your own flight
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Choose 2–5 pours. Show your lineup to the bartender to confirm
-        availability and price.
+        Choose 2–5 pours. Flights of three or four are ¾ oz each. Show your
+        lineup to the bartender to confirm availability and price.
       </p>
       <div aria-live="polite" className="my-3 text-sm text-copper-soft">
-        {picks.length} of 5 selected
+        {picks.length} of 5 selected {picks.length >= 2 && " · " + summary}
       </div>
       {picks.map((b, i) => (
         <div
@@ -103,6 +110,7 @@ export function GuestFlight({
             <h3 className="font-display text-xl">
               {title || "My tasting flight"}
             </h3>
+            <p>{summary}</p>
             {picks.map((b, i) => (
               <p className="my-3" key={b.slug}>
                 {i + 1}. {b.name}

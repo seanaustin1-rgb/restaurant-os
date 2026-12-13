@@ -25,10 +25,6 @@ function decimalToNumber(v: { toString(): string } | number | string | null): nu
   return Number.isFinite(n) ? n : null;
 }
 
-function oneOz(priceUsd: number | null, pourSizeOz: number | null): number {
-  if (priceUsd == null || pourSizeOz == null || pourSizeOz <= 0) return 0;
-  return Math.round((priceUsd / pourSizeOz) * 100) / 100;
-}
 
 export default async function EditSpiritFlightPage({ params }: { params: { id: string } }) {
   const { userId } = await auth();
@@ -93,7 +89,6 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
           pourLabel: offer.pourLabel ?? `${pourSizeOz} oz`,
           pourSizeOz,
           priceUsd,
-          oneOzPriceUsd: oneOz(priceUsd, pourSizeOz),
           suggestedBites,
         },
       ];
@@ -132,7 +127,6 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
         pourLabel: e.pourLabel ?? `${pourSizeOz ?? "?"} oz`,
         pourSizeOz: pourSizeOz ?? 0,
         priceUsd: priceUsd ?? 0,
-        oneOzPriceUsd: oneOz(priceUsd, pourSizeOz),
         suggestedBites: suggestBites(ov?.flavor ?? e.venueSpirit.definition.flavor),
       });
     }

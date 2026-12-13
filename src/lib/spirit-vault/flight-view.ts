@@ -8,6 +8,7 @@ import type { SpiritLifecycleStatus } from "@prisma/client";
 
 export interface FlightPourView {
   order: number;
+  pourSizeOz: number;
   slug: string;
   name: string;
   category: string;
@@ -96,6 +97,7 @@ export async function loadFlightView(
         orderBy: { sortOrder: "asc" },
         select: {
           ...itemEligibility,
+          pourSizeOz: true,
           itemNote: true,
           pairingBites: true,
           venueSpirit: {
@@ -142,6 +144,7 @@ export async function loadFlightView(
     const ovTop = asStrings(ov?.topNotes);
     return {
       order: index + 1,
+      pourSizeOz: Number(item.pourSizeOz),
       slug: item.venueSpirit.slug,
       name: d.displayName ?? [d.brand, d.expression].filter(Boolean).join(" "),
       category: d.category,

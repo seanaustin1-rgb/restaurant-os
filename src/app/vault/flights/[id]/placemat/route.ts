@@ -1,3 +1,4 @@
+import {ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
@@ -52,7 +53,7 @@ function glass(p: FlightPourView): string {
       ? `<div class="prod"><div class="prod-head">Production</div>${prodRow("Mash", p.mash)}${prodRow("Cask", p.cask)}</div>`
       : "";
   return `<div class="glass">
-    <div class="ring"><span class="n">${String(p.order).padStart(2, "0")}</span><span class="oz">1 oz</span></div>
+    <div class="ring"><span class="n">${String(p.order).padStart(2, "0")}</span><span class="oz">${ozLabel(p.pourSizeOz)}</span></div>
     <div class="gname">${esc(p.name)}</div>
     ${p.style ? `<div class="gstyle">${esc(p.style)}</div>` : ""}
     ${stats ? `<div class="stats">${stats}</div>` : ""}
@@ -154,7 +155,7 @@ function placematHtml(v: FlightView, qr: { svg: string; code: string | null }): 
       </div>
     </div>
     <div class="flight">${v.pours.map(glass).join("")}</div>
-    <div class="foot"><span class="l">${esc(v.venueName ?? "Spirit Vault")} · ${v.pours.length} pours · 1 oz each</span><span class="l">${qr.code ? "Scan or enter today’s code for every pour’s dossier" : "Scan for every pour’s full dossier"}</span></div>
+    <div class="foot"><span class="l">${esc(v.venueName ?? "Spirit Vault")} · ${v.pours.length} pours · ${ozLabel(v.pours[0]?.pourSizeOz ?? 1)} each</span><span class="l">${qr.code ? "Scan or enter today’s code for every pour’s dossier" : "Scan for every pour’s full dossier"}</span></div>
   </div>
 </body></html>`;
 }

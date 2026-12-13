@@ -1583,7 +1583,7 @@ model SpiritFlightItem {
   flightId      String
   venueSpiritId String
   spiritPourId  String?
-  pourSizeOz    Decimal  @default(1.0) @db.Decimal(4, 1)
+  pourSizeOz    Decimal  @default(1.0) @db.Decimal(5, 2)
   sortOrder     Int
   itemNote      String?
   // Internal (non-guest) small-bite accompaniment for this pour — 1-2 bites,

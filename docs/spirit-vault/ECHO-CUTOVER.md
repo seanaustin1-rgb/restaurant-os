@@ -14,3 +14,12 @@ RewriteRule ^(index\.html)?$ https://www.outfrontdata.com/vault [R=302,L,QSD]
 ```
 
 6. Test both old URLs and printed codes on cellular. Confirm a single redirect to the expected host and no forwarded query credentials. Replace printed daily cards each service day. If access fails, remove the temporary rule, restore the saved site files and revert the application deployment as appropriate. Use the printed menu during recovery.
+## Echo flight pricing — December 13, 2026
+
+Use the approved menu price in the Vault. Reconcile Toast to the menu. A different Toast button price must not override a menu price. No automatic POS order or Toast update is performed here.
+
+- For 3 or 4 spirits use ¾ oz each. Sum each selected menu price × 0.75 ÷ its menu ounces, then round the total once to cents, half up. With Echo’s 1½ oz menu this is half the sum. No automatic premium or discount. Three $10.75 pours cost $16.13 total. Four cost $21.50.
+- For 2 or 5 spirits retain the existing 1 oz per pour and per-component rounding.
+- On create or edit the server recalculates from the current venue offers. Guest custom selections use the primary menu offer. Saved house flights keep their original serving sizes and price snapshots until reviewed and re-saved. Changing publication status alone does not reprice them.
+- Before release, Sean applies the reviewed precision migration 20261213090000_flight_quarter_ounces using the normal migration process. It widens SpiritFlightItem.pourSizeOz from one decimal place to two without changing stored volumes. Otherwise the database rounds 0.75 to 0.8 and the application rejects the save. No production migration is included in the test run.
+- On staging, save and reload a three-pour and four-pour draft. Confirm the menu total, guest page, prep sheet and both mats agree. Review any existing 1 oz three- and four-pour flights before service and re-save those that should change.

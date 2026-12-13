@@ -91,7 +91,6 @@ export default async function NewSpiritFlightPage() {
           pourLabel: offer.pourLabel ?? `${pourSizeOz} oz`,
           pourSizeOz,
           priceUsd,
-          oneOzPriceUsd: Math.round((priceUsd / pourSizeOz) * 100) / 100,
           suggestedBites,
         },
       ];
@@ -106,7 +105,7 @@ export default async function NewSpiritFlightPage() {
         </Link>
         <h1 className="mt-2 font-display text-2xl text-copper-soft">New Flight</h1>
         <p className="mt-1 text-sm text-muted">
-          Start from a template or build from scratch. Up to 5 pours, priced as 1 oz components from the selected source pour.
+          Start from a template or build from scratch. Three or four pours use ¾ oz each. Two or five use 1 oz each. Prices follow the selected menu pours.
         </p>
       </div>
 

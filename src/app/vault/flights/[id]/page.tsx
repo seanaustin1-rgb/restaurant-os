@@ -1,3 +1,4 @@
+import {ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -50,7 +51,7 @@ export default async function GuestFlightPage({
         )}
         <div className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-2">
           {flight.totalPriceUsd != null && <span className="font-mono text-2xl font-bold text-copper-soft">{money(flight.totalPriceUsd)}</span>}
-          <span className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted">{flight.pours.length} pours · 1 oz each</span>
+          <span className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted">{flight.pours.length} pours · {ozLabel(flight.pours[0]?.pourSizeOz ?? 1)} each</span>
         </div>
       </header>
 

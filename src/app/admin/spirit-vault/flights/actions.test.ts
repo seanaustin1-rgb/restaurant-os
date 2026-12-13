@@ -232,3 +232,19 @@ describe("deleteSpiritFlight", () => {
     await expect(deleteSpiritFlight({ id: "flight_x" })).rejects.toThrow(/not found/i);
   });
 });
+
+describe("menu flight serving persistence",()=>{
+  it.each([3,4])("stores %i pours at exactly three quarters",async count=>{
+    const pours=Array.from({length:count},(_,i)=>({id:"p"+i,venueSpiritId:"v"+i,priceUsd:11.25,pourSizeOz:1.5}))
+    h.pourFindMany.mockResolvedValue(pours)
+    const items=pours.map(p=>({spiritPourId:p.id,venueSpiritId:p.venueSpiritId}))
+    h.flightCreate.mockResolvedValue({id:"flight",items:items.map(()=>({pourSizeOz:0.75}))})
+    const result=await createSpiritFlight({...baseInput,items})
+    expect(result.totalPriceUsd).toBe(count===3?16.88:22.5)
+    const data=h.flightCreate.mock.calls[0][0].data
+    expect(data.pricingFormulaVersion).toBe("menu_075oz_total_v2")
+    expect(data.items.create.map((i:{pourSizeOz:unknown})=>Number(i.pourSizeOz))).toEqual(Array(count).fill(0.75))
+    h.flightUpdate.mockResolvedValue({items:items.map(()=>({pourSizeOz:0.8}))})
+    await expect(updateSpiritFlight({...baseInput,items,id:"flight"})).rejects.toThrow(/precision migration/)
+  })
+})

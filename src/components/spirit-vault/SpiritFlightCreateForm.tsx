@@ -1,5 +1,6 @@
 "use client";
 
+import {flightSize,menuFlight,ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, Plus, Trash2, X } from "lucide-react";
@@ -19,7 +20,6 @@ export interface FlightPourOption {
   pourLabel: string;
   pourSizeOz: number;
   priceUsd: number;
-  oneOzPriceUsd: number;
   suggestedBites: string[];
 }
 
@@ -77,7 +77,10 @@ export function SpiritFlightCreateForm({
 
   const pourById = useMemo(() => new Map(pours.map((pour) => [pour.spiritPourId, pour])), [pours]);
   const selectedIds = useMemo(() => new Set(selected.map((item) => item.spiritPourId)), [selected]);
-  const total = selected.reduce((sum, item) => sum + (pourById.get(item.spiritPourId)?.oneOzPriceUsd ?? 0), 0);
+  const chosen = selected.map(item => pourById.get(item.spiritPourId));
+  const valid = chosen.filter((p):p is FlightPourOption => !!p && p.priceUsd>0 && p.pourSizeOz>0);
+  const quote = valid.length === selected.length ? menuFlight(valid) : null;
+  const serving = ozLabel(flightSize(selected.length));
 
   function add(pour: FlightPourOption) {
     if (selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId)) return;
@@ -226,7 +229,7 @@ export function SpiritFlightCreateForm({
         <section className="space-y-3">
           <div>
             <h2 className="text-sm font-medium text-ink-text">Vault pours</h2>
-            <p className="mt-1 text-xs text-muted">Each selected spirit contributes a 1 oz flight pour.</p>
+            <p className="mt-1 text-xs text-muted">Three or four pours use ¾ oz each. Two or five use 1 oz each.</p>
           </div>
           <div className="overflow-hidden rounded-lg border border-line">
             <table className="w-full text-sm">
@@ -234,7 +237,7 @@ export function SpiritFlightCreateForm({
                 <tr className="border-b border-line bg-surface text-left text-[11px] uppercase tracking-wider text-muted">
                   <th className="px-3 py-2 font-medium">Spirit</th>
                   <th className="px-3 py-2 font-medium">Source pour</th>
-                  <th className="px-3 py-2 font-medium">1 oz</th>
+                  <th className="px-3 py-2 font-medium">Menu pour</th>
                   <th className="px-3 py-2 font-medium"></th>
                 </tr>
               </thead>
@@ -250,7 +253,7 @@ export function SpiritFlightCreateForm({
                       <td className="px-3 py-2 text-muted">
                         {pour.pourLabel} - {money(pour.priceUsd)}
                       </td>
-                      <td className="tnum px-3 py-2 text-muted">{money(pour.oneOzPriceUsd)}</td>
+                      <td className="tnum px-3 py-2 text-muted">{pour.pourSizeOz} oz</td>
                       <td className="px-3 py-2 text-right">
                         <button
                           type="button"
@@ -275,11 +278,11 @@ export function SpiritFlightCreateForm({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-sm font-medium text-ink-text">Flight build</h2>
-                <p className="mt-1 text-xs text-muted">{selected.length} selected</p>
+                <p className="mt-1 text-xs text-muted">{selected.length} selected · {serving} each</p>
               </div>
               <div className="text-right">
                 <div className="text-[11px] uppercase tracking-wider text-muted">Generated price</div>
-                <div className="tnum text-xl text-copper-soft">{money(total)}</div>
+                <div className="tnum text-xl text-copper-soft">{quote ? money(quote.total) : "Check menu price"}</div>
               </div>
             </div>
 
@@ -293,7 +296,7 @@ export function SpiritFlightCreateForm({
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-sm text-ink-text">{pour.name}</div>
-                        <div className="text-xs text-muted">1 oz - {money(pour.oneOzPriceUsd)}</div>
+                        <div className="text-xs text-muted">{serving} · {quote ? money(quote.amounts[index]) : "Check price"}</div>
                       </div>
                       <div className="flex gap-1">
                         <button type="button" onClick={() => move(index, -1)} title="Move up" className="h-7 w-7 rounded border border-line text-muted hover:text-copper-soft">

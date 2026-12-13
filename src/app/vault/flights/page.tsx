@@ -5,6 +5,7 @@ import {
   itemEligibility,
   usablePour,
 } from "@/lib/spirit-vault/availability";
+import { ozLabel } from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -62,12 +63,17 @@ export default async function GuestFlightsIndexPage({
     orderBy: { slug: "asc" },
   });
   const bottles = listings
-    .filter((l) => l.offers.some(usablePour))
+    .filter((l) => l.offers.some((o) => o.isPrimary && usablePour(o)))
     .map((listing) => {
+      const menu = listing.offers.find((o) => o.isPrimary && usablePour(o))!;
       const r = listingToVaultRecord(listing);
       const proof =
         r.proofN != null ? String(r.proofN) + " proof" : String(r.proof || "");
       return {
+        menu: {
+          priceUsd: Number(menu.priceUsd),
+          pourSizeOz: Number(menu.pourSizeOz),
+        },
         slug: listing.slug,
         name: String(r.name),
         category: String(r.cat),
@@ -91,7 +97,7 @@ export default async function GuestFlightsIndexPage({
       name: true,
       description: true,
       suggestedPriceUsd: true,
-      items: { select: itemEligibility },
+      items: { select: { ...itemEligibility, pourSizeOz: true } },
     },
   });
 
@@ -106,7 +112,7 @@ export default async function GuestFlightsIndexPage({
           Tasting Flights
         </h1>
         <p className="mt-3 text-sm text-muted">
-          Explore the house selections or choose your own 1 oz pours.
+          Explore the house selections or build your own flight.
         </p>
         <a
           href="#build"
@@ -146,7 +152,8 @@ export default async function GuestFlightsIndexPage({
                     </p>
                   )}
                   <p className="mt-2 text-[11px] uppercase tracking-wider text-muted">
-                    {flight.items.length} pours
+                    {flight.items.length} pours ·{" "}
+                    {ozLabel(Number(flight.items[0].pourSizeOz))} each
                   </p>
                 </Link>
               </li>

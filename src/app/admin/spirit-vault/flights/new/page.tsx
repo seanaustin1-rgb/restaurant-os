@@ -104,7 +104,7 @@ export default async function NewSpiritFlightPage() {
         </Link>
         <h1 className="mt-2 font-display text-2xl text-copper-soft">New Flight</h1>
         <p className="mt-1 text-sm text-muted">
-          Start from a template or build from scratch. Up to 4 pours, priced as 1 oz components from the selected source pour.
+          Start from a template or build from scratch. Up to 5 pours, priced as 1 oz components from the selected source pour.
         </p>
       </div>
 

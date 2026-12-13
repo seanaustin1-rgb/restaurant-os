@@ -104,6 +104,7 @@ export default async function SpiritFlightsPage() {
                   <Link href={`/admin/spirit-vault/flights/${flight.id}`} className="text-ink-text hover:text-copper-soft">
                     {flight.name}
                   </Link>
+                  <a className="block py-2 text-sm text-copper-soft" target="_blank" rel="noopener" href={`/vault/flights/${flight.id}/placemat?layout=echo`}>Print Echo placemat ↗</a>
                   {flight.description && <div className="mt-1 line-clamp-1 text-xs text-muted">{flight.description}</div>}
                 </td>
                 <td className="tnum px-3 py-2 text-muted">{flight._count.items}</td>

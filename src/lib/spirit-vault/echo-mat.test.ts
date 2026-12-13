@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { echoMat } from "./echo-mat";
+const pour = {
+  name: "Michter’s US*1 Rye",
+  proof: "84.8 proof",
+  style: "Rye",
+  origin: null,
+  itemNote: "<script>alert(1)</script>",
+  taste: null,
+  topNotes: ["Spice", "Pending"],
+  bites: ["PRIVATE PREP"],
+};
+const make = (n: number) =>
+  echoMat({ name: "<Test>", venueName: "Echo", pours: Array(n).fill(pour) });
+describe("Echo print layout", () => {
+  it("keeps the five glass legal format", () => {
+    const html = make(5);
+    expect(html.match(/class="ring"/g)).toHaveLength(5);
+    expect(html).toContain("size:14in 8.5in");
+    expect(html).toContain("width:2.25in;height:2.25in");
+    expect(html).toContain('class="ring">V<');
+  });
+  it("escapes input and omits private pairing suggestions and placeholders", () => {
+    const html = make(2);
+    expect(html).toContain("&lt;Test&gt;");
+    expect(html).toContain("Michter’s Rye");
+    expect(html).not.toMatch(/PRIVATE PREP|Pending|<script>alert/);
+  });
+  it.each([1, 6])("rejects %i pours", (n) => expect(() => make(n)).toThrow());
+});

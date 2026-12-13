@@ -40,7 +40,7 @@ function gateHtml(expired: boolean): string {
 </style></head><body><div class="w">
   <div class="k">Spirit Vault</div>
   <h1>${expired ? "That code has expired" : "Unlock today’s vault"}</h1>
-  <p>The vault opens on-site. Scan the code on <strong>today’s tasting placemat</strong> at the bar to unlock every dossier for the rest of the day.</p>
+  <p>The vault opens on-site. Scan the code on <strong>today’s tasting placemat</strong> at the bar to browse bottles, explore flights or build your own for the rest of the day.</p>
   <form onsubmit="event.preventDefault();var c=this.c.value.toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.length>=4)location.href='/v/'+c;">
     <input name="c" placeholder="e.g. K7Q2M9" autocapitalize="characters" autocomplete="off" spellcheck="false"/>
     <button type="submit">Enter</button>

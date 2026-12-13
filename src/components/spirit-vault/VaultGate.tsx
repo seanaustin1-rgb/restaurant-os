@@ -21,8 +21,7 @@ export function VaultGate({ expired = false }: { expired?: boolean }) {
         {expired ? "That code has expired" : "Unlock today’s vault"}
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        The vault opens on-site. Scan the code on <strong>today’s tasting placemat</strong> at the bar, and the full
-        dossier for every pour is yours for the rest of the day.
+        The vault opens on-site. Scan the code on <strong>today’s tasting placemat</strong> at the bar to browse bottles, explore flights or build your own.
       </p>
 
       <form onSubmit={submit} className="mt-8 w-full">

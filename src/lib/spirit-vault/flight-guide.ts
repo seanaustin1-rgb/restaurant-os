@@ -1,0 +1,112 @@
+import { menuFlight } from "./flight-pricing";
+
+export const flavors = [
+  {
+    label: "Sweet & rich",
+    hint: "Vanilla, caramel, honey",
+    pattern:
+      /vanilla|caramel|honey|toffee|brown sugar|butterscotch|molasses|chocolate|cocoa/i,
+  },
+  {
+    label: "Bright & fruity",
+    hint: "Orange, apple, berries",
+    pattern:
+      /fruit|citrus|orange|lemon|lime|apple|pear|cherry|berr|peach|grape|plum|raisin|pineapple/i,
+  },
+  {
+    label: "Warm & spicy",
+    hint: "Cinnamon, pepper, clove",
+    pattern: /spic|cinnamon|pepper|clove|nutmeg|ginger/i,
+  },
+  {
+    label: "Smoky & earthy",
+    hint: "Smoke, peat, char",
+    pattern: /smok|peat|charred|earth|campfire|ash\b|tobacco/i,
+  },
+  {
+    label: "Fresh & herbal",
+    hint: "Mint, herbs, pine",
+    pattern:
+      /mint|herb|pine\b|juniper|grassy|floral|botanical|anise|eucalyptus/i,
+  },
+  { label: "Surprise me", hint: "Try a little variety", pattern: null },
+];
+export const families = [
+  { label: "Any spirit", pattern: /.*/ },
+  {
+    label: "Whiskey",
+    pattern:
+      /bourbon|whisk|rye|malt|scotch|irish|canadian|japanese|tennessee|blended/i,
+  },
+  { label: "Tequila & mezcal", pattern: /agave|tequila|mezcal/i },
+  { label: "Rum", pattern: /rum/i },
+  { label: "Gin & vodka", pattern: /gin|vodka/i },
+  { label: "Aperitifs & more", pattern: /amaro|aperitivo|vermouth|digestivo/i },
+];
+type Choice = {
+  slug: string;
+  category: string;
+  style: string | null;
+  topNotes: string[];
+  menu: { priceUsd: number; pourSizeOz: number };
+};
+export function suggestFlight<T extends Choice>(
+  pool: T[],
+  fixed: T[],
+  flavor: number,
+  family: number,
+  count: number,
+  cap: number,
+  offset = 0,
+) {
+  const pattern = flavors[flavor].pattern;
+  const matches = (b: T) => b.topNotes.filter((n) => pattern?.test(n));
+  const cost = (b: T) => b.menu.priceUsd / b.menu.pourSizeOz;
+  const eligible = pool.filter(
+    (b) =>
+      !fixed.some((p) => p.slug === b.slug) &&
+      families[family].pattern.test(b.category) &&
+      (!pattern || matches(b).length),
+  );
+  const ranked = eligible.map((b, i) => ({
+    b,
+    i,
+    score: matches(b).length,
+    order: (i - (offset % eligible.length) + eligible.length) % eligible.length,
+  }));
+  const picked = [...fixed];
+  const total = (a: T[]) => menuFlight(a.map((b) => b.menu)).total;
+  while (picked.length < count) {
+    const rest = ranked.filter((r) => !picked.includes(r.b));
+    const needed = count - picked.length - 1;
+    if (rest.length <= needed) return null;
+    const cheapest = rest.map((r) => r.b).sort((a, b) => cost(a) - cost(b));
+    const rank = (r: (typeof ranked)[number]) =>
+      r.score +
+      Number(!picked.some((p) => p.style === r.b.style)) +
+      Number(!picked.some((p) => p.category === r.b.category));
+    const next = rest
+      .sort((a, b) => rank(b) - rank(a) || a.order - b.order)
+      .find(
+        ({ b }) =>
+          !cap ||
+          total([
+            ...picked,
+            b,
+            ...cheapest.filter((x) => x !== b).slice(0, needed),
+          ]) <= cap,
+      );
+    if (!next) return null;
+    picked.push(next.b);
+  }
+  return {
+    picked,
+    total: total(picked),
+    reasons: picked.map((b, i) =>
+      i < fixed.length
+        ? "Your pick"
+        : (pattern ? matches(b) : b.topNotes).slice(0, 2).join(" · ") ||
+          b.category,
+    ),
+  };
+}

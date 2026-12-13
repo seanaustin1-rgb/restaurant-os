@@ -2,7 +2,8 @@
 import { menuFlight, ozLabel } from "@/lib/spirit-vault/flight-pricing";
 import { useState, useRef } from "react";
 import { echoMat, type MatPour } from "@/lib/spirit-vault/echo-mat";
-type Bottle = MatPour & {
+import { FlightGuide } from "./FlightGuide";
+export type Bottle = MatPour & {
   menu: { priceUsd: number; pourSizeOz: number };
   slug: string;
   category: string;
@@ -22,6 +23,7 @@ export function GuestFlight({
   const [term, search] = useState("");
   const [category, filter] = useState("");
   const [title, rename] = useState("My tasting flight");
+  const [guided, guide] = useState(true);
   const review = useRef<HTMLDialogElement>(null);
   const results = bottles.filter(
     (b) =>
@@ -139,23 +141,33 @@ export function GuestFlight({
       )}
       {picks.length < 5 && (
         <>
-          {picks.length === 0 && results.length >= 3 && (
-            <button
-              className={button + " mb-3 w-full"}
-              onClick={() => {
-                const trio: Bottle[] = [];
-                for (const b of results)
-                  if (!trio.some((p) => p.style === b.style) && trio.length < 3)
-                    trio.push(b);
-                for (const b of results)
-                  if (!trio.includes(b) && trio.length < 3) trio.push(b);
-                set(trio);
-                document.getElementById("build")?.scrollIntoView();
-              }}
-            >
-              Suggest a trio
-            </button>
+          {picks.length < 4 && (
+            <>
+              <button
+                className={button + " w-full"}
+                onClick={() => guide(!guided)}
+              >
+                {guided
+                  ? "I know what I want · Search instead"
+                  : "Help me choose"}
+              </button>
+              {guided && (
+                <FlightGuide
+                  key={picks.map((p) => p.slug).join(",")}
+                  bottles={bottles}
+                  picks={picks}
+                  accept={(a) => {
+                    set(a);
+                    guide(false);
+                    search("");
+                    filter("");
+                    document.getElementById("build")?.scrollIntoView();
+                  }}
+                />
+              )}
+            </>
           )}
+          <p className="my-3 text-sm text-muted">Or browse the collection</p>
           <input
             type="search"
             placeholder="Search bottles or tasting notes"
@@ -191,6 +203,7 @@ export function GuestFlight({
               key={b.slug}
               className="flex w-full items-center gap-3 border-t border-line py-3 text-left"
               onClick={() => {
+                guide(false);
                 set([...picks, b]);
                 if (picks.length === 4)
                   document.getElementById("build")?.scrollIntoView();

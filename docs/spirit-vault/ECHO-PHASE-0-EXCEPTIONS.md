@@ -31,7 +31,7 @@ Still open:
 
 **Decision (Sean, 12/13):** the printed-menu prices follow the pricing model and are correct. The Vault already shows them on all three copies, so nothing changes in the Vault. Toast is corrected to match.
 
-[`toast-price-corrections.csv`](toast-price-corrections.csv) is the Toast to-do list built from the 12/12 "Toast Worklist" in `Liquor Pricing.xlsx` (Toast pulled 12/11): 137 buttons to re-price and 42 to add, each with the menu price and its Vault ID. Rail items, flavored/dessert whiskeys and buttons marked for deletion are left out. Toast may have changed since 12/12, so skip any row that's already right.
+[`toast-price-corrections.csv`](toast-price-corrections.csv) is the Toast to-do list built from the 12/12 "Toast Worklist" in `Liquor Pricing.xlsx` (Toast pulled 12/11): 137 buttons to re-price (one on hold), 41 to add and 1 to move to another group, each with the menu price and its Vault ID. Rail items, flavored/dessert whiskeys and buttons marked for deletion are left out. Toast may have changed since 12/12, so skip any row that's already right.
 
 ## 3. Launch checks
 

@@ -1,0 +1,282 @@
+shelf_row,shelf_category,shelf_name,shelf_detail,vault_id,basis
+0,bourbon,Angel's Envy,86.6 Proof · Port Barrel Finish,angels-envy-port-finish-bourbon,existing spiritVault link
+1,bourbon,Baller Single Malt,American Single Malt · 80 Proof,st-george-baller-single-malt,"alias match (name+detail+proof), reviewed"
+2,bourbon,Blanton's,93 Proof · Single Barrel,blantons-original-single-barrel,"alias match (name+detail+proof), reviewed"
+3,bourbon,Bomberger's Declaration,108 Proof · Pennsylvania Heritage,bombergers-declaration,"alias match (name+detail+proof), reviewed"
+4,bourbon,Booker's,Barrel Proof · Uncut & Unfiltered,bookers-bourbon,existing spiritVault link
+5,bourbon,Boondocks 6 Yr Port Barrel,6 Yr · Port Barrel Finish,boondocks-6-year-american-whiskey,"alias match (name+detail+proof), reviewed"
+6,bourbon,Buffalo Trace,90 Proof · Low-Rye Mash Bill,buffalo-trace-kentucky-straight-bourbon,existing spiritVault link
+7,bourbon,Bulleit 10 Yr,10 Yr · 91.2 Proof,bulleit-10-year,"alias match (name+detail+proof), reviewed"
+8,bourbon,Bulleit Bottled in Bond,100 Proof · Bottled in Bond,bulleit-bottled-in-bond,existing spiritVault link
+9,bourbon,Bulleit Straight,90 Proof · High-Rye Mash Bill,bulleit-bourbon-frontier-whiskey,"alias match (name+detail+proof), reviewed"
+10,bourbon,Calumet Farm Straight Small Batch,Small Batch · Kentucky Straight,calumet-farm-8-year-bourbon,"alias match (name+detail+proof), reviewed"
+11,bourbon,Charles Goodnight,91 Proof · Texas Straight Bourbon,charles-goodnight-texas-straight-bourbon,"alias match (name+detail+proof), reviewed"
+12,bourbon,Chicken Cock 5 Yr,5 Yr · 90 Proof,chicken-cock-5-year,existing spiritVault link
+13,bourbon,Chicken Cock Small Batch 5 Yr,5 Yr · Small Batch,chicken-cock-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
+14,bourbon,Eagle Rare,10 Yr · 90 Proof,eagle-rare-10-year-bourbon,"alias match (name+detail+proof), reviewed"
+15,bourbon,Elijah Craig Small Batch,94 Proof · Small Batch,elijah-craig-small-batch,existing spiritVault link
+16,bourbon,FEW Straight,93 Proof · Evanston IL,few-straight-bourbon,"alias match (name+detail+proof), reviewed"
+17,bourbon,Fiddler Georgia Heartwood,Georgia · Heartwood Finish,fiddler-georgia-heartwood,"alias match (name+detail+proof), reviewed"
+18,bourbon,Fiddler Toasted,Georgia · Toasted Barrel Finish,fiddler-toasted,"alias match (name+detail+proof), reviewed"
+19,bourbon,Heaven Hill Bottled in Bond,100 Proof · Bottled in Bond,heaven-hill-bottled-in-bond,existing spiritVault link
+20,bourbon,Horse Soldier Small Batch,90 Proof · Small Batch,horse-soldier-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
+21,bourbon,Ironclad Honey Cask,90 Proof · Honey Cask Finish,ironclad-honey-cask,"alias match (name+detail+proof), reviewed"
+22,bourbon,Ironclad Monitor Blend,90 Proof · Blended,ironclad-monitor-blend,"alias match (name+detail+proof), reviewed"
+23,bourbon,Jefferson's Straight,82 Proof · Small Batch,jeffersons-straight,"alias match (name+detail+proof), reviewed"
+24,bourbon,Jefferson's Very Small Batch,82.3 Proof · Very Small Batch,jeffersons-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
+25,bourbon,Jeptha Creed Bottled in Bond,100 Proof · Bottled in Bond,jeptha-creed-bottled-in-bond,"alias match (name+detail+proof), reviewed"
+26,bourbon,Jeptha Creed Four Grain,Four Grain · Kentucky,jeptha-creed-four-grain,"alias match (name+detail+proof), reviewed"
+27,bourbon,Jeptha Creed Wheated,Wheated · Kentucky,jeptha-creed-6-year-wheated,"alias match (name+detail+proof), reviewed"
+28,bourbon,Jim Beam,4 Yr · 80 Proof,jim-beam-white,"alias match (name+detail+proof), reviewed"
+29,bourbon,Knob Creek 9 Yr 100 Proof,9 Yr · 100 Proof,knob-creek-small-batch,manual
+30,bourbon,Knob Creek Single Barrel,120 Proof · 9 yr · Single Barrel Bourbon,knob-creek-single-barrel-9-year,existing spiritVault link
+31,bourbon,Legent,94 Proof · Wine & Sherry Cask Finish,legent-bourbon,existing spiritVault link
+32,bourbon,Maker's Mark,90 Proof · Wheated Mash Bill,makers-mark-original,"alias match (name+detail+proof), reviewed"
+33,bourbon,Maker's Mark 46,94 Proof · French Oak Stave Finish,makers-mark-46,existing spiritVault link
+34,bourbon,Maker's Mark Cask Strength,Cask Strength · Wheated,makers-mark-cask-strength,existing spiritVault link
+35,bourbon,Mash Bill Kentucky Straight,Kentucky Straight,mash-bill-kentucky-straight,"alias match (name+detail+proof), reviewed"
+36,bourbon,Michter's,US★1 Small Batch · 91.4 Proof,michters-us1-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
+37,bourbon,Middle West Double Cask Sherry Cask 6 Yr,6 Yr · Sherry Cask Finish,,decision: see exceptions
+38,bourbon,Middle West Wheated,92 Proof · Wheated Mash Bill · Columbus OH,middle-west-wheated-bourbon,"alias match (name+detail+proof), reviewed"
+39,bourbon,New Riff Bottled in Bond,100 Proof · Bottled in Bond,new-riff-bib,"alias match (name+detail+proof), reviewed"
+40,bourbon,New Riff Single Straight Barrel,Single Barrel · Barrel Proof,new-riff-single-barrel-bourbon,"alias match (name+detail+proof), reviewed"
+41,bourbon,Old Elk Straight,88 Proof · High-Malt Mash Bill,old-elk-blended-straight-bourbon,"alias match (name+detail+proof), reviewed"
+42,bourbon,Old Fitzgerald 7 Yr Bottled in Bond,7 Yr · Wheated · Bottled in Bond,old-fitzgerald-7-bib,"alias match (name+detail+proof), reviewed"
+43,bourbon,Old Forester 100 Proof,100 Proof · Kentucky Straight,old-forester-signature-100,"alias match (name+detail+proof), reviewed"
+44,bourbon,Old Forester 1870 Original Batch,90 Proof · NAS · Whiskey Row Bourbon,old-forester-1870,existing spiritVault link
+45,bourbon,Old Forester 1897 Bottled in Bond,100 Proof · At least 4 yr · Bottled In Bond Bourbon,old-forester-1897-bottled-in-bond,existing spiritVault link
+46,bourbon,Old Forester 1910 Old Fine,93 Proof · NAS · Double Barreled Bourbon,old-forester-1910,existing spiritVault link
+47,bourbon,Old Forester 1920 Prohibition Style,115 Proof · NAS · High Proof Bourbon,old-forester-1920,existing spiritVault link
+48,bourbon,Old Grand-Dad 7 Yr,7 Yr · 100 Proof · High-Rye,old-grand-dad,"alias match (name+detail+proof), reviewed"
+49,bourbon,Penelope Barrel Strength,Barrel Strength · Four Grain,penelope-barrel-strength,existing spiritVault link
+50,bourbon,Penelope Cigar Blend,Cigar Blend · Cask Finished,penelope-cigar-blend,"alias match (name+detail+proof), reviewed"
+51,bourbon,Penelope Project X Oloroso Barrel,Oloroso Sherry Barrel Finish,penelope-project-x-oloroso,existing spiritVault link
+52,bourbon,Penelope Straight Valencia,Four Grain · Vino de Naranja Finish,penelope-valencia,"alias match (name+detail+proof), reviewed"
+53,bourbon,Penelope Wheated,Wheated Mash Bill,penelope-wheated,existing spiritVault link
+54,bourbon,Rebel B&B 100 Proof 6 Yr,6 Yr · 100 Proof · Wheated,rebel-bottled-in-bond,"alias match (name+detail+proof), reviewed"
+55,bourbon,Rebel Small Batch,90 Proof · Wheated,rebel-small-batch-reserve,"alias match (name+detail+proof), reviewed"
+56,bourbon,St. George Breaking & Entering,Blended American Whiskey,st-george-breaking-entering,"alias match (name+detail+proof), reviewed"
+57,bourbon,StoneStreet 5 Yr,5 Yr · Straight Bourbon,stonestreet-founders-edition-bourbon,"alias match (name+detail+proof), reviewed"
+58,bourbon,WhistlePig 10 Yr,100 Proof · 10 yr · Straight Rye,whistlepig-10-year-rye,existing spiritVault link
+59,bourbon,WhistlePig 6 Yr,6 Yr · Vermont,whistlepig-piggyback-6-year-bourbon,"alias match (name+detail+proof), reviewed"
+60,bourbon,Widow Jane 10 Yr,10 Yr · Limestone-Proofed,widow-jane-10-year,existing spiritVault link
+61,bourbon,Wild Turkey,81 Proof · High-Rye · #3 Char,wild-turkey-81,existing spiritVault link
+62,bourbon,Wild Turkey 101,101 Proof · High-Rye · #3 Char,wild-turkey-101,existing spiritVault link
+63,bourbon,Willett,94 Proof · Small Batch,willett-pot-still-reserve,existing spiritVault link
+64,bourbon,Willett Family Estate Cask Strength,4 Yr · Cask Strength · Family Estate Small Batch,willett-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
+65,bourbon,Woodford Reserve,90.4 Proof · Triple Distilled,woodford-reserve-distillers-select,"alias match (name+detail+proof), reviewed"
+66,bourbon,Woodford Reserve 2x Oak,Double Oaked · 90.4 Proof,woodford-reserve-double-oaked,"alias match (name+detail+proof), reviewed"
+67,american,Basil Hayden Dark,80 Proof · Dark Rye · Canadian Rye Blend,basil-hayden-dark-rye,existing spiritVault link
+68,american,Basil Hayden Golden,Rye Whiskey,basil-hayden-golden-rye,"alias match (name+detail+proof), reviewed"
+69,american,Bulleit,95% Rye · 90 Proof,bulleit-rye,"alias match (name+detail+proof), reviewed"
+70,american,Chicken Cock Island,Rye · Limited Release,chicken-cock-island-rye,"alias match (name+detail+proof), reviewed"
+71,american,Chicken Cock Ryeteous,90 Proof · Straight Rye,chicken-cock-ryeteous-rye,"alias match (name+detail+proof), reviewed"
+72,american,Chicken Cock Straight,Straight Rye,chicken-cock-straight-rye,"alias match (name+detail+proof), reviewed"
+73,american,Elijah Craig Straight,94 Proof · Straight Rye,elijah-craig-straight-rye,existing spiritVault link
+74,american,Elvis The King,Rye Whiskey,elvis-the-king-straight-rye,"alias match (name+detail+proof), reviewed"
+75,american,Hemingway,Rye Whiskey,hemingway-rye-signature-edition,"alias match (name+detail+proof), reviewed"
+76,american,Melvale Straight,Straight Rye,melvale-straight-rye,existing spiritVault link
+77,american,Michter's US 1 Single Barrel,Single Barrel Rye · 84.8 Proof,michters-us1-single-barrel-rye,"alias match (name+detail+proof), reviewed"
+78,american,Middle West Double Cask Ported Pumpernickel,Pumpernickel Rye · Port Cask Finish,middle-west-straight-rye,"alias match (name+detail+proof), reviewed"
+79,american,Middle West Straight Pump,Straight Rye · Columbus OH,middle-west-pumpernickel,"alias match (name+detail+proof), reviewed"
+80,american,Old Forester 100 Proof,100 Proof · NAS · Kentucky Straight Rye,old-forester-rye-100-proof,existing spiritVault link
+81,american,Old Forester Single Barrel,Single Barrel Rye · Barrel Strength,old-forester-single-barrel-barrel-strength-rye,"alias match (name+detail+proof), reviewed"
+82,american,Old Overholt,Straight Rye · 86 Proof,old-overholt-rye,"alias match (name+detail+proof), reviewed"
+83,american,Sagamore Cask Strength,Maryland Rye · Cask Strength,sagamore-cask-strength-rye,"alias match (name+detail+proof), reviewed"
+84,american,Sagamore Double Oak,Maryland Rye · Double Oaked,sagamore-double-oak,"alias match (name+detail+proof), reviewed"
+85,american,Sagamore Manhattan Finish,Maryland Rye · Manhattan Cask Finish,sagamore-manhattan-finish,"alias match (name+detail+proof), reviewed"
+86,american,Sagamore Spirit,Maryland Rye · 83 Proof,sagamore-rye,"alias match (name+detail+proof), reviewed"
+87,american,WhistlePig 100 Proof,100 Proof · Straight Rye,,decision: see exceptions
+88,american,WhistlePig 15 Yr Single Barrel,15 Yr · Single Barrel Rye,whistlepig-15-year,"alias match (name+detail+proof), reviewed"
+89,american,WhistlePig PiggyBack,96.56 Proof · 100% Rye,whistlepig-piggyback-6-year-rye,"alias match (name+detail+proof), reviewed"
+90,american,Widow Jane 12 Yr Applewood,12 Yr · Applewood Rye,widow-jane-applewood-aged-rye,"alias match (name+detail+proof), reviewed"
+91,american,Willett Small Batch,4 Yr · Cask Strength · Family Estate Small Batch Rye,willett-small-batch-rye,"alias match (name+detail+proof), reviewed"
+92,american,Woodford Reserve,Rye · 90 Proof,woodford-reserve-rye,"alias match (name+detail+proof), reviewed"
+93,american,Chicken Cock Double Oak 8 Yr,92 proof · 8 Years · Kentucky Whiskey,chicken-cock-double-oak-bourbon,existing spiritVault link
+94,american,Jack Daniel's Old No. 7,80 Proof · NAS · Tennessee Whiskey,jack-daniels-old-no-7,existing spiritVault link
+95,american,Jack Daniel's Single Barrel,Single Barrel · 94 Proof,jack-daniels-single-barrel,"alias match (name+detail+proof), reviewed"
+96,american,Jack Daniel's Triple Mash,Blended Straight Bourbon,jack-daniels-triple-mash,existing spiritVault link
+97,american,Kinsey Chardonnay Cask,80 Proof · 4 yr · Wine Cask Finished American Whiskey,kinsey-chardonnay-cask,existing spiritVault link
+98,american,Michter's US 1 American,American Whiskey · 83.4 Proof,michters-us1-american,"alias match (name+detail+proof), reviewed"
+99,american,Michter's US 1 Sour Mash,Sour Mash · 86 Proof,michters-us1-sour-mash,"alias match (name+detail+proof), reviewed"
+100,american,Middle West Double Cask Oloroso Wheat 5 Yr,5 Yr · Oloroso Cask Wheat,,decision: see exceptions
+101,scotch,Crimson Cask Blended,Blended Scotch,crimson-cask-scotch,"alias match (name+detail+proof), reviewed"
+102,scotch,Dewar's White Label,80 Proof · Blended,dewars-white-label,existing spiritVault link
+103,scotch,Glenlivet 12 Yr,12 Yr · Speyside Single Malt,the-glenlivet-12-year-old,"alias match (name+detail+proof), reviewed"
+104,scotch,Johnnie Walker Green Label 15 Yr,15 Yr · Blended Malt,johnnie-walker-green-15,"alias match (name+detail+proof), reviewed"
+105,scotch,Johnnie Walker Red,80 Proof · Blended,johnnie-walker-red-label,existing spiritVault link
+106,scotch,Loch Lomond Single Malt,Highland Single Malt,loch-lomond-original-single-malt,"alias match (name+detail+proof), reviewed"
+107,scotch,Macallan 12 Yr Double Cask,12 Yr · 86 Proof · Speyside · Sherry Cask,macallan-12-double-cask,"alias match (name+detail+proof), reviewed"
+108,scotch,Monkey Shoulder,86 Proof · Blended Malt,monkey-shoulder-blended-malt-scotch,existing spiritVault link
+109,scotch,Tomatin 12 Yr Highland Single Malt,12 Yr · Highland Single Malt,tomatin-12-year,"alias match (name+detail+proof), reviewed"
+110,scotch,Tomatin Dualchas Highland Single Malt,Highland Single Malt · Bourbon & Sherry Cask,tomatin-dualchas,manual
+111,irish,Dead Rabbit,84 Proof · Blended Irish,dead-rabbit-irish-whiskey,"alias match (name+detail+proof), reviewed"
+112,irish,Dubliner,80 Proof · Blended Irish,the-dubliner,"alias match (name+detail+proof), reviewed"
+113,irish,Four Walls,Irish-American Blend · Produced in Ireland,four-walls-whiskey,existing spiritVault link
+114,irish,Green Spot,80 Proof · Single Pot Still,green-spot-single-pot-still,existing spiritVault link
+115,irish,Jameson,80 Proof · Blended Irish,jameson-original,"alias match (name+detail+proof), reviewed"
+116,irish,Jameson Black Barrel,80 Proof · Double Char Barrel Finish,jameson-black-barrel,existing spiritVault link
+117,irish,Jameson Distiller's Batch,Blended Irish · Distiller's Batch,jameson-distillers-batch,"alias match (name+detail+proof), reviewed"
+118,irish,McConnell's 5 Yr,5 Yr · 84 Proof · Belfast Blend,mcconnells-irish-whiskey,"alias match (name+detail+proof), reviewed"
+119,irish,Redbreast 12 Yr Single Pot Still,12 Yr · Single Pot Still,redbreast-12,"alias match (name+detail+proof), reviewed"
+120,irish,Canadian Club,80 Proof · Canadian Blended,canadian-club-1858,"alias match (name+detail+proof), reviewed"
+121,irish,Crown Royal,80 Proof · Canadian Blended,crown-royal-deluxe,"alias match (name+detail+proof), reviewed"
+122,irish,Suntory Toki,86 proof (43% ABV) · No Age Statement · Blended Japanese Whisky,suntory-toki,existing spiritVault link
+123,dessert,Blackland Brown Sugar Pecan,Flavored Whiskey · Texas,,excluded: flavored/dessert (CLAUDE.md rule)
+124,dessert,Blackland Texpresso,Coffee Whiskey · Texas,,excluded: flavored/dessert (CLAUDE.md rule)
+125,dessert,Crown Royal Peach,Peach · Canadian,,excluded: flavored/dessert (CLAUDE.md rule)
+126,dessert,Crown Royal Regal Apple,Apple · Canadian,,excluded: flavored/dessert (CLAUDE.md rule)
+127,dessert,Crown Royal Salted Caramel,Salted Caramel · Canadian,,excluded: flavored/dessert (CLAUDE.md rule)
+128,dessert,Crown Royal Vanilla,Vanilla · Canadian,,excluded: flavored/dessert (CLAUDE.md rule)
+129,dessert,Dubliner Honeycomb,80 Proof · Honeycomb Liqueur,,excluded: flavored/dessert (CLAUDE.md rule)
+130,dessert,Jack Daniel's Tennessee Blackberry,Blackberry · Tennessee,,excluded: flavored/dessert (CLAUDE.md rule)
+131,dessert,Jack Daniel's Tennessee Honey,Honey Liqueur · Tennessee,,excluded: flavored/dessert (CLAUDE.md rule)
+132,dessert,Screwball Peanut Butter,Peanut Butter · 70 Proof,,excluded: flavored/dessert (CLAUDE.md rule)
+133,dessert,Wild Turkey American Honey,Honey Liqueur · 71 Proof,,excluded: flavored/dessert (CLAUDE.md rule)
+134,dessert,Yukon Jack,Honey Liqueur · Canadian,,excluded: flavored/dessert (CLAUDE.md rule)
+135,agave,1800,Blanco · 100% Agave,1800-blanco,"alias match (name+detail+proof), reviewed"
+136,agave,Aman,Blanco · 100% Agave,aman-blanco,"alias match (name+detail+proof), reviewed"
+137,agave,Casamigos,Blanco · 80 Proof,casamigos-blanco,"alias match (name+detail+proof), reviewed"
+138,agave,Don Fulano Feirente,Blanco · High Proof,don-fulano-blanco-fuerte,"alias match (name+detail+proof), reviewed"
+139,agave,El Jimador,Blanco · 100% Agave,el-jimador-blanco,"alias match (name+detail+proof), reviewed"
+140,agave,El Luchador,Organic Blanco · High Proof,el-luchador-blanco,"alias match (name+detail+proof), reviewed"
+141,agave,Herradura,Blanco · Amatitán,herradura-blanco,"alias match (name+detail+proof), reviewed"
+142,agave,Herradura Ultra,Cristalino Añejo,herradura-ultra,"alias match (name+detail+proof), reviewed"
+143,agave,Lalo,Blanco · Additive-Free,lalo-blanco,"alias match (name+detail+proof), reviewed"
+144,agave,Mi Campo,Blanco · 100% Agave,mi-campo-blanco,"alias match (name+detail+proof), reviewed"
+145,agave,Mijenta,Blanco · Additive-Free,mijenta-blanco,"alias match (name+detail+proof), reviewed"
+146,agave,Mijenta Maestra #2,Blanco · Maestra Selection,mijenta-maestra-2,"alias match (name+detail+proof), reviewed"
+147,agave,Milagro,Silver · 80 Proof,milagro-silver,"alias match (name+detail+proof), reviewed"
+148,agave,Patron,Silver · 80 Proof,patron-silver,"alias match (name+detail+proof), reviewed"
+149,agave,Rey Supremo Gran Res. Rosa,Rosa · Gran Reserva,rey-supremo-rosa,"alias match (name+detail+proof), reviewed"
+150,agave,Santaleza,Blanco · Additive-Free,santaleza-blanco,"alias match (name+detail+proof), reviewed"
+151,agave,Tres Agaves Organic,Organic Blanco,tres-agaves-organic-blanco,"alias match (name+detail+proof), reviewed"
+152,agave,Zumbador,Blanco · 100% Agave,zumbador-blanco,"alias match (name+detail+proof), reviewed"
+153,agave,1800,Reposado · 100% Agave,1800-reposado,"alias match (name+detail+proof), reviewed"
+154,agave,Adictivo,Reposado,adictivo-reposado,"alias match (name+detail+proof), reviewed"
+155,agave,Agavales,Reposado,agavales-reposado,"alias match (name+detail+proof), reviewed"
+156,agave,Casamigos,Reposado · 80 Proof,casamigos-reposado,"alias match (name+detail+proof), reviewed"
+157,agave,Don Ramon Punta Diamante,Reposado · Punta Diamante,don-ramon-punta-diamante-reposado,"alias match (name+detail+proof), reviewed"
+158,agave,El Jimador,Reposado · 100% Agave,el-jimador-reposado,"alias match (name+detail+proof), reviewed"
+159,agave,El Luchador,Organic Reposado,el-luchador-reposado,"alias match (name+detail+proof), reviewed"
+160,agave,Herradura,Reposado · Amatitán,herradura-reposado,"alias match (name+detail+proof), reviewed"
+161,agave,Mi Campo,Reposado · Wine Cask,mi-campo-reposado,"alias match (name+detail+proof), reviewed"
+162,agave,Milagro,Reposado · 80 Proof,milagro-reposado,"alias match (name+detail+proof), reviewed"
+163,agave,Skelly,Reposado,skelly-reposado,"alias match (name+detail+proof), reviewed"
+164,agave,Terralta,Reposado · Additive-Free,terralta-reposado,"alias match (name+detail+proof), reviewed"
+165,agave,Tita Dona Celia,Reposado,tita-dona-celia-reposado,"alias match (name+detail+proof), reviewed"
+166,agave,Zumbador,Reposado,zumbador-reposado,"alias match (name+detail+proof), reviewed"
+167,agave,123 Organic,Organic Añejo,123-organic-anejo,"alias match (name+detail+proof), reviewed"
+168,agave,1800,Añejo · 100% Agave,1800-anejo,"alias match (name+detail+proof), reviewed"
+169,agave,Casamigos,Añejo · 80 Proof,casamigos-anejo,"alias match (name+detail+proof), reviewed"
+170,agave,Don Fulano,Añejo,don-fulano-anejo,"alias match (name+detail+proof), reviewed"
+171,agave,Don Ramon,Añejo,don-ramon-anejo,"alias match (name+detail+proof), reviewed"
+172,agave,El Jimador,Añejo · 100% Agave,el-jimador-anejo,"alias match (name+detail+proof), reviewed"
+173,agave,El Jimador Cristalino,80 Proof · Filtered Añejo,el-jimador-cristalino,"alias match (name+detail+proof), reviewed"
+174,agave,Herradura,Añejo · Amatitán,herradura-anejo,"alias match (name+detail+proof), reviewed"
+175,agave,Milagro Cristalino,Cristalino Añejo,milagro-cristalino,"alias match (name+detail+proof), reviewed"
+176,agave,Zumbador,Añejo,zumbador-anejo,"alias match (name+detail+proof), reviewed"
+177,agave,Fosforo,Mezcal · Artisanal,fosforo-mezcal,"alias match (name+detail+proof), reviewed"
+178,agave,Granja 100% Maguey,Mezcal · 100% Maguey,granja-mezcal,"alias match (name+detail+proof), reviewed"
+179,gin,135° East Hyōgo Dry,Hyogo Dry · Japanese,135-east-hyogo-dry-gin,"alias match (name+detail+proof), reviewed"
+180,gin,Barr Hill Tom Cat,Old Tom · Barrel Aged,barr-hill-tom-cat,"alias match (name+detail+proof), reviewed"
+181,gin,Bluecoat American Dry,American Dry · Philadelphia,bluecoat-american-dry-gin,"alias match (name+detail+proof), reviewed"
+182,gin,Bluecoat Barrel Aged,Barrel Aged · Philadelphia,bluecoat-barrel-aged,"alias match (name+detail+proof), reviewed"
+183,gin,Boat Yard Double,Irish Gin · Double,boatyard-double-gin,"alias match (name+detail+proof), reviewed"
+184,gin,Bombay Sapphire,London Dry · Botanical,bombay-sapphire-london-dry-gin,"alias match (name+detail+proof), reviewed"
+185,gin,Botanist Islay Dry,Islay · 22 Botanicals,the-botanist-islay-dry-gin,"alias match (name+detail+proof), reviewed"
+186,gin,Browne NW Botanical,NW Botanical,browne-nw-botanical,"alias match (name+detail+proof), reviewed"
+187,gin,Citadelle,French Dry Gin · 88 Proof,citadelle-original,"alias match (name+detail+proof), reviewed"
+188,gin,Citadelle Rouge,French Gin · Red Fruit,citadelle-rouge,"alias match (name+detail+proof), reviewed"
+189,gin,Empress Indigo,Butterfly Pea · Color Changing,empress-1908-indigo,"alias match (name+detail+proof), reviewed"
+190,gin,Fabbri Amarena Cherry,Italian Gin · Amarena Cherry,fabbri-amarena-cherry-gin,"alias match (name+detail+proof), reviewed"
+191,gin,Fabbrizii Rusagni,Italian · Citrus,fabbrizii-rusagni,"alias match (name+detail+proof), reviewed"
+192,gin,Fords London Dry,London Dry · Cocktail Gin,fords-london-dry,"alias match (name+detail+proof), reviewed"
+193,gin,Ford's Sloe No. 02,Sloe Gin,fords-sloe-gin,"alias match (name+detail+proof), reviewed"
+194,gin,Gin Mare Mediterranean,Mediterranean · Herbal,gin-mare-mediterranean-gin,"alias match (name+detail+proof), reviewed"
+195,gin,Glendalough Rose Irish,Rose Gin · Irish,glendalough-rose-gin,"alias match (name+detail+proof), reviewed"
+196,gin,Gray Whale,California · Coastal Botanicals,gray-whale-gin,"alias match (name+detail+proof), reviewed"
+197,gin,Haavaldsen Kimerud Botanical,Norwegian · Botanical,haavaldsen-kimerud-botanical,"alias match (name+detail+proof), reviewed"
+198,gin,Haavaldsen Kimerud Pink,Norwegian · Pink,haavaldsen-kimerud-pink,"alias match (name+detail+proof), reviewed"
+199,gin,Hendrick's,Cucumber & Rose · Scotland,hendricks-gin,"alias match (name+detail+proof), reviewed"
+200,gin,Hendrick's Oasium,Limited Release · Cabinet,hendricks-oasium,"alias match (name+detail+proof), reviewed"
+201,gin,Hendrick's Orbium,Limited Release · Floral,hendricks-orbium,"alias match (name+detail+proof), reviewed"
+202,gin,Lighthouse Dry,Dry Gin,lighthouse-gin,"alias match (name+detail+proof), reviewed"
+203,gin,Market Alley,Small Batch Gin,market-alley-gin,"alias match (name+detail+proof), reviewed"
+204,gin,McQueen & the Violet Fog,Brazilian Gin · Violet,mcqueen-and-the-violet-fog,"alias match (name+detail+proof), reviewed"
+205,gin,Monkey 47 Dry,Dry Gin · Black Forest,monkey-47-schwarzwald-dry-gin,"alias match (name+detail+proof), reviewed"
+206,gin,Nolet's Silver Dry,Dutch Dry Gin · Floral,nolets-silver,"alias match (name+detail+proof), reviewed"
+207,gin,Porter's Orchard,Orchard · Fruit Botanical,porters-orchard-gin,"alias match (name+detail+proof), reviewed"
+208,gin,Porter's Tropical Old Tom,Old Tom · Tropical,porters-tropical-old-tom,"alias match (name+detail+proof), reviewed"
+209,gin,Prairie Organic,Organic · Minnesota,prairie-organic-gin,"alias match (name+detail+proof), reviewed"
+210,gin,Principe de los Apostoles Rosa,Pink Gin · Argentina,principe-de-los-apostoles-mate-gin-rosa,"alias match (name+detail+proof), reviewed"
+211,gin,Roku Japanese,Japanese · Six Botanicals,roku-japanese-gin,"alias match (name+detail+proof), reviewed"
+212,gin,Sipsmith London Dry,London Dry · Copper Pot,sipsmith-london-dry-gin,"alias match (name+detail+proof), reviewed"
+213,gin,St. George Botanivore,Botanivore · California,st-george-botanivore-gin,"alias match (name+detail+proof), reviewed"
+214,gin,St. George Dry Rye Reposado,Rye Base · Barrel Rested,st-george-dry-rye-reposado-gin,"alias match (name+detail+proof), reviewed"
+215,gin,St. George Valley,Valley Gin · California,st-george-valley,"alias match (name+detail+proof), reviewed"
+216,gin,Sweet Gwendoline French,French Gin · Contemporary,sweet-gwendoline-french-gin,"alias match (name+detail+proof), reviewed"
+217,gin,Tanqueray,London Dry · 94.6 Proof,tanqueray-london-dry,"alias match (name+detail+proof), reviewed"
+218,gin,Tarquin's Blood Orange,Blood Orange · Citrus,tarquins-blood-orange-gin,"alias match (name+detail+proof), reviewed"
+219,rum,Angostura White Oak,80 Proof · Trinidad · Column Still,angostura-white-oak-rum,"alias match (name+detail+proof), reviewed"
+220,rum,Bumbu Dark,85 Proof · Barbados · Spiced & Aged,bumbu-dark,"alias match (name+detail+proof), reviewed"
+221,rum,Diplomatico Reserva,Venezuela · Aged,diplomatico-reserva-exclusiva,"alias match (name+detail+proof), reviewed"
+222,rum,Diplomático Extra Añejo,Venezuela · Extra Añejo,diplomatico-extra-anejo,"alias match (name+detail+proof), reviewed"
+223,rum,Diplomático Mantuano,Venezuela · Aged,diplomatico-mantuano,"alias match (name+detail+proof), reviewed"
+224,rum,Don Q 151 Proof,Overproof · Puerto Rico,don-q-151,"alias match (name+detail+proof), reviewed"
+225,rum,Don Q Double Aged Cognac Cask,Puerto Rico · Cognac Cask Finish,don-q-double-aged-cognac,"alias match (name+detail+proof), reviewed"
+226,rum,Don Q Gran Reserva Añejo XO,80 Proof · Puerto Rico · XO Solera,don-q-gran-reserva-xo,"alias match (name+detail+proof), reviewed"
+227,rum,Goslings Black Seal Bermuda,Black Rum · Bermuda,goslings-black-seal,"alias match (name+detail+proof), reviewed"
+228,rum,Hidden Still Spiced,Spiced · Craft,hidden-still-spiced,"alias match (name+detail+proof), reviewed"
+229,rum,Kasama 7 Yr Small Batch,7 Yr · Philippines,kasama-7-year,"alias match (name+detail+proof), reviewed"
+230,rum,Maison Peyrat Moko Dark,Dark Rum,maison-peyrat-moko,"alias match (name+detail+proof), reviewed"
+231,rum,Mount Gay Black Barrel,Barbados · Charred Cask,mount-gay-black-barrel,"alias match (name+detail+proof), reviewed"
+232,rum,Myers's Dark,80 Proof · Jamaica · Pot Still Blend,myers-original-dark,"alias match (name+detail+proof), reviewed"
+233,rum,Papa's Pilar Blonde,84 Proof · Solera Aged,papas-pilar-blonde,"alias match (name+detail+proof), reviewed"
+234,rum,Papa's Pilar Dark Rye Barrel,86 Proof · Rye Whiskey Cask Finish,papas-pilar-dark-rye-barrel,"alias match (name+detail+proof), reviewed"
+235,rum,Papa's Pilar Sherry Cask,86 Proof · Sherry Cask Finish,papas-pilar-sherry-cask,"alias match (name+detail+proof), reviewed"
+236,rum,Planteray 3 Stars,White Rum · Blend,planteray-3-stars,"alias match (name+detail+proof), reviewed"
+237,rum,Planteray Stiggins’ Fancy Pineapple,Pineapple Infused · Overproof,planteray-stiggins-fancy-pineapple,"alias match (name+detail+proof), reviewed"
+238,rum,Ron Batran #12 Res. Superior,Reserva Superior,ron-batran-12,"alias match (name+detail+proof), reviewed"
+239,rum,Zaya Gran Reserva 16 Yr,16 Yr · 80 Proof · Guatemala · Solera,zaya-gran-reserva-16,"alias match (name+detail+proof), reviewed"
+240,vodka,Belvedere Organic,Organic · Polish Rye,belvedere-organic,"alias match (name+detail+proof), reviewed"
+241,vodka,Boyd & Blair Potato,Potato · Pennsylvania,boyd-blair-potato,"alias match (name+detail+proof), reviewed"
+242,vodka,Chopin Potato,Potato · Poland,chopin-potato,"alias match (name+detail+proof), reviewed"
+243,vodka,Crop Meyer Lemon,Organic · Meyer Lemon,crop-meyer-lemon,"alias match (name+detail+proof), reviewed"
+244,vodka,Crop Spiced Pumpkin,Organic · Spiced Pumpkin,crop-spiced-pumpkin,"alias match (name+detail+proof), reviewed"
+245,vodka,Double Cross,Slovak · Wheat,double-cross-vodka,"alias match (name+detail+proof), reviewed"
+246,vodka,Figenza Mediterranean Fig,Fig Vodka,figenza-fig,"alias match (name+detail+proof), reviewed"
+247,vodka,Grey Goose,French Wheat · 80 Proof,grey-goose,"alias match (name+detail+proof), reviewed"
+248,vodka,Haku Suntory Japanese,Japanese Rice,haku,"alias match (name+detail+proof), reviewed"
+249,vodka,Ketel One,Dutch Wheat · 80 Proof,ketel-one,"alias match (name+detail+proof), reviewed"
+250,vodka,Pomela Pomelo,Pomelo Flavored,pomela-pomelo,"alias match (name+detail+proof), reviewed"
+251,vodka,Prairie Organic Cucumber,Organic · Cucumber,prairie-organic-cucumber,"alias match (name+detail+proof), reviewed"
+252,vodka,Stoli,Russian Wheat & Rye,stoli,"alias match (name+detail+proof), reviewed"
+253,vodka,Tito's Handmade,Texas Corn · 80 Proof,titos-handmade,"alias match (name+detail+proof), reviewed"
+254,amari,Averna,Sicilian Amaro,averna,"alias match (name+detail+proof), reviewed"
+255,amari,Braulio,Alpine Amaro,braulio,"alias match (name+detail+proof), reviewed"
+256,amari,Cynar,Artichoke Amaro,cynar,"alias match (name+detail+proof), reviewed"
+257,amari,Fabbrizii,Italian Amaro,fabbrizii-amaro,"alias match (name+detail+proof), reviewed"
+258,amari,Fernet-Branca,Fernet · Milan,fernet-branca,"alias match (name+detail+proof), reviewed"
+259,amari,Hypatia Rubi,Amaro,hypatia-rubi,"alias match (name+detail+proof), reviewed"
+260,amari,Lo-Fi Gentian,Gentian Amaro · California,lo-fi-gentian,"alias match (name+detail+proof), reviewed"
+261,amari,Montenegro,Bologna Amaro,amaro-montenegro,"alias match (name+detail+proof), reviewed"
+262,amari,Nonino Quintessentia,Grappa Base · Friuli,nonino-quintessentia,"alias match (name+detail+proof), reviewed"
+263,amari,Nonino Riserva,Amaro Riserva · Friuli,nonino-riserva,"alias match (name+detail+proof), reviewed"
+264,amari,Rupes,Amaro,rupes-amaro,"alias match (name+detail+proof), reviewed"
+265,amari,Vigo,Amaro,vigo-amaro,"alias match (name+detail+proof), reviewed"
+266,amari,Aperol,Aperitivo · 22 Proof,aperol,"alias match (name+detail+proof), reviewed"
+267,amari,Campari,Bitter Aperitivo,campari,"alias match (name+detail+proof), reviewed"
+268,amari,Dubonnet Rouge,Fortified Aperitif Wine,dubonnet-rouge,"alias match (name+detail+proof), reviewed"
+269,amari,Fabbri Marendry,Aperitivo,fabbri-marendry,"alias match (name+detail+proof), reviewed"
+270,amari,Galliano L'Aperitivo,Bitter Aperitivo,galliano-laperitivo,"alias match (name+detail+proof), reviewed"
+271,amari,Luxardo Bitter Bianco,Clear Bitter Aperitivo,luxardo-bitter-bianco,"alias match (name+detail+proof), reviewed"
+272,amari,Bottega Cinzano 1757,Sweet Vermouth · Torino,cinzano-1757,manual
+273,amari,Carlo Alberto Riserva,Vermouth Riserva,carlo-alberto-riserva,"alias match (name+detail+proof), reviewed"
+274,amari,Casa Mariol Blanc,White Vermouth · Spain,casa-mariol-blanc,"alias match (name+detail+proof), reviewed"
+275,amari,Casa Mariol Negre,Red Vermouth · Spain,casa-mariol-negre,"alias match (name+detail+proof), reviewed"
+276,amari,Cinzano Rosso,Sweet Vermouth · Torino,cinzano-rosso,manual
+277,amari,González Byass La Copa Extra Seco,Extra Dry Vermouth · Jerez,la-copa-extra-seco,"alias match (name+detail+proof), reviewed"
+278,amari,Spatola Sweet,Sweet Vermouth,spatola-sweet,"alias match (name+detail+proof), reviewed"
+279,amari,Haavaldsen Aquavit,Aquavit · Norway,haavaldsen-aquavit,"alias match (name+detail+proof), reviewed"
+280,amari,Il Tramonto Limoncello,Limoncello,il-tramonto-limoncello,"alias match (name+detail+proof), reviewed"

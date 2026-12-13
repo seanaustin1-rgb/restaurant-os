@@ -1,5 +1,7 @@
 # Restaurant OS — Session Handoff
 
+> **2026-12-13 — printed menu freshness (Codex):** Admin and bartender flight screens now share a venue-wide reprint flag and link to `/admin/spirit-vault/menu`. Current printed content is compared with the last explicitly confirmed print in existing `ModuleConfig.settings` (`spiritVaultPrintedMenu`); no schema change. Staff must print, replace menus, then confirm. Changed previews cannot be acknowledged; stale house flights must be reviewed and re-saved. Full spirits menu plus published available house flights; Letter portrait. No production print acknowledgment, database write, migration, merge or production deploy performed during development.
+
 > **2026-12-13 — flight premium (Codex):** Sean approved 15% above the menu-derived flight base, rounded UP to $0.50 (exact boundaries unchanged). Shared guest/staff formula: `menu_flight_15pct_ceil050_v3`; budget checks include the premium. Three/four pours remain ¾ oz, two/five remain 1 oz. Existing saved flights require review and re-save to reprice. See `docs/spirit-vault/ECHO-CUTOVER.md`. No database writes, migrations, production deployment or merge authorized by this pricing decision.
 
 > Safe to email — contains **no secrets**. Bring your `.env.local` separately.

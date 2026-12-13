@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
+import { MenuPrintNotice } from "@/components/spirit-vault/MenuPrintNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,8 @@ export default async function SpiritFlightsPage() {
           </Link>
         </div>
       </div>
+
+      <MenuPrintNotice restaurantId={role.restaurantId} />
 
       <div className="overflow-hidden rounded-lg border border-line">
         <table className="w-full text-sm">

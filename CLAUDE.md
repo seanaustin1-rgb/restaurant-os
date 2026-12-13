@@ -80,6 +80,14 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Admin edits and flights: `/admin/spirit-vault`, `/admin/spirit-vault/flights`.
   Guest access: today's code (`/admin/spirit-vault/today`, reprint daily) or a
   member code (`/vault/join`); see `src/lib/spirit-vault/vault-access.ts`.
+- **Printed spirits menu:** `/admin/spirit-vault/menu` (operator/manager only).
+  Admin and bartender flight screens show whether prices, available published
+  bottles, pours or house flights differ from the last confirmed printed version.
+  Staff print in the app, replace the old menus, then explicitly confirm. Opening
+  or canceling the print dialog never clears the flag. The shared venue snapshot
+  lives in existing `ModuleConfig.settings` under `spiritVaultPrintedMenu`; no new
+  migration. Availability is the Vault's recorded status, not a physical bottle count.
+  Stale house-flight prices/servings require review and re-save before printing.
 - **stonegrilleandtaphouse.com/echos-reserve/vault/** is a static copy on Bluehost.
   Build: inline the data file into the prototype HTML. Upload over
   `public_html/website_f69777da/echos-reserve/vault/index.html` (the addon-domain

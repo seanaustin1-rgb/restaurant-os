@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { suggestFlight } from "./flight-guide";
+import { guidedOptions, suggestFlight } from "./flight-guide";
 const make = (
   slug: string,
   priceUsd: number,
@@ -36,4 +36,11 @@ it("keeps an existing choice and counts it against the total", () => {
   expect(r?.picked[0]).toBe(pool[5]);
   expect(r?.total).toBe(22);
   expect(new Set(r?.picked).size).toBe(4);
+});
+
+it("keeps room for remaining pours and respects existing picks", () => {
+  expect(guidedOptions(pool, [], 0, 1, 3, 18)).toEqual(pool.slice(1, 4));
+  expect(guidedOptions(pool, [pool[1]], 0, 1, 3, 18)).toEqual(pool.slice(2, 4));
+  expect(guidedOptions(pool, [pool[5]], 0, 1, 4, 22)).toEqual(pool.slice(1, 4));
+  expect(guidedOptions(pool, [], 0, 1, 3, 0)).toEqual(pool.slice(0, 5));
 });

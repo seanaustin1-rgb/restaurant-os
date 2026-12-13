@@ -50,6 +50,48 @@ type Choice = {
   topNotes: string[];
   menu: { priceUsd: number; pourSizeOz: number };
 };
+function matchesChoice(b: Choice, flavor: number, family: number) {
+  const pattern = flavors[flavor].pattern;
+  return (
+    families[family].pattern.test(b.category) &&
+    (!pattern || b.topNotes.some((note) => pattern.test(note)))
+  );
+}
+
+// Only offer bottles that leave enough room to finish the filtered lineup.
+export function guidedOptions<T extends Choice>(
+  pool: T[],
+  fixed: T[],
+  flavor: number,
+  family: number,
+  count: number,
+  cap: number,
+) {
+  const needed = count - fixed.length - 1;
+  if (needed < 0) return [];
+  const options = pool.filter(
+    (b) =>
+      !fixed.some((p) => p.slug === b.slug) && matchesChoice(b, flavor, family),
+  );
+  if (options.length <= needed) return [];
+  if (!cap) return options;
+  const cheapest = [...options]
+    .sort(
+      (a, b) =>
+        a.menu.priceUsd / a.menu.pourSizeOz -
+        b.menu.priceUsd / b.menu.pourSizeOz,
+    )
+    .slice(0, needed + 1);
+  return options.filter(
+    (b) =>
+      menuFlight(
+        [...fixed, b, ...cheapest.filter((p) => p !== b).slice(0, needed)].map(
+          (p) => p.menu,
+        ),
+      ).total <= cap,
+  );
+}
+
 export function suggestFlight<T extends Choice>(
   pool: T[],
   fixed: T[],
@@ -64,9 +106,7 @@ export function suggestFlight<T extends Choice>(
   const cost = (b: T) => b.menu.priceUsd / b.menu.pourSizeOz;
   const eligible = pool.filter(
     (b) =>
-      !fixed.some((p) => p.slug === b.slug) &&
-      families[family].pattern.test(b.category) &&
-      (!pattern || matches(b).length),
+      !fixed.some((p) => p.slug === b.slug) && matchesChoice(b, flavor, family),
   );
   const ranked = eligible.map((b, i) => ({
     b,

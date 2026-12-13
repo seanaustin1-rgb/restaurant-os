@@ -56,9 +56,9 @@ export function calculateFlightLinePriceCents(
   return Math.round(rawCents(pour, 1));
 }
 
-export function menuFlight(pours: MenuPour[]) {
-  const size = flightSize(pours.length);
-  const raw = pours.map((p) => rawCents(p, pours.length));
+export function menuFlight(pours: MenuPour[], targetCount = pours.length) {
+  const size = flightSize(targetCount);
+  const raw = pours.map((p) => rawCents(p, targetCount));
   const cents = raw.map((n) => (size === 1 ? Math.round(n) : Math.floor(n)));
   if (size === 0.75) {
     // Allocate odd cents to the largest remainders so line amounts add to the bill.

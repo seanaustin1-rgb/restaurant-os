@@ -167,61 +167,64 @@ export function GuestFlight({
               )}
             </>
           )}
-          <p className="my-3 text-sm text-muted">Or browse the collection</p>
-          <input
-            type="search"
-            placeholder="Search bottles or tasting notes"
-            aria-label="Search bottles"
-            value={term}
-            onChange={(e) => {
-              search(e.target.value);
-              more(8);
-            }}
-            className="w-full rounded-lg border border-line bg-ink p-3"
-          />
-          <select
-            aria-label="Spirit category"
-            className="my-2 w-full rounded-lg border border-line bg-ink p-3"
-            value={category}
-            onChange={(e) => {
-              filter(e.target.value);
-              more(8);
-            }}
-          >
-            <option value="">All spirits</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          {!results.length && (
-            <p className="p-3 text-sm">
-              No more matches. Try another category or search.
-            </p>
-          )}
-          {results.slice(0, limit).map((b) => (
-            <button
-              key={b.slug}
-              className="flex w-full items-center gap-3 border-t border-line py-3 text-left"
-              onClick={() => {
-                guide(false);
-                set([...picks, b]);
-                if (picks.length === 4)
-                  document.getElementById("build")?.scrollIntoView();
-              }}
-            >
-              <span className="flex-1">
-                {b.name}
-                <small className="block text-muted">
-                  {b.style} · {b.topNotes.slice(0, 3).join(" · ")}
-                </small>
-              </span>
-              <span className="text-copper-soft">+ Add</span>
-            </button>
-          ))}
-          {results.length > limit && (
-            <button className={button} onClick={() => more(limit + 12)}>
-              Show more
-            </button>
+          {(!guided || picks.length >= 4) && (
+            <>
+              <input
+                type="search"
+                placeholder="Search bottles or tasting notes"
+                aria-label="Search bottles"
+                value={term}
+                onChange={(e) => {
+                  search(e.target.value);
+                  more(8);
+                }}
+                className="w-full rounded-lg border border-line bg-ink p-3"
+              />
+              <select
+                aria-label="Spirit category"
+                className="my-2 w-full rounded-lg border border-line bg-ink p-3"
+                value={category}
+                onChange={(e) => {
+                  filter(e.target.value);
+                  more(8);
+                }}
+              >
+                <option value="">All spirits</option>
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+              {!results.length && (
+                <p className="p-3 text-sm">
+                  No more matches. Try another category or search.
+                </p>
+              )}
+              {results.slice(0, limit).map((b) => (
+                <button
+                  key={b.slug}
+                  className="flex w-full items-center gap-3 border-t border-line py-3 text-left"
+                  onClick={() => {
+                    guide(false);
+                    set([...picks, b]);
+                    if (picks.length === 4)
+                      document.getElementById("build")?.scrollIntoView();
+                  }}
+                >
+                  <span className="flex-1">
+                    {b.name}
+                    <small className="block text-muted">
+                      {b.style} · {b.topNotes.slice(0, 3).join(" · ")}
+                    </small>
+                  </span>
+                  <span className="text-copper-soft">+ Add</span>
+                </button>
+              ))}
+              {results.length > limit && (
+                <button className={button} onClick={() => more(limit + 12)}>
+                  Show more
+                </button>
+              )}
+            </>
           )}
         </>
       )}

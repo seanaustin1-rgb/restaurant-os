@@ -13,51 +13,33 @@ The full row-by-row shelf → Vault ID map is in [`echo-shelf-id-map.csv`](echo-
 | Echo shelf (`/spirits.json`, schema v1.4, 2026-12-12) | Live file downloaded | 281 rows. Only 38 carry a `spiritVault.id`; the rest were matched by alias and reviewed. |
 | Toast prices | **Not directly accessible.** Used Sean's `Liquor Pricing.xlsx` → "Toast Worklist" (Toast pulled 12/11, ticks as of 12/12). | See §2. Needs Sean's confirmation. |
 
-**Shelf ↔ Vault result:** 12 shelf rows are flavored/dessert whiskeys, which the Vault excludes by rule. 265 rows map one-to-one to a Vault ID: 261 published records plus 4 held drafts (Diplomático Extra Añejo, Maison Peyrat Moko, Spatola Sweet, Mash Bill Kentucky Straight). Four rows and four published records need a decision (§1).
+**Shelf ↔ Vault result:** 12 shelf rows are flavored/dessert whiskeys, which the Vault excludes by rule. 268 rows map one-to-one to a Vault ID: 264 published records plus 4 held drafts (Diplomático Extra Añejo, Maison Peyrat Moko, Spatola Sweet, Mash Bill Kentucky Straight). One row and one published record still need a decision (§1).
 
 ## 1. Identity decisions (Sean)
 
+Resolved 12/13 (mapped in the CSV):
+- **WhistlePig:** two bottles: the 100-proof 10-year rye (`whistlepig-10-year-rye`) and the bourbon (`whistlepig-snout-to-tail-10-year-bourbon`). The shelf row "WhistlePig 100 Proof · Straight Rye" is the bourbon; its shelf text should read Snout-to-Tail 10 Yr Bourbon, 88 proof.
+- **Middle West:** "Double Cask Sherry Cask 6 Yr" = the sherry-cask-finished bourbon (`middle-west-2xbbl-bourbon-solera`); "Double Cask Oloroso Wheat 5 Yr" = the oloroso wheated whiskey (`middle-west-2xbbl-wheated-sherry-cask`).
+
+Still open:
+
 | Shelf row | Vault ID(s) | Discrepancy | Proposed fix |
 |---|---|---|---|
-| WhistlePig 100 Proof | `whistlepig-10-year-rye`, `whistlepig-snout-to-tail-10-year-bourbon` | The shelf also lists "WhistlePig 10 Yr" (100 proof, linked to the 10-year rye). The Snout-to-Tail bourbon (88 proof) has no shelf row. | Is "WhistlePig 100 Proof" a second line for the 10-year rye (drop it) or the Snout-to-Tail bourbon (fix name and proof)? |
-| Middle West Double Cask Sherry Cask 6 Yr · Middle West Double Cask Oloroso Wheat 5 Yr | `middle-west-2xbbl-wheated-sherry-cask`, `middle-west-2xbbl-bourbon-solera` | Two shelf rows, two Vault records, and the Toast worklist says "DELETE this BOURBON button" for 2x Wheated Sherry Cask. Names don't line up. | Which bottles are on the shelf? Then map one row to each, or retire the extra record. |
 | Chicken Cock 5 Yr · Chicken Cock Small Batch 5 Yr | `chicken-cock-5-year` (90), `chicken-cock-small-batch-bourbon` (100) | Two 5-year rows. Toast: Chicken Cock Small Batch is $15.25 now, $13.25 should be; Vault shows $16.50. | Confirm both bottles exist; if one, drop a row and set one price. |
 
-## 2. Prices — Vault vs Toast (blocks house flights)
+## 2. Prices — menu is correct; Toast gets corrected
 
-All three Vault copies carry the 12/11 printed-menu prices. The 12/12 Toast worklist shows two gaps. I can't read Toast directly, so Sean (or Toast access) has to settle which number is right before flights go live; flight prices are computed from the Vault pour price.
+**Decision (Sean, 12/13):** the printed-menu prices follow the pricing model and are correct. The Vault already shows them on all three copies, so nothing changes in the Vault. Toast is corrected to match.
 
-**a) Toast not yet updated (☐ on the worklist), Vault already shows the new price** — about 60 buttons, including Hendrick's ($10.75 in Toast → $9.25), Casamigos Añejo ($14 → $10.75), Herradura Añejo ($14.25 → $12.50), Macallan 12 ($20 → $16), Planteray 3 Stars ($6 → $8). Guests would see a price Toast doesn't charge until these are set.
-
-**b) Toast updated (✓) to a price the Vault doesn't show** — strong name matches only:
-
-| Vault ID | Vault | Toast (✓) |
-|---|---|---|
-| `angels-envy-port-finish-bourbon` | $13.50 | $11.50 |
-| `bookers-bourbon` | $25.00 | $23.75 |
-| `penelope-project-x-oloroso` | $17.75 | $14.75 |
-| `penelope-valencia` | $19.00 | $15.50 |
-| `ironclad-honey-cask` | $17.00 | $14.25 |
-| `knob-creek-single-barrel-9-year` | $16.50 | $14.00 |
-| `heaven-hill-bottled-in-bond` | $13.50 | $11.50 |
-| `new-riff-single-barrel-bourbon` | $13.50 | $11.50 |
-| `whistlepig-piggyback-6-year-rye` | $13.50 | $9.50 |
-| `chicken-cock-double-oak-bourbon` | $16.50 | $18.00 |
-| `wild-turkey-101` | $6.00 | $8.25 |
-| `middle-west-wheated-bourbon` | $12.00 | $11.50 |
-| `ironclad-monitor-blend` | $12.25 | $11.75 |
-| `old-forester-1897-bottled-in-bond` | $11.75 | $11.50 |
-| `jeffersons-small-batch-bourbon` | $14.50 | $14.25 |
-
-Some higher Vault numbers may be intentional allocated-bottle holds. **Decision:** confirm today's Toast price list (an export from Toast is enough), then Vault prices get corrected in admin to match.
+[`toast-price-corrections.csv`](toast-price-corrections.csv) is the Toast to-do list built from the 12/12 "Toast Worklist" in `Liquor Pricing.xlsx` (Toast pulled 12/11): 137 buttons to re-price and 42 to add, each with the menu price and its Vault ID. Rail items, flavored/dessert whiskeys and buttons marked for deletion are left out. Toast may have changed since 12/12, so skip any row that's already right.
 
 ## 3. Launch checks
 
-- **Planteray as house rum:** Toast lists "Planteray, 3-Star" as a $1.50 upcharge in the rum group, and the worklist moves it $6 → $8 (not yet done). "Well Rum" is a separate rail button. Vault: `planteray-3-stars`, $8.00. **Decision:** is Planteray 3 Stars the house (well) rum? If yes, it falls under the rail exception, not the $8 floor, and its price needs setting.
+- **Planteray 3 Stars is the house rum** (Sean, 12/13). Vault: `planteray-3-stars`, $8.00 per the menu. Toast still lists it as a $1.50 rum upcharge at $6; it's in the corrections file.
 - **Michter's:** distinct and correct in the Vault. `michters-us1-single-barrel-rye` (Rye, 84.8, $10.75) ≠ `michters-us1-american` (American Whiskey, 83.4, $10.75) ≠ `michters-us1-sour-mash` (American Whiskey, 86). Toast still has the Single Barrel Rye button in the wrong group ("→ WHISKEY" on the worklist).
 - **Pour size:** every Vault price is a 1.5 oz pour; flights price 1 oz components from it.
 
-### Proposed house flights (4 × 1 oz; totals at current Vault prices, pending §2)
+### Proposed house flights (4 × 1 oz; totals at menu prices)
 
 | Flight | Pours (Vault ID) | Total |
 |---|---|---|
@@ -85,6 +67,7 @@ Vault records are label-verified unless noted; the shelf text is stale. No chang
 | Middle West Wheated | 92 proof | 95 | Label check |
 | Charles Goodnight | 91 proof | 115 | Label check |
 | Sagamore Spirit | 83 proof | 93 (`sagamore-rye`) | Label check — the Vault may be the one that's wrong |
+| WhistlePig 100 Proof | "100 Proof · Straight Rye" | Snout-to-Tail 10 Yr Bourbon, 88 (Sean 12/13) | Use Vault |
 | Planteray Stiggins' Fancy Pineapple | "Overproof" | 80 proof | Use Vault |
 | Don Fulano Feirente · Ron Batran #12 · Granja 100% Maguey | names | Don Fulano Fuerte · Ron Botran No. 12 · Granja Nómada Espadín | Use Vault |
 | Stoli | "Russian" | Latvia (Stoli Group, Riga) | Use Vault |

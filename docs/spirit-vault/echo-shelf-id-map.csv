@@ -36,7 +36,7 @@ shelf_row,shelf_category,shelf_name,shelf_detail,vault_id,basis
 34,bourbon,Maker's Mark Cask Strength,Cask Strength · Wheated,makers-mark-cask-strength,existing spiritVault link
 35,bourbon,Mash Bill Kentucky Straight,Kentucky Straight,mash-bill-kentucky-straight,"alias match (name+detail+proof), reviewed"
 36,bourbon,Michter's,US★1 Small Batch · 91.4 Proof,michters-us1-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
-37,bourbon,Middle West Double Cask Sherry Cask 6 Yr,6 Yr · Sherry Cask Finish,,decision: see exceptions
+37,bourbon,Middle West Double Cask Sherry Cask 6 Yr,6 Yr · Sherry Cask Finish,middle-west-2xbbl-bourbon-solera,Sean 12/13: sherry-cask-finished bourbon
 38,bourbon,Middle West Wheated,92 Proof · Wheated Mash Bill · Columbus OH,middle-west-wheated-bourbon,"alias match (name+detail+proof), reviewed"
 39,bourbon,New Riff Bottled in Bond,100 Proof · Bottled in Bond,new-riff-bib,"alias match (name+detail+proof), reviewed"
 40,bourbon,New Riff Single Straight Barrel,Single Barrel · Barrel Proof,new-riff-single-barrel-bourbon,"alias match (name+detail+proof), reviewed"
@@ -86,7 +86,7 @@ shelf_row,shelf_category,shelf_name,shelf_detail,vault_id,basis
 84,american,Sagamore Double Oak,Maryland Rye · Double Oaked,sagamore-double-oak,"alias match (name+detail+proof), reviewed"
 85,american,Sagamore Manhattan Finish,Maryland Rye · Manhattan Cask Finish,sagamore-manhattan-finish,"alias match (name+detail+proof), reviewed"
 86,american,Sagamore Spirit,Maryland Rye · 83 Proof,sagamore-rye,"alias match (name+detail+proof), reviewed"
-87,american,WhistlePig 100 Proof,100 Proof · Straight Rye,,decision: see exceptions
+87,american,WhistlePig 100 Proof,100 Proof · Straight Rye,whistlepig-snout-to-tail-10-year-bourbon,"Sean 12/13: the bourbon (shelf text should read Snout-to-Tail 10 Yr Bourbon, 88 proof)"
 88,american,WhistlePig 15 Yr Single Barrel,15 Yr · Single Barrel Rye,whistlepig-15-year,"alias match (name+detail+proof), reviewed"
 89,american,WhistlePig PiggyBack,96.56 Proof · 100% Rye,whistlepig-piggyback-6-year-rye,"alias match (name+detail+proof), reviewed"
 90,american,Widow Jane 12 Yr Applewood,12 Yr · Applewood Rye,widow-jane-applewood-aged-rye,"alias match (name+detail+proof), reviewed"
@@ -99,7 +99,7 @@ shelf_row,shelf_category,shelf_name,shelf_detail,vault_id,basis
 97,american,Kinsey Chardonnay Cask,80 Proof · 4 yr · Wine Cask Finished American Whiskey,kinsey-chardonnay-cask,existing spiritVault link
 98,american,Michter's US 1 American,American Whiskey · 83.4 Proof,michters-us1-american,"alias match (name+detail+proof), reviewed"
 99,american,Michter's US 1 Sour Mash,Sour Mash · 86 Proof,michters-us1-sour-mash,"alias match (name+detail+proof), reviewed"
-100,american,Middle West Double Cask Oloroso Wheat 5 Yr,5 Yr · Oloroso Cask Wheat,,decision: see exceptions
+100,american,Middle West Double Cask Oloroso Wheat 5 Yr,5 Yr · Oloroso Cask Wheat,middle-west-2xbbl-wheated-sherry-cask,Sean 12/13: oloroso wheated whiskey
 101,scotch,Crimson Cask Blended,Blended Scotch,crimson-cask-scotch,"alias match (name+detail+proof), reviewed"
 102,scotch,Dewar's White Label,80 Proof · Blended,dewars-white-label,existing spiritVault link
 103,scotch,Glenlivet 12 Yr,12 Yr · Speyside Single Malt,the-glenlivet-12-year-old,"alias match (name+detail+proof), reviewed"

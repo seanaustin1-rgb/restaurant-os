@@ -1,6 +1,6 @@
 # Echo Phase 0 — catalog reconciliation (Claude, 2026-12-13)
 
-Read-only comparison for [ECHO-PHASE-0.md](ECHO-PHASE-0.md). No data, engine, site or import changes.
+Read-only comparison for the Phase 0 handoff (PR #196, `docs/spirit-vault/ECHO-PHASE-0.md`). No data, engine, site or import changes.
 The full row-by-row shelf → Vault ID map is in [`echo-shelf-id-map.csv`](echo-shelf-id-map.csv).
 
 ## Sources compared

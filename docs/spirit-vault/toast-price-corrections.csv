@@ -21,7 +21,7 @@ Casamigos Anejo,14.00,10.75,casamigos-anejo,
 Casamigos Blanco,10.25,10.00,casamigos-blanco,
 Charles Goodnight Bourbon,11.75,22.00,charles-goodnight-texas-straight-bourbon,
 Chicken Cock Double Oak,18.00,16.50,chicken-cock-double-oak-bourbon,
-Chicken Cock Small Batch,15.25,16.50,chicken-cock-small-batch-bourbon,
+Chicken Cock Small Batch,15.25,16.50,chicken-cock-small-batch-bourbon,HOLD: pending Chicken Cock 5 Yr decision (exceptions §1)
 Chicken Cock Straight Rye Whiskey,10.00,16.00,chicken-cock-straight-rye,
 Chopin Potato Vodka,8.50,8.00,chopin-potato,
 Diplomatico Reserva,10.00,12.00,diplomatico-reserva-exclusiva,
@@ -168,7 +168,7 @@ Lo-Fi Gentian Amaro,(not in Toast),8.00,lo-fi-gentian,add button
 Luxardo Bitter Bianco (750),(not in Toast),8.25,luxardo-bitter-bianco,add button
 Mi Campo Blanco,(not in Toast),8.00,mi-campo-blanco,add button
 Mi Campo Reposado,(not in Toast),8.00,mi-campo-reposado,add button
-Michter's US 1 Single Barrel Rye,(not in Toast),10.75,michters-us1-single-barrel-rye,add button
+Michter's US 1 Single Barrel Rye,"(existing button, wrong group)",10.75,michters-us1-single-barrel-rye,move existing button to the Whiskey group; do not add a new one
 Milagro silver,(not in Toast),9.75,milagro-silver,add button
 Montenegro,(not in Toast),8.75,amaro-montenegro,add button
 Mount Gay Black Barrel,(not in Toast),9.75,mount-gay-black-barrel,add button

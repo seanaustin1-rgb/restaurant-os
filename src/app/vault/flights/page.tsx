@@ -1,5 +1,10 @@
 import { GuestFlight } from "@/components/spirit-vault/GuestFlight";
 import { listingToVaultRecord } from "@/lib/spirit-vault/vault-payload";
+import {
+  flightAvailable,
+  itemEligibility,
+  usablePour,
+} from "@/lib/spirit-vault/availability";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -52,31 +57,33 @@ export default async function GuestFlightsIndexPage({
     },
     include: {
       definition: true,
-      offers: { where: { isPrimary: true }, take: 1 },
+      offers: { orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }] },
     },
     orderBy: { slug: "asc" },
   });
-  const bottles = listings.map((listing) => {
-    const r = listingToVaultRecord(listing);
-    const proof =
-      r.proofN != null ? String(r.proofN) + " proof" : String(r.proof || "");
-    return {
-      slug: listing.slug,
-      name: String(r.name),
-      category: String(r.cat),
-      style: String(r.style),
-      proof,
-      origin: listing.definition.country,
-      itemNote: null,
-      taste: null,
-      topNotes: Array.isArray(r.topNotes)
-        ? r.topNotes.filter(
-            (n): n is string => typeof n === "string" && !/^pending/i.test(n),
-          )
-        : [],
-    };
-  });
-  const flights = await prisma.spiritFlight.findMany({
+  const bottles = listings
+    .filter((l) => l.offers.some(usablePour))
+    .map((listing) => {
+      const r = listingToVaultRecord(listing);
+      const proof =
+        r.proofN != null ? String(r.proofN) + " proof" : String(r.proof || "");
+      return {
+        slug: listing.slug,
+        name: String(r.name),
+        category: String(r.cat),
+        style: String(r.style),
+        proof,
+        origin: listing.definition.country,
+        itemNote: null,
+        taste: null,
+        topNotes: Array.isArray(r.topNotes)
+          ? r.topNotes.filter(
+              (n): n is string => typeof n === "string" && !/^pending/i.test(n),
+            )
+          : [],
+      };
+    });
+  const candidates = await prisma.spiritFlight.findMany({
     where: { restaurantId: TENANT, status: "PUBLISHED" },
     orderBy: [{ updatedAt: "desc" }],
     select: {
@@ -84,10 +91,11 @@ export default async function GuestFlightsIndexPage({
       name: true,
       description: true,
       suggestedPriceUsd: true,
-      _count: { select: { items: true } },
+      items: { select: itemEligibility },
     },
   });
 
+  const flights = candidates.filter((f) => flightAvailable(f.items));
   return (
     <main className="mx-auto min-h-screen max-w-xl bg-ink px-5 py-10 text-ink-text">
       <header className="border-b border-line/70 pb-6">
@@ -138,7 +146,7 @@ export default async function GuestFlightsIndexPage({
                     </p>
                   )}
                   <p className="mt-2 text-[11px] uppercase tracking-wider text-muted">
-                    {flight._count.items} pours
+                    {flight.items.length} pours
                   </p>
                 </Link>
               </li>

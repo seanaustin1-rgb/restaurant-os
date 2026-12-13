@@ -1,5 +1,6 @@
 "use server";
 
+import { flightAvailable, itemEligibility, usablePour } from "@/lib/spirit-vault/availability";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { Prisma, type SpiritLifecycleStatus } from "@prisma/client";
@@ -112,7 +113,7 @@ async function resolvePricingForItems(
       venueSpiritId: { in: items.map((item) => item.venueSpiritId) },
       venueSpirit: { recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED" },
     },
-    select: { id: true, venueSpiritId: true, priceUsd: true, pourSizeOz: true },
+    select: { id: true, venueSpiritId: true, availability: true, priceUsd: true, pourSizeOz: true },
   });
 
   const pourById = new Map(selectedPours.map((pour) => [pour.id, pour]));
@@ -125,6 +126,7 @@ async function resolvePricingForItems(
     if (!pour || pour.venueSpiritId !== item.venueSpiritId) {
       throw new Error("Flight item pour does not belong to the selected spirit");
     }
+    if (!usablePour(pour)) throw new Error("A flight needs priced, currently available pours");
     return pour;
   });
 
@@ -232,6 +234,11 @@ export async function setSpiritFlightStatus(input: { id: string; status: SpiritL
   if (!id) throw new Error("Flight id is required");
   const status = validateStatus(input.status);
 
+  if (status === "PUBLISHED") {
+    const flight=await prisma.spiritFlight.findFirst({where:{id,restaurantId},select:{items:{select:itemEligibility}}});
+    if (!flight) throw new Error("Flight not found");
+    if (!flightAvailable(flight.items)) throw new Error("Review unavailable or unpublished pours before publishing");
+  }
   // updateMany scoped by restaurantId → never touches another tenant's flight.
   const res = await prisma.spiritFlight.updateMany({ where: { id, restaurantId }, data: { status } });
   if (res.count === 0) throw new Error("Flight not found");

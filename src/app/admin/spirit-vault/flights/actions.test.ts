@@ -18,7 +18,7 @@ vi.mock("@/lib/access/roles", () => ({ SPIRIT_VAULT_STAFF_ROLES: ["OPERATOR", "M
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     userRestaurantRole: { findFirst: h.roleFindFirst },
-    spiritFlight: { updateMany: h.flightUpdateMany, deleteMany: h.flightDeleteMany },
+    spiritFlight: { findFirst: h.flightFindFirst, updateMany: h.flightUpdateMany, deleteMany: h.flightDeleteMany },
     $transaction: async (fn: (tx: unknown) => unknown) =>
       fn({
         spiritPour: { findMany: h.pourFindMany },
@@ -86,6 +86,7 @@ describe("createSpiritFlight", () => {
         id: true,
         venueSpiritId: true,
         priceUsd: true,
+        availability: true,
         pourSizeOz: true,
       },
     });
@@ -193,6 +194,17 @@ describe("updateSpiritFlight", () => {
 });
 
 describe("setSpiritFlightStatus", () => {
+  beforeEach(() => {
+    h.flightFindFirst.mockResolvedValue({items:["a","b"].map(venueSpiritId=>({
+      venueSpiritId,venueSpirit:{recordStatus:"PUBLISHED",publicationStatus:"PUBLISHED"},
+      spiritPour:{venueSpiritId,priceUsd:10,pourSizeOz:1}
+    }))});
+  });
+  it("blocks publishing a flight without eligible items",async()=>{
+    h.flightFindFirst.mockResolvedValueOnce({items:[]});
+    await expect(setSpiritFlightStatus({id:"flight_1",status:"PUBLISHED"})).rejects.toThrow(/unavailable/);
+    expect(h.flightUpdateMany).not.toHaveBeenCalled();
+  });
   it("publishes an owned flight (tenant-scoped updateMany)", async () => {
     await setSpiritFlightStatus({ id: "flight_1", status: "PUBLISHED" });
     expect(h.flightUpdateMany).toHaveBeenCalledWith({ where: { id: "flight_1", restaurantId: "rest_1" }, data: { status: "PUBLISHED" } });

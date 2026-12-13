@@ -1,3 +1,4 @@
+import { usablePour } from "@/lib/spirit-vault/availability";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect, notFound } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
       offers: {
         where: { priceUsd: { not: null }, pourSizeOz: { not: null } },
         orderBy: [{ isPrimary: "desc" }, { pourSizeOz: "asc" }],
-        select: { id: true, pourLabel: true, pourSizeOz: true, priceUsd: true },
+        select: { id: true, pourLabel: true, pourSizeOz: true, availability:true, priceUsd: true },
       },
     },
   });
@@ -79,6 +80,7 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
     const ov = listing.overrides && typeof listing.overrides === "object" ? (listing.overrides as { flavor?: unknown }) : null;
     const suggestedBites = suggestBites(ov?.flavor ?? listing.definition.flavor);
     return listing.offers.flatMap((offer) => {
+      if (!usablePour(offer)) return [];
       const priceUsd = decimalToNumber(offer.priceUsd);
       const pourSizeOz = decimalToNumber(offer.pourSizeOz);
       if (priceUsd == null || pourSizeOz == null || pourSizeOz <= 0) return [];

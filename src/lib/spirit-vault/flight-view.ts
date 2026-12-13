@@ -1,3 +1,4 @@
+import { flightAvailable, itemEligibility } from "@/lib/spirit-vault/availability";
 import { prisma } from "@/lib/prisma";
 import type { SpiritLifecycleStatus } from "@prisma/client";
 
@@ -94,10 +95,12 @@ export async function loadFlightView(
       items: {
         orderBy: { sortOrder: "asc" },
         select: {
+          ...itemEligibility,
           itemNote: true,
           pairingBites: true,
           venueSpirit: {
             select: {
+              ...itemEligibility.venueSpirit.select,
               slug: true,
               overrides: true,
               definition: {
@@ -128,7 +131,7 @@ export async function loadFlightView(
       },
     },
   });
-  if (!flight) return null;
+  if (!flight || (opts.publishedOnly && !flightAvailable(flight.items))) return null;
 
   const pours: FlightPourView[] = flight.items.map((item, index) => {
     const d = item.venueSpirit.definition;

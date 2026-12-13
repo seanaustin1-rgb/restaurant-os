@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 export const FLIGHT_POUR_SIZE_OZ = 1;
-export const FLIGHT_PRICING_FORMULA_VERSION = "component_1oz_sum_v1";
+export const FLIGHT_PRICING_FORMULA_VERSION = "menu_flight_15pct_ceil050_v3";
 
 export interface PriceableFlightPour {
   id: string;
@@ -70,20 +70,33 @@ export function menuFlight(pours: MenuPour[], targetCount = pours.length) {
       .slice(0, extra)
       .forEach(({ i }) => cents[i]++);
   }
+  // Apply the tasting premium once to the base flight, then round UP to $0.50.
+  // Integer cents keep exact half-dollar boundaries from rounding up again.
+  const baseCents = cents.reduce((a, b) => a + b, 0);
+  const totalCents = Math.ceil((baseCents * 115) / 5000) * 50;
+  // Spread the final price proportionally across pours, keeping line sums exact.
+  const amounts = cents.map((n) =>
+    baseCents ? Math.floor((n * totalCents) / baseCents) : 0,
+  );
+  const extra = totalCents - amounts.reduce((a, b) => a + b, 0);
+  cents
+    .map((n, i) => ({ i, remainder: baseCents ? (n * totalCents) % baseCents : 0 }))
+    .sort((a, b) => b.remainder - a.remainder)
+    .slice(0, extra)
+    .forEach(({ i }) => amounts[i]++);
   return {
     size,
-    amounts: cents.map((n) => n / 100),
-    total: cents.reduce((a, b) => a + b, 0) / 100,
+    amounts: amounts.map((n) => n / 100),
+    total: totalCents / 100,
   };
 }
 
 export function calculateFlightPricing(
   pours: PriceableFlightPour[],
 ): FlightPricingResult {
-  const { size, amounts, total } = menuFlight(pours);
+  const { amounts, total } = menuFlight(pours);
   return {
-    formulaVersion:
-      size === 0.75 ? "menu_075oz_total_v2" : FLIGHT_PRICING_FORMULA_VERSION,
+    formulaVersion: FLIGHT_PRICING_FORMULA_VERSION,
     totalPriceUsd: total,
     lines: pours.map((p, i) => ({
       venueSpiritId: p.venueSpiritId,

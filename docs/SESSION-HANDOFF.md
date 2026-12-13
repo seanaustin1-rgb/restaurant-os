@@ -1,5 +1,7 @@
 # Restaurant OS — Session Handoff
 
+> **2026-12-13 — flight premium (Codex):** Sean approved 15% above the menu-derived flight base, rounded UP to $0.50 (exact boundaries unchanged). Shared guest/staff formula: `menu_flight_15pct_ceil050_v3`; budget checks include the premium. Three/four pours remain ¾ oz, two/five remain 1 oz. Existing saved flights require review and re-save to reprice. See `docs/spirit-vault/ECHO-CUTOVER.md`. No database writes, migrations, production deployment or merge authorized by this pricing decision.
+
 > Safe to email — contains **no secrets**. Bring your `.env.local` separately.
 
 > **📌 2026-10-18 — business decisions:** see `docs/strategy/2026-10-18-business-model-and-v1-gate.md`

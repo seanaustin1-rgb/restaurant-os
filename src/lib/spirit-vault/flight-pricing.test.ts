@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateFlightLinePriceCents,
   calculateFlightPricing,
+  menuFlight,
   FLIGHT_PRICING_FORMULA_VERSION,
 } from "./flight-pricing";
 
@@ -17,7 +18,7 @@ describe("Spirit Vault flight pricing", () => {
     ).toBe(700);
   });
 
-  it("returns a versioned sum of rounded 1 oz component prices", () => {
+  it("prices 1 oz flights with the premium and reconciled line amounts", () => {
     const pricing = calculateFlightPricing([
       {
         id: "pour_1",
@@ -35,10 +36,10 @@ describe("Spirit Vault flight pricing", () => {
 
     expect(pricing).toEqual({
       formulaVersion: FLIGHT_PRICING_FORMULA_VERSION,
-      totalPriceUsd: 19,
+      totalPriceUsd: 22,
       lines: [
-        { venueSpiritId: "venue_1", spiritPourId: "pour_1", linePriceUsd: 7 },
-        { venueSpiritId: "venue_2", spiritPourId: "pour_2", linePriceUsd: 12 },
+        { venueSpiritId: "venue_1", spiritPourId: "pour_1", linePriceUsd: 8.11 },
+        { venueSpiritId: "venue_2", spiritPourId: "pour_2", linePriceUsd: 13.89 },
       ],
     });
   });
@@ -55,7 +56,7 @@ describe("Spirit Vault flight pricing", () => {
   });
 });
 
-it("rounds once after adding fractional cents and reconciles the lines", () => {
+it("applies the premium to the rounded base and reconciles the lines", () => {
   const price = (prices: number[]) =>
     calculateFlightPricing(
       prices.map((priceUsd, i) => ({
@@ -66,8 +67,31 @@ it("rounds once after adding fractional cents and reconciles the lines", () => {
       })),
     );
   const three = price([9.25, 11.25, 12.25]);
-  expect(three.totalPriceUsd).toBe(16.38);
-  expect(three.lines.map((l) => l.linePriceUsd)).toEqual([4.63, 5.63, 6.12]);
-  expect(price([10, 12, 14, 16]).totalPriceUsd).toBe(26);
-  expect(price([12, 12, 12, 12, 12]).totalPriceUsd).toBe(40);
+  expect(three.totalPriceUsd).toBe(19);
+  expect(three.lines.map((l) => l.linePriceUsd)).toEqual([5.37, 6.53, 7.1]);
+  expect(price([10, 12, 14, 16]).totalPriceUsd).toBe(30);
+  expect(price([12, 12, 12, 12, 12]).totalPriceUsd).toBe(46);
+});
+
+it.each([
+  [19.99, 23],
+  [20, 23],
+  [20.01, 23.5],
+])("rounds a $%s base up to $%s after the premium", (base, expected) => {
+  expect(menuFlight([{ priceUsd: base, pourSizeOz: 1 }]).total).toBe(expected);
+});
+
+it("prices Sean's example at $20 and keeps incomplete selections in target serving sizes", () => {
+  const pours = [10.75, 13.5, 10].map(priceUsd => ({priceUsd, pourSizeOz: 1.5}));
+  expect(menuFlight(pours)).toMatchObject({size: 0.75, total: 20});
+  expect(menuFlight(pours.slice(0, 1), 3)).toMatchObject({size: 0.75, total: 6.5});
+  expect(menuFlight([])).toMatchObject({total: 0, amounts: []});
+});
+
+it.each([2, 3, 4, 5])("keeps every %i-pour total in half dollars with matching line amounts", count => {
+  const quote = menuFlight([9.25, 11.25, 12.25, 10.75, 8].slice(0, count)
+    .map(priceUsd => ({priceUsd, pourSizeOz: 1.5})));
+  expect(Number.isInteger(quote.total * 2)).toBe(true);
+  expect(quote.amounts.reduce((sum, amount) => sum + Math.round(amount * 100), 0))
+    .toBe(Math.round(quote.total * 100));
 });

@@ -94,8 +94,8 @@ describe("createSpiritFlight", () => {
     const data = h.flightCreate.mock.calls[0][0].data;
     expect(data.name).toBe("Barrel Proof Progression");
     expect(data.description).toBe("Proof-driven build");
-    expect(data.suggestedPriceUsd.toString()).toBe("19");
-    expect(data.pricingFormulaVersion).toBe("component_1oz_sum_v1");
+    expect(data.suggestedPriceUsd.toString()).toBe("22");
+    expect(data.pricingFormulaVersion).toBe("menu_flight_15pct_ceil050_v3");
     expect(data.items.create).toEqual([
       {
         venueSpiritId: "venue_1",
@@ -163,7 +163,7 @@ describe("updateSpiritFlight", () => {
     const data = h.flightUpdate.mock.calls[0][0].data;
     expect(h.flightUpdate.mock.calls[0][0].where).toEqual({ id: "flight_1" });
     expect(data.name).toBe("Barrel Proof Progression");
-    expect(data.suggestedPriceUsd.toString()).toBe("19");
+    expect(data.suggestedPriceUsd.toString()).toBe("22");
     expect(data.items.create.map((i: { sortOrder: number; spiritPourId: string }) => [i.sortOrder, i.spiritPourId])).toEqual([
       [0, "pour_1"],
       [1, "pour_2"],
@@ -240,9 +240,9 @@ describe("menu flight serving persistence",()=>{
     const items=pours.map(p=>({spiritPourId:p.id,venueSpiritId:p.venueSpiritId}))
     h.flightCreate.mockResolvedValue({id:"flight",items:items.map(()=>({pourSizeOz:0.75}))})
     const result=await createSpiritFlight({...baseInput,items})
-    expect(result.totalPriceUsd).toBe(count===3?16.88:22.5)
+    expect(result.totalPriceUsd).toBe(count===3?19.5:26)
     const data=h.flightCreate.mock.calls[0][0].data
-    expect(data.pricingFormulaVersion).toBe("menu_075oz_total_v2")
+    expect(data.pricingFormulaVersion).toBe("menu_flight_15pct_ceil050_v3")
     expect(data.items.create.map((i:{pourSizeOz:unknown})=>Number(i.pourSizeOz))).toEqual(Array(count).fill(0.75))
     h.flightUpdate.mockResolvedValue({items:items.map(()=>({pourSizeOz:0.8}))})
     await expect(updateSpiritFlight({...baseInput,items,id:"flight"})).rejects.toThrow(/precision migration/)

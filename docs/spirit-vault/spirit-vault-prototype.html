@@ -428,6 +428,10 @@ body::before{
   .snap-grid{grid-template-columns:88px 1fr;gap:12px;}
   .award{flex:1 1 100%;}
 }
+.flight-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.flight-links a,.flight-start{display:block;text-align:center;text-decoration:none;background:#deb584;color:#201911;padding:13px 12px;border-radius:7px;font:600 14px system-ui;flex:1 0 125px}
+.flight-links a+a{background:transparent;color:#edc99c;border:1px solid #95704e}
+.flight-start{margin:12px 0}
 </style>
 </head>
 <body>
@@ -439,26 +443,32 @@ body::before{
       <div class="tb-vault">Spirit Vault</div>
       <div class="tb-sub">Echo's Reserve · York PA</div>
     </div>
-    <div class="session-chip"><span class="session-dot"></span>SESSION <span class="t" id="sessionTimer">3:47:00</span></div>
+    <a href="/vault/flights" style="color:#edc99c;font:600 14px system-ui;padding:12px 0">Flights ↗</a>
   </div>
 
   <!-- ═══ VAULT (BROWSE) VIEW ═══ -->
   <div class="view" id="view-vault">
     <div class="vault-head">
       <div class="vault-title">The <em>Vault</em></div>
-      <div class="vault-sub">Every bottle on the shelf, one layer deeper. Tap any bottle to open its dossier.</div>
+      <div class="vault-sub">Explore a bottle or taste a few side by side.</div>
+      <nav class="flight-links" aria-label="Tasting flights"><a href="/vault/flights">Explore flights</a><a href="/vault/flights#build">Build your own</a></nav>
     </div>
-    <div class="filter-block">
+    <div style="padding:14px 18px 0">
+      <input id="bottleSearch" type="search" aria-label="Search bottles" placeholder="Search by bottle or brand" oninput="renderVault()" style="width:100%;background:#1a1713;color:#f6ead2;border:1px solid #705539;border-radius:7px;padding:12px;font:16px system-ui">
+    </div>
+    <details class="filter-block">
+      <summary id="refine" style="cursor:pointer;color:#deb584;font:14px system-ui;padding:6px 0 12px">Filter by category, proof or flavor</summary>
       <div class="filter-label">Category</div>
       <div class="filter-row" id="fCat"></div>
       <div class="filter-label">Proof</div>
       <div class="filter-row" id="fProof"></div>
       <div class="filter-label">Leans Toward</div>
       <div class="filter-row" id="fFlavor"></div>
-    </div>
+      <button style="color:#edc99c;background:transparent;padding:10px;border:1px solid #705539" onclick="Object.assign(filters,{cat:'All',proof:'All',flavor:'All'});renderVault()">Clear filters</button>
+    </details>
     <div class="vault-count" id="vaultCount"></div>
     <div class="vault-grid" id="vaultGrid"></div>
-    <div class="vault-note"><b>Prototype batch in progress.</b><br>At launch, every expression in Echo's Reserve lives here.</div>
+    <div class="vault-note">Ask your bartender about availability and pairings.</div>
   </div>
 
   <!-- ═══ DETAIL VIEW ═══ -->
@@ -1126,6 +1136,7 @@ function renderDetail(i){
       <div class="card-eyebrow">Flavor Snapshot</div>
       <div class="snap-grid">
         <div class="snap-radar">${radarMini(b.flavor)}</div>
+        <a class="flight-start" href="/vault/flights?start=${encodeURIComponent(b.id)}#build">Start a flight with this bottle →</a>
         <div class="snap-notes">
           ${b.topNotes.map((n,k)=>`<div class="tnote"><span class="tn-rank">0${k+1}</span><span class="tn-text">${esc(n)}</span></div>`).join('')}
         </div>
@@ -1151,7 +1162,6 @@ function renderDetail(i){
     ${hasSeanNotes ? drawer('notes',"Sean's Notes", notesBody, 'notes-drawer') : ''}
 
     <div class="vault-footer">
-      <div class="vf-coming">Coming to the Vault — <b>Save Favorites · Build Your Own Flight · Cocktail Recipes · Tasting Alerts</b></div>
     </div>
   `;
   window.scrollTo({top:0});
@@ -1305,7 +1315,12 @@ function renderVault(){
   chipRow('fProof', Object.keys(PROOF_BUCKETS), 'proof');
   chipRow('fFlavor', Object.keys(FLAVOR_LEANS), 'flavor');
 
+  const active = Object.values(filters).filter(v=>v!=='All');
+  document.getElementById('refine').textContent = active.length ? 'Filters · '+active.join(' · ') : 'Filter by category, proof or flavor';
+  const normalizeSearch = text => text.toLowerCase().replace(/['’]/g,'');
+  const query = normalizeSearch(document.getElementById('bottleSearch').value.trim());
   const list = BOTTLES.map((b,i)=>({b,i})).filter(({b})=>
+    normalizeSearch([b.name,b.brand,b.expression].join(' ')).includes(query) &&
     (filters.cat==='All' || (CAT_GROUPS[filters.cat]||[filters.cat]).includes(b.cat)) &&
     PROOF_BUCKETS[filters.proof](b) &&
     FLAVOR_LEANS[filters.flavor](b)
@@ -1362,17 +1377,10 @@ document.addEventListener('keydown',e=>{
    SESSION COUNTDOWN (mock — 4 hr QR token)
 ═══════════════════════════════════════════════ */
 
-let sessionSecs = 3*3600 + 47*60;
-function tickSession(){
-  sessionSecs = Math.max(0, sessionSecs-1);
-  const h=Math.floor(sessionSecs/3600), m=Math.floor(sessionSecs%3600/60), s=sessionSecs%60;
-  document.getElementById('sessionTimer').textContent =
-    h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
-}
-setInterval(tickSession,1000);
+
 
 /* INIT */
-renderDetail(0); // pre-render the first dossier so navigation is instant
+if(BOTTLES.length) renderDetail(0); // pre-render the first dossier so navigation is instant
 showVault();      // ...but open on the browse landing, not a single bottle
 </script>
 </body>

@@ -81,7 +81,7 @@ export function SpiritFlightCreateForm({
 
   function add(pour: FlightPourOption) {
     if (selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId)) return;
-    if (selected.length >= 4) return;
+    if (selected.length >= 5) return;
     setSaved(null);
     setSelected((items) => [
       ...items,
@@ -115,7 +115,7 @@ export function SpiritFlightCreateForm({
     setSelected((items) => items.map((item) => (item.spiritPourId === spiritPourId ? { ...item, bites } : item)));
   }
 
-  function save() {
+  function save(printAfter = false) {
     setError(null);
     setSaved(null);
     const trimmedName = name.trim();
@@ -127,8 +127,8 @@ export function SpiritFlightCreateForm({
       setError("Flight name must be 120 characters or fewer.");
       return;
     }
-    if (selected.length < 2 || selected.length > 4) {
-      setError("A flight needs 2–4 spirits.");
+    if (selected.length < 2 || selected.length > 5) {
+      setError("A flight needs 2–5 spirits.");
       return;
     }
     const payloadItems = selected.map((item) => ({
@@ -144,6 +144,11 @@ export function SpiritFlightCreateForm({
             ? await updateSpiritFlight({ id: flightId, name, description, status, items: payloadItems })
             : await createSpiritFlight({ name, description, status, items: payloadItems });
         setSaved(result);
+        if (printAfter) {
+          window.location.assign(`/vault/flights/${result.id}/placemat?layout=echo`);
+          return;
+        }
+        window.scrollTo({top:0,behavior:"smooth"});
         if (!isEdit) {
           setName("");
           setDescription("");
@@ -178,6 +183,7 @@ export function SpiritFlightCreateForm({
       {saved && (
         <div className="rounded-md border border-health-green/40 bg-health-green/10 px-3 py-2 text-sm text-health-green">
           {isEdit ? "Saved changes." : "Created flight."} Generated price: {money(saved.totalPriceUsd)}
+          <a className="ml-3 underline" target="_blank" rel="noopener" href={`/vault/flights/${saved.id}/placemat?layout=echo`}>Print Echo placemat ↗</a>
         </div>
       )}
 
@@ -210,7 +216,7 @@ export function SpiritFlightCreateForm({
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Why you curated these together and what they express as a group — the experience beyond four 1 oz tastes. Shown on the placemat and guest page."
+            placeholder="Why you curated these together and what they express as a group — the experience beyond individual tastes. Shown on the placemat and guest page."
             className="mt-1 w-full rounded-md border border-line bg-ink px-2 py-1.5 text-sm text-ink-text outline-none placeholder:text-muted/70 focus:border-copper-soft"
           />
         </label>
@@ -234,7 +240,7 @@ export function SpiritFlightCreateForm({
               </thead>
               <tbody>
                 {pours.map((pour) => {
-                  const disabled = selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId) || selected.length >= 4;
+                  const disabled = selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId) || selected.length >= 5;
                   return (
                     <tr key={pour.spiritPourId} className="border-b border-line/60 last:border-0 hover:bg-surface/60">
                       <td className="px-3 py-2">
@@ -278,7 +284,7 @@ export function SpiritFlightCreateForm({
             </div>
 
             <div className="mt-4 space-y-3">
-              {selected.length === 0 && <p className="text-sm text-muted">Add 2-4 spirits from the vault.</p>}
+              {selected.length === 0 && <p className="text-sm text-muted">Add 2-5 spirits from the vault.</p>}
               {selected.map((item, index) => {
                 const pour = pourById.get(item.spiritPourId);
                 if (!pour) return null;
@@ -321,13 +327,16 @@ export function SpiritFlightCreateForm({
 
             <button
               type="button"
-              onClick={save}
+              onClick={() => save()}
               disabled={pending || deleting || !name.trim() || selected.length < 2}
               className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-copper-dim bg-copper/10 px-4 py-2 text-sm text-copper-soft hover:bg-copper/20 disabled:opacity-50"
             >
               {pending ? "Saving..." : isEdit ? "Save changes" : "Create flight"}
               {!pending && <Check size={14} />}
             </button>
+            <button type="button" disabled={pending || deleting || !name.trim() || selected.length < 2}
+              className="mt-2 w-full rounded-md bg-copper-soft px-4 py-3 text-sm font-semibold text-ink disabled:opacity-50"
+              onClick={() => save(true)}>{status==="PUBLISHED" ? "Save published flight" : "Save flight"} &amp; open Echo placemat</button>
 
             {isEdit && (
               <button

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
 import { loadFlightView, type FlightPourView, type FlightView } from "@/lib/spirit-vault/flight-view";
 import { dayGateEnabled, qrTargetUrl, todayCode } from "@/lib/spirit-vault/day-code";
+import { echoMat } from "@/lib/spirit-vault/echo-mat";
 import { qrSvg } from "@/lib/spirit-vault/qr";
 
 // Standalone, print-ready tasting placemat — Legal (8.5x14) landscape. STAFF ONLY:
@@ -173,6 +174,11 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   // The guest digital page stays published-only.
   const view = await loadFlightView(role.restaurantId, params.id);
   if (!view) return new Response("Flight not found", { status: 404 });
+  if (new URL(_req.url).searchParams.get("layout") === "echo") {
+    return new Response(echoMat(view), {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   const qr = {
     svg: await qrSvg(qrTargetUrl(`/vault/flights/${params.id}`)),
     code: dayGateEnabled() ? todayCode() : null,

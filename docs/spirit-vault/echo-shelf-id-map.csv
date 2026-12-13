@@ -12,7 +12,7 @@ shelf_row,shelf_category,shelf_name,shelf_detail,vault_id,basis
 10,bourbon,Calumet Farm Straight Small Batch,Small Batch · Kentucky Straight,calumet-farm-8-year-bourbon,"alias match (name+detail+proof), reviewed"
 11,bourbon,Charles Goodnight,91 Proof · Texas Straight Bourbon,charles-goodnight-texas-straight-bourbon,"alias match (name+detail+proof), reviewed"
 12,bourbon,Chicken Cock 5 Yr,5 Yr · 90 Proof,chicken-cock-5-year,existing spiritVault link
-13,bourbon,Chicken Cock Small Batch 5 Yr,5 Yr · Small Batch,chicken-cock-small-batch-bourbon,"alias match (name+detail+proof), reviewed"
+13,bourbon,Chicken Cock Small Batch 5 Yr,5 Yr · Small Batch,,decision: see exceptions (proposed chicken-cock-small-batch-bourbon)
 14,bourbon,Eagle Rare,10 Yr · 90 Proof,eagle-rare-10-year-bourbon,"alias match (name+detail+proof), reviewed"
 15,bourbon,Elijah Craig Small Batch,94 Proof · Small Batch,elijah-craig-small-batch,existing spiritVault link
 16,bourbon,FEW Straight,93 Proof · Evanston IL,few-straight-bourbon,"alias match (name+detail+proof), reviewed"

@@ -13,7 +13,7 @@ The full row-by-row shelf → Vault ID map is in [`echo-shelf-id-map.csv`](echo-
 | Echo shelf (`/spirits.json`, schema v1.4, 2026-12-12) | Live file downloaded | 281 rows. Only 38 carry a `spiritVault.id`; the rest were matched by alias and reviewed. |
 | Toast prices | **Not directly accessible.** Used Sean's `Liquor Pricing.xlsx` → "Toast Worklist" (Toast pulled 12/11, ticks as of 12/12). | See §2. Needs Sean's confirmation. |
 
-**Shelf ↔ Vault result:** 12 shelf rows are flavored/dessert whiskeys, which the Vault excludes by rule. 266 rows map one-to-one to a Vault ID: 262 published records plus 4 held drafts (Diplomático Extra Añejo, Maison Peyrat Moko, Spatola Sweet, Mash Bill Kentucky Straight). Three rows and three published records need a decision (§1).
+**Shelf ↔ Vault result:** 12 shelf rows are flavored/dessert whiskeys, which the Vault excludes by rule. 265 rows map one-to-one to a Vault ID: 261 published records plus 4 held drafts (Diplomático Extra Añejo, Maison Peyrat Moko, Spatola Sweet, Mash Bill Kentucky Straight). Four rows and four published records need a decision (§1).
 
 ## 1. Identity decisions (Sean)
 

@@ -32,7 +32,13 @@ describe("Echo print layout", () => {
       { ...pour, age: "6 years", origin: "Distillery · Virginia", tasting: { nose: "Honey & oak", palate: "Caramel", finish: "Long" } }, pour,
     ] });
     expect(html).toContain("Honey &amp; oak"); expect(html).toContain("6 years");
-    expect(html).toContain("Distillery · Virginia"); expect(html).toContain('class="lines"');
+    expect(html).toContain("Distillery · Virginia"); expect(html).toContain('class="note-text lines"');
     expect(html).not.toMatch(/sources|PRIVATE PREP/);
+  });
+  it("keeps unverified age ranges out of compact metadata and aligns tasting rows", () => {
+    const html = echoMat({ name: "Flight", venueName: "Echo", pours: Array(4).fill({ ...pour, age: "No age statement (typically 6-8 years)" }) });
+    expect(html).toContain("Age not stated"); expect(html).not.toContain("typically 6-8 years");
+    expect(html.match(/class="tasting-row"/g)).toHaveLength(12);
+    expect(html).not.toContain("Add a pairing note");
   });
 });

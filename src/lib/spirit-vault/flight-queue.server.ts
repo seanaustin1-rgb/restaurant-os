@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bottleFromListing, type GuestBottle } from "./flight-bottle";
 import { FLIGHT_PRICING_FORMULA_VERSION, menuFlight } from "./flight-pricing";
+import { venueTimeZone } from "./day-code";
 
 export type QueueSnapshot = { version: 1; name: string; venueName: string; total: number; formulaVersion: string; pours: GuestBottle[] };
 export class QueueError extends Error {
@@ -78,7 +79,10 @@ export async function loadFlightQueue(restaurantId: string) {
   ]);
   return { pending, entries: rows.map(row => {
     const snapshot = readQueueSnapshot(row.snapshot);
-    return { id: row.id, reference: row.reference, createdAt: row.createdAt.toISOString(), total: snapshot.total,
+    // Send the display label with the DTO so server/client locale or timezone
+    // differences cannot break hydration and delay the live queue subscription.
+    const receivedAtLabel = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: venueTimeZone() }).format(row.createdAt);
+    return { id: row.id, reference: row.reference, createdAt: row.createdAt.toISOString(), receivedAtLabel, total: snapshot.total,
       pours: snapshot.pours.map(p => p.name) };
   }) };
 }

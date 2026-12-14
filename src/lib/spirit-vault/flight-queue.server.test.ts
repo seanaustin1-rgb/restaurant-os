@@ -77,7 +77,7 @@ describe("durable guest flight requests", () => {
   it("returns only the tenant's pending queue without internal hashes or guest identifiers", async () => {
     h.count.mockResolvedValue(1);
     h.rows.mockResolvedValue([{ id: "ticket", reference: "ABC", createdAt: new Date("2026-12-14T12:00:00Z"), snapshot, rateKey: "private" }]);
-    expect(await loadFlightQueue("echo")).toEqual({ pending: 1, entries: [{ id: "ticket", reference: "ABC", createdAt: "2026-12-14T12:00:00.000Z", total: 11.5, pours: ["rye", "rum"] }] });
+    expect(await loadFlightQueue("echo")).toEqual({ pending: 1, entries: [{ id: "ticket", reference: "ABC", createdAt: "2026-12-14T12:00:00.000Z", receivedAtLabel: "7:00 AM", total: 11.5, pours: ["rye", "rum"] }] });
     expect(h.rows.mock.calls[0][0].where).toEqual({ restaurantId: "echo", status: "PENDING" });
     expect(() => readQueueSnapshot({ ...snapshot, pours: [] })).toThrow();
   });

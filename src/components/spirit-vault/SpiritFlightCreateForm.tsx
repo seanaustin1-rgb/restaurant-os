@@ -79,12 +79,12 @@ export function SpiritFlightCreateForm({
   const selectedIds = useMemo(() => new Set(selected.map((item) => item.spiritPourId)), [selected]);
   const chosen = selected.map(item => pourById.get(item.spiritPourId));
   const valid = chosen.filter((p):p is FlightPourOption => !!p && p.priceUsd>0 && p.pourSizeOz>0);
-  const quote = valid.length === selected.length ? menuFlight(valid) : null;
+  const quote = selected.length <= 4 && valid.length === selected.length ? menuFlight(valid) : null;
   const serving = ozLabel(flightSize(selected.length));
 
   function add(pour: FlightPourOption) {
     if (selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId)) return;
-    if (selected.length >= 5) return;
+    if (selected.length >= 4) return;
     setSaved(null);
     setSelected((items) => [
       ...items,
@@ -130,8 +130,8 @@ export function SpiritFlightCreateForm({
       setError("Flight name must be 120 characters or fewer.");
       return;
     }
-    if (selected.length < 2 || selected.length > 5) {
-      setError("A flight needs 2–5 spirits.");
+    if (selected.length < 2 || selected.length > 4) {
+      setError("A flight needs 2–4 spirits.");
       return;
     }
     const payloadItems = selected.map((item) => ({
@@ -229,7 +229,7 @@ export function SpiritFlightCreateForm({
         <section className="space-y-3">
           <div>
             <h2 className="text-sm font-medium text-ink-text">Vault pours</h2>
-            <p className="mt-1 text-xs text-muted">Three or four pours use ¾ oz each. Two or five use 1 oz each.</p>
+            <p className="mt-1 text-xs text-muted">Choose 2–4 pours, ¾ oz each. Includes the 15% tasting premium, rounded up to $0.50.</p>
           </div>
           <div className="overflow-hidden rounded-lg border border-line">
             <table className="w-full text-sm">
@@ -243,7 +243,7 @@ export function SpiritFlightCreateForm({
               </thead>
               <tbody>
                 {pours.map((pour) => {
-                  const disabled = selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId) || selected.length >= 5;
+                  const disabled = selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId) || selected.length >= 4;
                   return (
                     <tr key={pour.spiritPourId} className="border-b border-line/60 last:border-0 hover:bg-surface/60">
                       <td className="px-3 py-2">
@@ -287,7 +287,7 @@ export function SpiritFlightCreateForm({
             </div>
 
             <div className="mt-4 space-y-3">
-              {selected.length === 0 && <p className="text-sm text-muted">Add 2-5 spirits from the vault.</p>}
+              {selected.length === 0 && <p className="text-sm text-muted">Add 2–4 spirits from the vault.</p>}
               {selected.map((item, index) => {
                 const pour = pourById.get(item.spiritPourId);
                 if (!pour) return null;

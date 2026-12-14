@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
-export const FLIGHT_POUR_SIZE_OZ = 1;
-export const FLIGHT_PRICING_FORMULA_VERSION = "menu_flight_15pct_ceil050_v3";
+export const FLIGHT_POUR_SIZE_OZ = 0.75;
+export const FLIGHT_PRICING_FORMULA_VERSION = "menu_075oz_15pct_ceil050_v4";
 
 export interface PriceableFlightPour {
   id: string;
@@ -30,8 +30,8 @@ function decimalToNumber(
   return Number.isFinite(n) ? n : null;
 }
 
-export function flightSize(count: number): number {
-  return count === 3 || count === 4 ? 0.75 : FLIGHT_POUR_SIZE_OZ;
+export function flightSize(_count: number): number {
+  return FLIGHT_POUR_SIZE_OZ;
 }
 
 export function ozLabel(oz: number) {
@@ -40,8 +40,7 @@ export function ozLabel(oz: number) {
 
 type MenuPour = Pick<PriceableFlightPour, "priceUsd" | "pourSizeOz">;
 
-// Menu price is stored in cents, source size in tenths of an ounce.
-// Keep fractional cents until the whole 3/4-pour flight has been priced.
+// Keep fractional cents until the entire flight has been priced.
 function rawCents(pour: MenuPour, count: number) {
   const price = decimalToNumber(pour.priceUsd);
   const ounces = decimalToNumber(pour.pourSizeOz);
@@ -57,6 +56,8 @@ export function calculateFlightLinePriceCents(
 }
 
 export function menuFlight(pours: MenuPour[], targetCount = pours.length) {
+  if (pours.length > 4 || targetCount > 4 || targetCount < pours.length || !Number.isInteger(targetCount))
+    throw new Error("Flights support up to four pours");
   const size = flightSize(targetCount);
   const raw = pours.map((p) => rawCents(p, targetCount));
   const cents = raw.map((n) => (size === 1 ? Math.round(n) : Math.floor(n)));
@@ -104,4 +105,17 @@ export function calculateFlightPricing(
       linePriceUsd: amounts[i],
     })),
   };
+}
+
+export function hasCurrentFlightPrice(flight: {
+  pricingFormulaVersion: string | null; suggestedPriceUsd: unknown;
+  items: { pourSizeOz: unknown; spiritPour: { priceUsd: unknown; pourSizeOz: unknown } | null }[];
+}) {
+  if (flight.pricingFormulaVersion !== FLIGHT_PRICING_FORMULA_VERSION || flight.items.length < 2 || flight.items.length > 4
+    || flight.items.some(i => Number(i.pourSizeOz) !== FLIGHT_POUR_SIZE_OZ || !i.spiritPour)) return false;
+  try {
+    return Number(flight.suggestedPriceUsd) === menuFlight(flight.items.map(i => ({
+      priceUsd: Number(i.spiritPour!.priceUsd), pourSizeOz: Number(i.spiritPour!.pourSizeOz),
+    }))).total;
+  } catch { return false; }
 }

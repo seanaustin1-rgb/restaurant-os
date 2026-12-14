@@ -1,11 +1,10 @@
 import { GuestFlight } from "@/components/spirit-vault/GuestFlight";
-import { listingToVaultRecord } from "@/lib/spirit-vault/vault-payload";
+import { bottleFromListing } from "@/lib/spirit-vault/flight-bottle";
 import {
   flightAvailable,
   itemEligibility,
-  usablePour,
 } from "@/lib/spirit-vault/availability";
-import { ozLabel } from "@/lib/spirit-vault/flight-pricing";
+import { hasCurrentFlightPrice, ozLabel } from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -33,7 +32,7 @@ function money(
 export default async function GuestFlightsIndexPage({
   searchParams,
 }: {
-  searchParams?: { k?: string; gate?: string; start?: string };
+  searchParams?: { k?: string; gate?: string; start?: string; lineup?: string };
 }) {
   if (!TENANT) notFound();
 
@@ -62,33 +61,10 @@ export default async function GuestFlightsIndexPage({
     },
     orderBy: { slug: "asc" },
   });
-  const bottles = listings
-    .filter((l) => l.offers.some((o) => o.isPrimary && usablePour(o)))
-    .map((listing) => {
-      const menu = listing.offers.find((o) => o.isPrimary && usablePour(o))!;
-      const r = listingToVaultRecord(listing);
-      const proof =
-        r.proofN != null ? String(r.proofN) + " proof" : String(r.proof || "");
-      return {
-        menu: {
-          priceUsd: Number(menu.priceUsd),
-          pourSizeOz: Number(menu.pourSizeOz),
-        },
-        slug: listing.slug,
-        name: String(r.name),
-        category: String(r.cat),
-        style: String(r.style),
-        proof,
-        origin: listing.definition.country,
-        itemNote: null,
-        taste: null,
-        topNotes: Array.isArray(r.topNotes)
-          ? r.topNotes.filter(
-              (n): n is string => typeof n === "string" && !/^pending/i.test(n),
-            )
-          : [],
-      };
-    });
+  const bottles = listings.flatMap(listing => {
+    const bottle = bottleFromListing(listing);
+    return bottle ? [bottle] : [];
+  });
   const candidates = await prisma.spiritFlight.findMany({
     where: { restaurantId: TENANT, status: "PUBLISHED" },
     orderBy: [{ updatedAt: "desc" }],
@@ -97,11 +73,12 @@ export default async function GuestFlightsIndexPage({
       name: true,
       description: true,
       suggestedPriceUsd: true,
+      pricingFormulaVersion: true,
       items: { select: { ...itemEligibility, pourSizeOz: true } },
     },
   });
 
-  const flights = candidates.filter((f) => flightAvailable(f.items));
+  const flights = candidates.filter((f) => flightAvailable(f.items) && hasCurrentFlightPrice(f));
   return (
     <main className="mx-auto min-h-screen max-w-xl bg-ink px-5 py-10 text-ink-text">
       <header className="border-b border-line/70 pb-6">
@@ -162,7 +139,7 @@ export default async function GuestFlightsIndexPage({
         </ul>
       )}
 
-      <GuestFlight bottles={bottles} start={searchParams?.start} />
+      <GuestFlight bottles={bottles} start={searchParams?.start} initialSlugs={searchParams?.lineup?.split(",").slice(0, 4)} />
       <footer className="mt-8 border-t border-line/70 pt-6 text-center">
         <Link
           href="/vault"

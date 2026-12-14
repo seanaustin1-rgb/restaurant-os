@@ -287,6 +287,7 @@ model Restaurant {
   metricNotes                     MetricNote[]
   venueSpirits                    VenueSpirit[]
   spiritFlights                   SpiritFlight[]
+  guestFlightRequests             GuestFlightRequest[]
   membershipCodes                 MembershipCode[]
   guestMemberships                GuestMembership[]
   teamMemberships                 TeamMembership[]
@@ -1575,6 +1576,27 @@ model SpiritFlight {
   @@unique([id, restaurantId])
   @@unique([restaurantId, name])
   @@index([restaurantId, status])
+}
+
+// A guest's server-verified lineup, ready for the bartender to print. No guest PII.
+model GuestFlightRequest {
+  id            String   @id @default(cuid())
+  restaurantId  String
+  requestKey    String
+  selectionHash String
+  reference     String
+  status        String   @default("PENDING")
+  snapshot      Json
+  rateKey       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  printedAt     DateTime?
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, requestKey])
+  @@unique([restaurantId, reference])
+  @@index([restaurantId, status, createdAt])
+  @@index([restaurantId, rateKey, createdAt])
 }
 
 model SpiritFlightItem {

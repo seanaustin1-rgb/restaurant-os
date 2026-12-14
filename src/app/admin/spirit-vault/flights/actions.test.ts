@@ -54,16 +54,16 @@ beforeEach(() => {
     { id: "pour_1", venueSpiritId: "venue_1", priceUsd: 14, pourSizeOz: 2 },
     { id: "pour_2", venueSpiritId: "venue_2", priceUsd: 18, pourSizeOz: 1.5 },
   ]);
-  h.flightCreate.mockResolvedValue({ id: "flight_1" });
+  h.flightCreate.mockResolvedValue({ id: "flight_1", items: [{pourSizeOz: 0.75}, {pourSizeOz: 0.75}] });
   h.flightFindFirst.mockResolvedValue({ id: "flight_1" });
-  h.flightUpdate.mockResolvedValue({ id: "flight_1" });
+  h.flightUpdate.mockResolvedValue({ id: "flight_1", items: [{pourSizeOz: 0.75}, {pourSizeOz: 0.75}] });
   h.itemDeleteMany.mockResolvedValue({ count: 2 });
   h.flightUpdateMany.mockResolvedValue({ count: 1 });
   h.flightDeleteMany.mockResolvedValue({ count: 1 });
 });
 
 describe("createSpiritFlight", () => {
-  it("allows Spirit Vault staff roles and creates reference-only 1 oz flight items", async () => {
+  it("allows Spirit Vault staff roles and creates reference-only ¾ oz flight items", async () => {
     await createSpiritFlight(baseInput);
 
     expect(h.roleFindFirst).toHaveBeenCalledWith({
@@ -94,8 +94,8 @@ describe("createSpiritFlight", () => {
     const data = h.flightCreate.mock.calls[0][0].data;
     expect(data.name).toBe("Barrel Proof Progression");
     expect(data.description).toBe("Proof-driven build");
-    expect(data.suggestedPriceUsd.toString()).toBe("22");
-    expect(data.pricingFormulaVersion).toBe("menu_flight_15pct_ceil050_v3");
+    expect(data.suggestedPriceUsd.toString()).toBe("16.5");
+    expect(data.pricingFormulaVersion).toBe("menu_075oz_15pct_ceil050_v4");
     expect(data.items.create).toEqual([
       {
         venueSpiritId: "venue_1",
@@ -163,7 +163,7 @@ describe("updateSpiritFlight", () => {
     const data = h.flightUpdate.mock.calls[0][0].data;
     expect(h.flightUpdate.mock.calls[0][0].where).toEqual({ id: "flight_1" });
     expect(data.name).toBe("Barrel Proof Progression");
-    expect(data.suggestedPriceUsd.toString()).toBe("22");
+    expect(data.suggestedPriceUsd.toString()).toBe("16.5");
     expect(data.items.create.map((i: { sortOrder: number; spiritPourId: string }) => [i.sortOrder, i.spiritPourId])).toEqual([
       [0, "pour_1"],
       [1, "pour_2"],
@@ -234,15 +234,15 @@ describe("deleteSpiritFlight", () => {
 });
 
 describe("menu flight serving persistence",()=>{
-  it.each([3,4])("stores %i pours at exactly three quarters",async count=>{
+  it.each([2,3,4])("stores %i pours at exactly three quarters",async count=>{
     const pours=Array.from({length:count},(_,i)=>({id:"p"+i,venueSpiritId:"v"+i,priceUsd:11.25,pourSizeOz:1.5}))
     h.pourFindMany.mockResolvedValue(pours)
     const items=pours.map(p=>({spiritPourId:p.id,venueSpiritId:p.venueSpiritId}))
     h.flightCreate.mockResolvedValue({id:"flight",items:items.map(()=>({pourSizeOz:0.75}))})
     const result=await createSpiritFlight({...baseInput,items})
-    expect(result.totalPriceUsd).toBe(count===3?19.5:26)
+    expect(result.totalPriceUsd).toBe(count===2?13:count===3?19.5:26)
     const data=h.flightCreate.mock.calls[0][0].data
-    expect(data.pricingFormulaVersion).toBe("menu_flight_15pct_ceil050_v3")
+    expect(data.pricingFormulaVersion).toBe("menu_075oz_15pct_ceil050_v4")
     expect(data.items.create.map((i:{pourSizeOz:unknown})=>Number(i.pourSizeOz))).toEqual(Array(count).fill(0.75))
     h.flightUpdate.mockResolvedValue({items:items.map(()=>({pourSizeOz:0.8}))})
     await expect(updateSpiritFlight({...baseInput,items,id:"flight"})).rejects.toThrow(/precision migration/)

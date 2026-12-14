@@ -105,7 +105,7 @@ export default async function NewSpiritFlightPage() {
         </Link>
         <h1 className="mt-2 font-display text-2xl text-copper-soft">New Flight</h1>
         <p className="mt-1 text-sm text-muted">
-          Start from a template or build from scratch. Three or four pours use ¾ oz each. Two or five use 1 oz each. Prices follow the selected menu pours.
+          Start from a template or build from scratch. Choose 2–4 pours, ¾ oz each. Prices include the 15% tasting premium, rounded up to $0.50.
         </p>
       </div>
 

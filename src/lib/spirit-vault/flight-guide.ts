@@ -150,3 +150,9 @@ export function suggestFlight<T extends Choice>(
     ),
   };
 }
+
+// A starting suggestion, never a substitute for the guest's explicit ordering.
+export function tastingOrder<T extends { body: number; proofN: number | null; flavor: Record<string, number> }>(pours: T[]): T[] {
+  return [...pours].sort((a, b) => Number((a.flavor.Smoke || 0) >= 6) - Number((b.flavor.Smoke || 0) >= 6)
+    || a.body - b.body || (a.proofN ?? 0) - (b.proofN ?? 0));
+}

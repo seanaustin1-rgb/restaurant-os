@@ -6,7 +6,7 @@ import { SpiritFlightCreateForm, type FlightPourOption } from "@/components/spir
 
 // Phase 2 (Claude lane): template picker in front of the existing flight builder.
 // Choosing a template preloads its through-line as the flight description and shows
-// its slot guidance; staff then select up to 5 pours and save as DRAFT. Rule-based
+// its slot guidance; staff then select up to 4 pours and save as DRAFT. Rule-based
 // candidate filtering/grouping wires onto Codex's candidate resolver next.
 
 type Choice = FlightTemplate | "blank" | null;
@@ -23,7 +23,7 @@ export function TemplatedFlightBuilder({ pours, templates }: { pours: FlightPour
           onClick={() => setChoice("blank")}
           className="w-full rounded-lg border border-copper-dim bg-copper/10 px-4 py-3 text-sm text-copper-soft hover:border-copper-dim hover:text-copper-soft"
         >
-          Build your own · 2–5 pours →
+          Build your own · 2–4 pours →
         </button>
         <div>
           <h2 className="font-display text-lg text-ink-text">Start from a template</h2>

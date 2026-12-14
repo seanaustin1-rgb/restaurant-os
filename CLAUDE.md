@@ -81,6 +81,14 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Guest access: today's code (`/admin/spirit-vault/today`, reprint daily) or a
   member code (`/vault/join`); see `src/lib/spirit-vault/vault-access.ts`.
 - **Printed spirits menu:** `/admin/spirit-vault/menu` (operator/manager only).
+  Guest flights are 2–4 pours at ¾ oz each, with a 15% premium rounded UP to $0.50.
+  Guest requests go to `/admin/spirit-vault/queue`, identified only by an automatic
+  flight code shown to the server. Admin and bartender pages poll for waiting prints.
+  The server verifies venue access, current offers and the quoted total before storing
+  the lineup; retries are idempotent. Staff open the preserved lineup as a placemat
+  and explicitly confirm printing. Price/availability changes block an obsolete print.
+  This requires migration `20261214090000_guest_flight_queue`; Sean runs migrations.
+  No POS order, payment or unattended printer integration is implied.
   Admin and bartender flight screens show whether prices, available published
   bottles, pours or house flights differ from the last confirmed printed version.
   Staff print in the app, replace the old menus, then explicitly confirm. Opening

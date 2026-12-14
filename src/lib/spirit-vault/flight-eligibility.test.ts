@@ -11,10 +11,10 @@ describe("guest flight eligibility", () => {
       availability: "in stock",
     },
   });
-  it("checks every pour, including the fifth", () => {
-    const pours = ["1", "2", "3", "4", "5"].map(item);
+  it("checks every pour, including the fourth", () => {
+    const pours = ["1", "2", "3", "4"].map(item);
     expect(flightAvailable(pours)).toBe(true);
-    pours[4].spiritPour.availability = "SOLD_OUT";
+    pours[3].spiritPour.availability = "SOLD_OUT";
     expect(flightAvailable(pours)).toBe(false);
   });
   it("rejects hidden, duplicate, missing and mismatched items", () => {

@@ -106,6 +106,11 @@ export default async function GuestFlightPage({
         ))}
       </ol>
 
+      <Link className="mt-6 block rounded-lg bg-copper-soft px-4 py-3 text-center font-semibold text-ink"
+        href={`/vault/flights?lineup=${encodeURIComponent(flight.pours.map(p => p.slug).join(","))}#build`}>
+        Review &amp; send this flight to the bartender
+      </Link>
+
       <footer className="mt-8 border-t border-line/70 pt-6 text-center">
         <Link href="/vault" className="text-sm text-copper-soft hover:text-copper">
           ◈ Explore the full Spirit Vault

@@ -58,7 +58,7 @@ type FlightItem = {
 export function flightAvailable(items: FlightItem[]) {
   return (
     items.length >= 2 &&
-    items.length <= 5 &&
+    items.length <= 4 &&
     new Set(items.map((i) => i.venueSpiritId)).size === items.length &&
     items.every(
       ({ venueSpiritId, venueSpirit, spiritPour }) =>

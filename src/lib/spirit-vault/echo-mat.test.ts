@@ -27,4 +27,12 @@ describe("Echo print layout", () => {
     expect(html).not.toMatch(/PRIVATE PREP|Pending|<script>alert/);
   });
   it.each([1, 6])("rejects %i pours", (n) => expect(() => make(n)).toThrow());
+  it("prints published tasting notes and metadata with a blank fallback", () => {
+    const html = echoMat({ name: "Flight", venueName: "Echo", pours: [
+      { ...pour, age: "6 years", origin: "Distillery · Virginia", tasting: { nose: "Honey & oak", palate: "Caramel", finish: "Long" } }, pour,
+    ] });
+    expect(html).toContain("Honey &amp; oak"); expect(html).toContain("6 years");
+    expect(html).toContain("Distillery · Virginia"); expect(html).toContain('class="lines"');
+    expect(html).not.toMatch(/sources|PRIVATE PREP/);
+  });
 });

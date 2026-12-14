@@ -14,10 +14,10 @@ export async function GET(request: Request) {
   const row = await prisma.guestFlightRequest.findFirst({ where: { id, restaurantId: staff.restaurantId, status: { not: "CANCELLED" } } });
   if (!row) return new Response("Flight not found", { status: 404 });
   const snapshot = readQueueSnapshot(row.snapshot);
-  try { await assertQueueReady(staff.restaurantId, snapshot); }
+  try { if (row.status !== "PRINTED") await assertQueueReady(staff.restaurantId, snapshot); }
   catch (error) {
     if (error instanceof QueueError) return new Response(error.message, { status: error.status, headers: { "cache-control": "private, no-store" } });
     return new Response("Could not verify this flight. Refresh and try again.", { status: 503 });
   }
-  return new Response(echoMat(snapshot), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
+  return new Response(echoMat({ ...snapshot, notice: row.status === "PRINTED" ? "Reprint of a completed flight. This is a historical copy, not a new order." : undefined }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
 }

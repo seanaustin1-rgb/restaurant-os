@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { startQueuePolling } from "@/lib/spirit-vault/queue-polling";
 import type { loadFlightQueue } from "@/lib/spirit-vault/flight-queue.server";
+import { FlightRequestCard } from "./FlightRequestCard";
+import { FlightHistory } from "./FlightHistory";
 import { closeFlightRequest } from "@/app/admin/spirit-vault/queue/actions";
 type QueueData = Awaited<ReturnType<typeof loadFlightQueue>>;
 
@@ -9,8 +11,9 @@ export function FlightQueue({ restaurantId, initial }: { restaurantId: string; i
   const [queue, setQueue] = useState(initial);
   const [error, setError] = useState("");
   const [connectionError, setConnectionError] = useState("");
-  const [opened, setOpened] = useState<string[]>([]);
-  const [pending, startTransition] = useTransition();
+  const [view, setView] = useState<"today" | "history">("today");
+  const [pending, setPending] = useState(false);
+  const acting = useRef(false);
   const [connected, setConnected] = useState(false);
   const [checkedAt, setCheckedAt] = useState("");
   const poller = useRef<ReturnType<typeof startQueuePolling<QueueData>> | null>(null);
@@ -22,12 +25,16 @@ export function FlightQueue({ restaurantId, initial }: { restaurantId: string; i
     poller.current = reader;
     return () => { reader.stop(); poller.current = null; };
   }, [restaurantId]);
-  const close = (id: string, status: "PRINTED" | "CANCELLED") => startTransition(async () => {
-    setError("");
-    const result = await closeFlightRequest(restaurantId, id, status);
-    if (result.error) setError(result.error);
-    else await poller.current?.refresh();
-  });
+  const close = async (id: string, status: "PRINTED" | "CANCELLED") => {
+    if (acting.current) return;
+    acting.current = true; setPending(true); setError("");
+    try {
+      const result = await closeFlightRequest(restaurantId, id, status);
+      if (result.error) setError(result.error);
+      else await poller.current?.refresh();
+    } catch { setError("Could not update this request. Please try again."); }
+    finally { acting.current = false; setPending(false); }
+  };
   return <section className="space-y-4" aria-label="Bartender flight queue">
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p className={connected ? "text-health-green" : "text-muted"} role="status">{connected ? "● Live · updates automatically" : "Connecting to flight queue…"}{checkedAt && <span className="block text-xs text-muted">Last checked {checkedAt}</span>}</p>
@@ -37,17 +44,18 @@ export function FlightQueue({ restaurantId, initial }: { restaurantId: string; i
     {connectionError && <p role="alert" className="rounded border border-copper-dim p-3">{connectionError}</p>}
     {!queue && <p role="status">Checking flight queue…</p>}
     {queue && <p aria-live="polite">{queue.pending} {queue.pending === 1 ? "flight" : "flights"} waiting to print</p>}
-    {queue?.entries.map(entry => <article key={entry.id} className="space-y-3 rounded-xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap justify-between gap-2"><h2 className="font-mono text-xl text-copper-soft">{entry.reference}</h2><span>${entry.total.toFixed(2)} · ¾ oz each</span></div>
-      <p className="text-xs text-muted">Received <time dateTime={entry.createdAt}>{entry.receivedAtLabel}</time></p>
-      <ol className="list-inside list-decimal">{entry.pours.map((name, i) => <li key={i}>{name}</li>)}</ol>
-      <div className="flex flex-wrap gap-3">
-        <a target="_blank" rel="noopener" className="rounded bg-copper-soft px-4 py-3 font-semibold text-ink"
-          href={`/admin/spirit-vault/queue/print?restaurantId=${encodeURIComponent(restaurantId)}&id=${encodeURIComponent(entry.id)}`}
-          onClick={() => setOpened([...opened, entry.id])}>Open &amp; print placemat ↗</a>
-        <button className="rounded border border-line px-4 py-3 disabled:opacity-40" disabled={pending || !opened.includes(entry.id)} onClick={() => close(entry.id, "PRINTED")}>Confirm printed</button>
-        <button className="rounded border border-line px-4 py-3 disabled:opacity-40" disabled={pending} onClick={() => { if (window.confirm(`Cancel flight ${entry.reference}?`)) close(entry.id, "CANCELLED"); }}>Cancel request</button>
-      </div>
-    </article>)}
+    <div className="flex gap-3" role="group" aria-label="Queue view">
+      <button className="rounded border border-line px-4 py-3" aria-pressed={view === "today"} onClick={() => setView("today")}>Today</button>
+      <button className="rounded border border-line px-4 py-3" aria-pressed={view === "history"} onClick={() => setView("history")}>History</button>
+    </div>
+    {view === "today" ? <>
+      <h2 className="font-display text-xl">Waiting to print</h2>
+      {queue?.entries.map(entry => <FlightRequestCard key={entry.id} entry={entry} restaurantId={restaurantId} busy={pending}
+        confirmPrinted={() => void close(entry.id, "PRINTED")} cancel={() => void close(entry.id, "CANCELLED")} />)}
+      {queue && !queue.entries.length && <p className="text-sm text-muted">No flights waiting. Unfinished requests carry over automatically.</p>}
+      <h2 className="font-display text-xl">Completed today</h2>
+      {queue?.completed.map(entry => <FlightRequestCard key={entry.id} entry={entry} restaurantId={restaurantId} />)}
+      {queue && !queue.completed.length && <p className="text-sm text-muted">Printed and cancelled flights will appear here, then remain available in History.</p>}
+    </> : <FlightHistory restaurantId={restaurantId} />}
   </section>;
 }

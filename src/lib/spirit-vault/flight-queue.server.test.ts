@@ -6,7 +6,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
   guestFlightRequest: { count: h.count, findMany: h.rows },
 } }));
 vi.mock("./flight-bottle", () => ({ bottleFromListing: (v: { bottle: unknown }) => v.bottle }));
-import { assertQueueReady, queueInput, readQueueSnapshot, submitGuestFlight, loadFlightQueue } from "./flight-queue.server";
+import { assertQueueReady, queueInput, readQueueSnapshot, submitGuestFlight, loadFlightQueue, loadFlightHistory } from "./flight-queue.server";
 import { FLIGHT_PRICING_FORMULA_VERSION } from "./flight-pricing";
 const input = { slugs: ["rye", "rum"], requestKey: "01234567-89ab-cdef-0123-456789abcdef", expectedTotal: 11.5 };
 const bottles = input.slugs.map(slug => ({ slug, name: slug, category: slug, style: null, proof: null, origin: null,
@@ -76,9 +76,29 @@ describe("durable guest flight requests", () => {
   });
   it("returns only the tenant's pending queue without internal hashes or guest identifiers", async () => {
     h.count.mockResolvedValue(1);
-    h.rows.mockResolvedValue([{ id: "ticket", reference: "ABC", createdAt: new Date("2026-12-14T12:00:00Z"), snapshot, rateKey: "private" }]);
-    expect(await loadFlightQueue("echo")).toEqual({ pending: 1, entries: [{ id: "ticket", reference: "ABC", createdAt: "2026-12-14T12:00:00.000Z", receivedAtLabel: "7:00 AM", total: 11.5, pours: ["rye", "rum"] }] });
+    h.rows.mockResolvedValueOnce([{ id: "ticket", reference: "ABC", status: "PENDING", createdAt: new Date("2026-12-14T12:00:00Z"), snapshot, rateKey: "private" }]).mockResolvedValueOnce([]);
+    expect(await loadFlightQueue("echo", new Date("2026-12-14T16:00:00Z"))).toEqual({ pending: 1, completed: [], entries: [{ id: "ticket", reference: "ABC", status: "PENDING", createdAt: "2026-12-14T12:00:00.000Z", receivedAtLabel: "7:00 AM", receivedDate: "2026-12-14", carriedOver: false, handledAtLabel: null, total: 11.5, pours: ["rye", "rum"] }] });
     expect(h.rows.mock.calls[0][0].where).toEqual({ restaurantId: "echo", status: "PENDING" });
     expect(() => readQueueSnapshot({ ...snapshot, pours: [] })).toThrow();
   });
+});
+
+it("keeps unfinished requests across midnight while moving earlier completed requests into history", async () => {
+  h.rows.mockResolvedValueOnce([{ id: "old", reference: "ABC", status: "PENDING", createdAt: new Date("2026-12-13T12:00:00Z"), snapshot }]).mockResolvedValueOnce([]);
+  const result = await loadFlightQueue("echo", new Date("2026-12-14T16:00:00Z"));
+  expect(result.entries[0].carriedOver).toBe(true);
+  expect(h.rows.mock.calls[1][0].where).toMatchObject({ restaurantId: "echo", status: { in: ["PRINTED", "CANCELLED"] }, updatedAt: { gte: new Date("2026-12-14T05:00:00Z") } });
+});
+it("filters history by venue, code and a DST-safe venue date", async () => {
+  h.rows.mockResolvedValue([]);
+  await loadFlightHistory("echo", { code: "ab12", date: "2026-03-08", page: "1" }, new Date("2026-12-14T16:00:00Z"));
+  expect(h.rows.mock.calls[0][0]).toMatchObject({ where: { restaurantId: "echo", status: { in: ["PRINTED", "CANCELLED"] },
+    reference: { contains: "AB12" }, updatedAt: { gte: new Date("2026-03-08T05:00:00Z"), lt: new Date("2026-03-09T04:00:00Z") } }, skip: 50, take: 51 });
+});
+it("bounds history to twelve months and rejects invalid filters without reading", async () => {
+  h.rows.mockResolvedValue([]);
+  await expect(loadFlightHistory("echo", { date: "2026-02-30" })).rejects.toThrow(/valid date/);
+  expect(h.rows).not.toHaveBeenCalled();
+  await loadFlightHistory("echo", {}, new Date("2026-12-14T16:00:00Z"));
+  expect(h.rows.mock.calls[0][0].where.updatedAt.gte).toEqual(new Date("2025-12-14T16:00:00Z"));
 });

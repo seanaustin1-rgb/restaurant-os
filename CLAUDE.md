@@ -88,6 +88,11 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   the lineup; retries are idempotent. Staff open the preserved lineup as a placemat
   and explicitly confirm printing. Price/availability changes block an obsolete print.
   This requires migration `20261214090000_guest_flight_queue`; Sean runs migrations.
+  After staff confirmation, completed flights remain gray in **Completed today**,
+  with their recorded print time and Reprint. **History** filters the last 12 months
+  by handled date or flight code. Today's view uses venue-local midnight; unfinished
+  requests carry over. History is a view, not a deletion job. Completed reprints use
+  the historical snapshot and never create another order or overwrite its print time.
   No POS order, payment or unattended printer integration is implied.
   Admin and bartender flight screens show whether prices, available published
   bottles, pours or house flights differ from the last confirmed printed version.

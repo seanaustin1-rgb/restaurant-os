@@ -32,6 +32,11 @@ it("opens a tenant-scoped print without clearing the pending request", async () 
   expect(h.find).toHaveBeenCalledWith({ where: { id: "ticket", restaurantId: "echo", status: { not: "CANCELLED" } } });
   expect(h.ready.mock.calls[0][0]).toBe("echo"); expect(h.update).not.toHaveBeenCalled();
 });
+it("reprints a completed snapshot without adding an order or repricing its history", async () => {
+  h.find.mockResolvedValue({ status: "PRINTED", snapshot: { name: "Flight" } });
+  expect((await print(new Request("https://example.com/print?restaurantId=echo&id=ticket"))).status).toBe(200);
+  expect(h.ready).not.toHaveBeenCalled(); expect(h.update).not.toHaveBeenCalled();
+});
 it("requires explicit confirmation and rechecks prices before closing a pending ticket", async () => {
   await expect(closeFlightRequest("echo", "ticket", "PRINTED")).resolves.toEqual({});
   expect(h.update.mock.calls[0][0]).toMatchObject({ where: { id: "ticket", restaurantId: "echo", status: "PENDING" }, data: { status: "PRINTED", printedAt: expect.any(Date) } });

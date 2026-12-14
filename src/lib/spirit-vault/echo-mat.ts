@@ -7,7 +7,7 @@ export type MatPour = Pick<
   FlightPourView,
   "name" | "style" | "proof" | "origin" | "topNotes" | "itemNote" | "taste"
 > & { age?: string | null; tasting?: TastingText | null };
-type Mat = Pick<FlightView, "name" | "venueName"> & { pours: (MatPour & {pourSizeOz?:number})[] };
+type Mat = Pick<FlightView, "name" | "venueName"> & { pours: (MatPour & {pourSizeOz?:number})[]; notice?: string };
 const esc = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const clean = (s?: string | null) => curatedText(s)?.trim() ?? "";
@@ -43,7 +43,7 @@ export function echoMat(v: Mat) {
     .join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(v.name)}</title>
   <style>
-  @page{size:14in 8.5in;margin:.35in .11in .65in .49in}
+  @page{size:14in 8.5in;margin:.5in .3in}
   *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body{margin:0;background:#49443e;color:#251b14;font:11pt Georgia,serif;text-align:center}
   nav{padding:14px;color:white;font:16px system-ui}button{padding:10px 20px;margin:0 8px}
@@ -68,7 +68,7 @@ export function echoMat(v: Mat) {
   .lines{background:repeating-linear-gradient(transparent 0 21px,#b99b74 21px 22px)}
   footer{border-top:2px solid #b88d46;border-bottom:0}
   [contenteditable]:hover{outline:1px dashed #ad762e}@media print{[contenteditable]{outline:none!important}nav{display:none}body{background:white}}
-  </style><nav><button onclick="print()">Print placemat</button>Legal · Landscape · Actual size · Headers and footers off<br>Click the title, tasting notes or footer to edit this print only. <output></output></nav>
+  </style><nav>${v.notice ? `<p>${esc(v.notice)}</p>` : ""}<button onclick="print()">${v.notice ? "Reprint" : "Print"} placemat</button>Legal · Landscape · Actual size · Headers and footers off<br>Click the title, tasting notes or footer to edit this print only. <output></output></nav>
   <main><header><small>${esc(v.venueName || "Spirit Vault")}</small><h1 contenteditable="plaintext-only">${esc(name(v.name))}</h1></header>
   <section>${columns}</section><footer contenteditable="plaintext-only">${v.pours.length} pours · ${ozLabel(v.pours[0]?.pourSizeOz ?? flightSize(v.pours.length))} each · Taste from left to right</footer></main>
   <script>function fit(){let overflow=false;for(const box of document.querySelectorAll('header,.bottle-name,.facts,.top-notes,.note-text,.menu,footer')){

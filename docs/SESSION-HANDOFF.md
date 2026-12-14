@@ -93,7 +93,7 @@ Claude = catalog/content, Codex = routes/engine/printing/tests), PR #197 (`docs/
 - Echo shelf (`/spirits.json`, 281 rows) mapped to Vault IDs in `docs/spirit-vault/echo-shelf-id-map.csv`
   (268 mapped, 12 dessert excluded, 1 open).
 - Sean 12/13: menu prices are correct (Vault unchanged); Toast gets corrected from
-  `docs/spirit-vault/toast-price-corrections.csv` (Sean does Toast). Planteray 3 Stars = house rum.
+  Toast is the price source (12/14; old corrections CSV retired). Planteray 3 Stars = house rum.
   WhistlePig and Middle West rows resolved.
 
 **Open**

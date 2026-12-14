@@ -1,3 +1,4 @@
+import { usablePour } from "@/lib/spirit-vault/availability";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect, notFound } from "next/navigation";
@@ -24,10 +25,6 @@ function decimalToNumber(v: { toString(): string } | number | string | null): nu
   return Number.isFinite(n) ? n : null;
 }
 
-function oneOz(priceUsd: number | null, pourSizeOz: number | null): number {
-  if (priceUsd == null || pourSizeOz == null || pourSizeOz <= 0) return 0;
-  return Math.round((priceUsd / pourSizeOz) * 100) / 100;
-}
 
 export default async function EditSpiritFlightPage({ params }: { params: { id: string } }) {
   const { userId } = await auth();
@@ -70,7 +67,7 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
       offers: {
         where: { priceUsd: { not: null }, pourSizeOz: { not: null } },
         orderBy: [{ isPrimary: "desc" }, { pourSizeOz: "asc" }],
-        select: { id: true, pourLabel: true, pourSizeOz: true, priceUsd: true },
+        select: { id: true, pourLabel: true, pourSizeOz: true, availability:true, priceUsd: true },
       },
     },
   });
@@ -79,6 +76,7 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
     const ov = listing.overrides && typeof listing.overrides === "object" ? (listing.overrides as { flavor?: unknown }) : null;
     const suggestedBites = suggestBites(ov?.flavor ?? listing.definition.flavor);
     return listing.offers.flatMap((offer) => {
+      if (!usablePour(offer)) return [];
       const priceUsd = decimalToNumber(offer.priceUsd);
       const pourSizeOz = decimalToNumber(offer.pourSizeOz);
       if (priceUsd == null || pourSizeOz == null || pourSizeOz <= 0) return [];
@@ -91,7 +89,6 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
           pourLabel: offer.pourLabel ?? `${pourSizeOz} oz`,
           pourSizeOz,
           priceUsd,
-          oneOzPriceUsd: oneOz(priceUsd, pourSizeOz),
           suggestedBites,
         },
       ];
@@ -130,7 +127,6 @@ export default async function EditSpiritFlightPage({ params }: { params: { id: s
         pourLabel: e.pourLabel ?? `${pourSizeOz ?? "?"} oz`,
         pourSizeOz: pourSizeOz ?? 0,
         priceUsd: priceUsd ?? 0,
-        oneOzPriceUsd: oneOz(priceUsd, pourSizeOz),
         suggestedBites: suggestBites(ov?.flavor ?? e.venueSpirit.definition.flavor),
       });
     }

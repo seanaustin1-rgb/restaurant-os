@@ -1,5 +1,11 @@
+import { flightAvailable, itemEligibility } from "@/lib/spirit-vault/availability";
+import { hasCurrentFlightPrice } from "./flight-pricing";
 import { prisma } from "@/lib/prisma";
 import type { SpiritLifecycleStatus } from "@prisma/client";
+import { compactOrigin } from "./flight-bottle";
+import { tastingNote } from "./vault-payload";
+import { curatedText } from "./transform";
+import type { TastingText } from "./tasting";
 
 // Shared read model for a flight's guest/staff surfaces (placemat, prep sheet,
 // digital page). Resolves venue overrides over the shared definition the same way
@@ -7,6 +13,7 @@ import type { SpiritLifecycleStatus } from "@prisma/client";
 
 export interface FlightPourView {
   order: number;
+  pourSizeOz: number;
   slug: string;
   name: string;
   category: string;
@@ -19,6 +26,7 @@ export interface FlightPourView {
   finish: number | null;
   topNotes: string[];
   taste: string | null;
+  tasting?: TastingText | null;
   mash: string | null;
   cask: string | null;
   itemNote: string | null;
@@ -52,19 +60,6 @@ function asStrings(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 }
 
-// A compact "made at" value for the placemat stat — drop parentheticals/notes and
-// cap length so a verbose distilleryName can't blow up the column height.
-function shortOrigin(distilleryName: string | null, city: string | null, region: string | null, country: string | null): string | null {
-  let s: string | null =
-    distilleryName?.trim() ||
-    [city, region].filter((x): x is string => typeof x === "string" && x.trim() !== "").join(", ") ||
-    country ||
-    null;
-  if (!s) return null;
-  s = s.split(/\s*[(·;]/)[0].trim(); // drop "(…)", "· …", "; …"
-  return s.length > 26 ? s.slice(0, 25).trimEnd() + "…" : s;
-}
-
 // Production is stored as rows like [["Mash Bill","70% corn…",true], …]; pull the
 // value of the first row whose label matches.
 function prodRow(production: unknown, re: RegExp): string | null {
@@ -90,14 +85,18 @@ export async function loadFlightView(
       description: true,
       status: true,
       suggestedPriceUsd: true,
+      pricingFormulaVersion: true,
       restaurant: { select: { name: true } },
       items: {
         orderBy: { sortOrder: "asc" },
         select: {
+          ...itemEligibility,
+          pourSizeOz: true,
           itemNote: true,
           pairingBites: true,
           venueSpirit: {
             select: {
+              ...itemEligibility.venueSpirit.select,
               slug: true,
               overrides: true,
               definition: {
@@ -119,6 +118,7 @@ export async function loadFlightView(
                   finish: true,
                   topNotes: true,
                   whyShort: true,
+                  tasting: true,
                   production: true,
                 },
               },
@@ -128,29 +128,32 @@ export async function loadFlightView(
       },
     },
   });
-  if (!flight) return null;
+  if (!flight || (opts.publishedOnly && (!flightAvailable(flight.items) || !hasCurrentFlightPrice(flight)))) return null;
 
   const pours: FlightPourView[] = flight.items.map((item, index) => {
     const d = item.venueSpirit.definition;
     const ov = item.venueSpirit.overrides && typeof item.venueSpirit.overrides === "object"
-      ? (item.venueSpirit.overrides as { flavor?: unknown; topNotes?: unknown })
+      ? (item.venueSpirit.overrides as { flavor?: unknown; topNotes?: unknown; tasting?: unknown; body?: number | null; finish?: number | null })
       : null;
     const proofN = num(d.proofN);
     const ovTop = asStrings(ov?.topNotes);
     return {
       order: index + 1,
+      pourSizeOz: Number(item.pourSizeOz),
       slug: item.venueSpirit.slug,
       name: d.displayName ?? [d.brand, d.expression].filter(Boolean).join(" "),
       category: d.category,
       style: d.style ?? null,
       proof: proofN != null ? `${proofN} proof` : d.proofDisplay ?? null,
       age: d.ageText && d.ageText !== "NAS" ? d.ageText : null,
-      origin: shortOrigin(d.distilleryName ?? null, d.city ?? null, d.region ?? null, d.country ?? null),
+      origin: compactOrigin(d.distilleryName, d.region || d.city, d.country),
       flavor: asFlavor(ov?.flavor ?? d.flavor),
-      body: num(d.body),
-      finish: num(d.finish),
+      body: num(ov?.body ?? d.body),
+      finish: num(ov?.finish ?? d.finish),
       topNotes: (ovTop.length ? ovTop : asStrings(d.topNotes)).slice(0, 3),
       taste: d.whyShort ?? null,
+      tasting: (() => { const t = tastingNote(ov?.tasting) ?? tastingNote(d.tasting);
+        return t ? { nose: curatedText(t.nose), palate: curatedText(t.palate), finish: curatedText(t.finish) } : null; })(),
       mash: prodRow(d.production, /mash/i),
       cask: prodRow(d.production, /matur|cask|barrel|wood|cooper/i),
       itemNote: item.itemNote,

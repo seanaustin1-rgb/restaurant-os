@@ -3,6 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { OPERATOR_ROLES } from "@/lib/access/roles";
+import { MenuPrintNotice } from "@/components/spirit-vault/MenuPrintNotice";
+import { FlightQueueNotice } from "@/components/spirit-vault/FlightQueueNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -70,11 +72,12 @@ export default async function SpiritVaultAdminPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="font-display text-2xl text-copper-soft">Spirit Vault</h1>
           <Link
-            href="/admin/spirit-vault/flights"
+            href="/admin/spirit-vault/flights/new"
             className="rounded-md border border-copper-dim bg-copper/10 px-3 py-1.5 text-sm text-copper-soft hover:bg-copper/20"
           >
             Create a Flight
           </Link>
+          <Link className="text-sm text-copper-soft" href="/admin/spirit-vault/flights">Manage &amp; print flights</Link>
         </div>
         <p className="mt-1 text-sm text-muted">
           {role.restaurant?.name ?? "Your bar"} - edit dossiers, add your voice, and publish. Published records go live
@@ -86,6 +89,9 @@ export default async function SpiritVaultAdminPage() {
           <span className="rounded border border-line px-2 py-1">{needsVoice} awaiting your voice</span>
         </div>
       </div>
+
+      <MenuPrintNotice restaurantId={role.restaurantId} />
+      <FlightQueueNotice restaurantId={role.restaurantId} />
 
       <div className="overflow-hidden rounded-lg border border-line">
         <table className="w-full text-sm">

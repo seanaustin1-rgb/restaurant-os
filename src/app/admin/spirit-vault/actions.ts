@@ -1,5 +1,6 @@
 "use server";
 import { tastingOverride } from "@/lib/spirit-vault/tasting";
+import { pairingLabels } from "@/lib/spirit-vault/pairings";
 
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
@@ -9,16 +10,17 @@ import { OPERATOR_ROLES } from "@/lib/access/roles";
 import { validatePublishableSpirit } from "@/lib/spirit-vault/validate";
 
 const ADMIN_PATH = "/admin/spirit-vault";
+class SpiritEditError extends Error {}
 
 // Vault content editing is owner-only. Returns the operator's restaurant id.
 async function requireVaultOperator(): Promise<string> {
   const { userId } = await auth();
-  if (!userId) throw new Error("unauthorized");
+  if (!userId) throw new SpiritEditError("unauthorized");
   const role = await prisma.userRestaurantRole.findFirst({
     where: { clerkUserId: userId, role: { in: [...OPERATOR_ROLES] }, restaurant: { businessType: "RESTAURANT" } },
     select: { restaurantId: true },
   });
-  if (!role) throw new Error("forbidden");
+  if (!role) throw new SpiritEditError("forbidden");
   return role.restaurantId;
 }
 
@@ -48,13 +50,13 @@ function cleanText(v: string | null | undefined): string | null {
 
 function axis(v: unknown, label: string): number {
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 0 || n > 10) throw new Error(`${label} must be 0-10`);
+  if (!Number.isFinite(n) || n < 0 || n > 10) throw new SpiritEditError(`${label} must be 0-10`);
   return Math.round(n);
 }
 
 function bodyFinish(v: number | null | undefined, label: string): number | null {
   if (v == null || Number.isNaN(v)) return null;
-  if (v < 0 || v > 10) throw new Error(`${label} must be 0-10`);
+  if (v < 0 || v > 10) throw new SpiritEditError(`${label} must be 0-10`);
   return Math.round(v);
 }
 
@@ -64,16 +66,13 @@ export async function updateSpirit(input: SpiritEditInput): Promise<void> {
   const flavor: Record<string, number> = {};
   for (const a of FLAVOR_AXES) flavor[a] = axis(input.flavor?.[a], a);
   const topNotes = (input.topNotes ?? []).map((s) => s.trim()).filter(Boolean);
-  if (topNotes.length !== 3) throw new Error("Top notes must have exactly 3 entries");
+  if (topNotes.length !== 3) throw new SpiritEditError("Top notes must have exactly 3 entries");
   const pairings = (input.pairings ?? []).map((s) => s.trim()).filter(Boolean);
 
   const rec = input.recordStatus;
   const pub = input.publicationStatus;
   if (STATUS_RANK[pub] > STATUS_RANK[rec]) {
-    throw new Error(`Cannot set publication "${pub}" higher than record status "${rec}"`);
-  }
-  if (pub === "PUBLISHED" && pairings.length === 0) {
-    throw new Error("Published records need at least one pairing");
+    throw new SpiritEditError(`Cannot set publication "${pub}" higher than record status "${rec}"`);
   }
 
   await prisma.$transaction(async (tx) => {
@@ -84,7 +83,13 @@ export async function updateSpirit(input: SpiritEditInput): Promise<void> {
         offers: { select: { pourSizeOz: true, priceUsd: true, isPrimary: true } },
       },
     });
-    if (!existing) throw new Error("Spirit listing not found");
+    if (!existing) throw new SpiritEditError("Spirit listing not found");
+    const oldOverrides = existing.overrides && typeof existing.overrides === "object"
+      ? existing.overrides as Record<string, unknown> : {};
+    const inheritedPairings = pairingLabels(oldOverrides.pairings).length
+      ? pairingLabels(oldOverrides.pairings) : pairingLabels(existing.definition.pairings);
+    if (pub === "PUBLISHED" && !pairings.length && !inheritedPairings.length)
+      throw new SpiritEditError("Published records need at least one pairing");
 
     // Operator edits are venue-local PRESENTATION overrides. They live on
     // VenueSpirit.overrides and never mutate the shared canonical
@@ -97,7 +102,7 @@ export async function updateSpirit(input: SpiritEditInput): Promise<void> {
       finish: finishOverride,
       flavor,
       topNotes,
-      pairings,
+      ...(pairings.length ? { pairings } : oldOverrides.pairings ? { pairings: oldOverrides.pairings } : {}),
     };
     const tasting = tastingOverride(input.tasting, existing.definition.tasting);
     if (tasting) (overrides as Record<string, unknown>).tasting = tasting;
@@ -134,7 +139,7 @@ export async function updateSpirit(input: SpiritEditInput): Promise<void> {
       })),
     });
     if (errors.length) {
-      throw new Error(errors.map((error) => `${error.field}: ${error.message}`).join("; "));
+      throw new SpiritEditError(errors.map((error) => `${error.field}: ${error.message}`).join("; "));
     }
 
     // Only the tenant listing is written — shared knowledge stays canonical.
@@ -147,4 +152,14 @@ export async function updateSpirit(input: SpiritEditInput): Promise<void> {
   revalidatePath(ADMIN_PATH);
   revalidatePath(`${ADMIN_PATH}/${input.id}`);
   revalidatePath("/vault");
+}
+
+/** Expected edit errors must be returned explicitly; production Server Actions hide thrown messages. */
+export async function saveSpirit(input: SpiritEditInput): Promise<{ error?: string }> {
+  try { await updateSpirit(input); return {}; }
+  catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    console.error("Spirit Vault edit failed", error);
+    return { error: error instanceof SpiritEditError ? message : "Could not save this bottle. Please try again." };
+  }
 }

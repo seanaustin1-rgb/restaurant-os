@@ -80,6 +80,34 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Admin edits and flights: `/admin/spirit-vault`, `/admin/spirit-vault/flights`.
   Guest access: today's code (`/admin/spirit-vault/today`, reprint daily) or a
   member code (`/vault/join`); see `src/lib/spirit-vault/vault-access.ts`.
+  Sean's December 14 guest-account change is implemented behind
+  `SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED` (default false). After the documented
+  migration and Clerk setup, the daily QR starts a server-timed four-hour visit;
+  ordinary accounts use verified email instead of bartender-issued membership
+  codes. Saving preserves activity without extending access or granting a paid
+  membership. Setup and the manual Toast audience bridge are documented in
+  `docs/spirit-vault/VISIT-ACCOUNTS.md`. Legacy membership codes remain separate.
+- **Printed spirits menu:** `/admin/spirit-vault/menu` (operator/manager only).
+  Guest flights are 2–4 pours at ¾ oz each, with a 15% premium rounded UP to $0.50.
+  Guest requests go to `/admin/spirit-vault/queue`, identified only by an automatic
+  flight code shown to the server. Admin and bartender pages poll for waiting prints.
+  The server verifies venue access, current offers and the quoted total before storing
+  the lineup; retries are idempotent. Staff open the preserved lineup as a placemat
+  and explicitly confirm printing. Price/availability changes block an obsolete print.
+  This requires migration `20261214090000_guest_flight_queue`; Sean runs migrations.
+  After staff confirmation, completed flights remain gray in **Completed today**,
+  with their recorded print time and Reprint. **History** filters the last 12 months
+  by handled date or flight code. Today's view uses venue-local midnight; unfinished
+  requests carry over. History is a view, not a deletion job. Completed reprints use
+  the historical snapshot and never create another order or overwrite its print time.
+  No POS order, payment or unattended printer integration is implied.
+  Admin and bartender flight screens show whether prices, available published
+  bottles, pours or house flights differ from the last confirmed printed version.
+  Staff print in the app, replace the old menus, then explicitly confirm. Opening
+  or canceling the print dialog never clears the flag. The shared venue snapshot
+  lives in existing `ModuleConfig.settings` under `spiritVaultPrintedMenu`; no new
+  migration. Availability is the Vault's recorded status, not a physical bottle count.
+  Stale house-flight prices/servings require review and re-save before printing.
 - **stonegrilleandtaphouse.com/echos-reserve/vault/** is a static copy on Bluehost.
   Build: inline the data file into the prototype HTML. Upload over
   `public_html/website_f69777da/echos-reserve/vault/index.html` (the addon-domain

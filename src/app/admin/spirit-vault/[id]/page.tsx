@@ -4,6 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { OPERATOR_ROLES } from "@/lib/access/roles";
 import { SpiritEditForm } from "@/components/spirit-vault/SpiritEditForm";
+import { pairingLabels } from "@/lib/spirit-vault/pairings";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export default async function SpiritEditPage({ params }: { params: { id: string 
     tasting?: unknown;
   };
   const ovTopNotes = asStrings(ov.topNotes);
-  const ovPairings = asStrings(ov.pairings);
+  const ovPairings = pairingLabels(ov.pairings);
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-6 py-10">
@@ -72,7 +73,7 @@ export default async function SpiritEditPage({ params }: { params: { id: string 
           finish: ov.finish ?? item.definition.finish,
           flavor: asFlavor(ov.flavor ?? item.definition.flavor),
           topNotes: ovTopNotes.length ? ovTopNotes : item.definition.topNotes,
-          pairings: ovPairings.length ? ovPairings : asStrings(item.definition.pairings),
+          pairings: ovPairings.length ? ovPairings : pairingLabels(item.definition.pairings),
           tasting: tastingFields(ov.tasting ?? item.definition.tasting),
           recordStatus: item.recordStatus,
           publicationStatus: item.publicationStatus,

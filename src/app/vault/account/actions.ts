@@ -77,7 +77,7 @@ export async function forgetVisit(id: string) {
       const flights = await tx.guestFlightRequest.findMany({ where: { restaurantId: who.restaurantId, visitId: visit.id }, select: { id: true, reference: true, snapshot: true } });
       for (const flight of flights) {
         const snapshot = { ...(flight.snapshot as Record<string, unknown>) }; delete snapshot.guestName; snapshot.name = `Flight ${flight.reference}`;
-        await tx.guestFlightRequest.update({ where: { id: flight.id }, data: { snapshot: snapshot as Prisma.InputJsonValue } });
+        await tx.guestFlightRequest.update({ where: { id: flight.id }, data: { visitId: null, snapshot: snapshot as Prisma.InputJsonValue } });
       }
       await tx.vaultVisit.update({ where: { id: visit.id }, data: { guestId: null, claimedAt: null, activity: {} } });
     });

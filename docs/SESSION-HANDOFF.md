@@ -72,19 +72,31 @@ Repo: **https://github.com/seanaustin1-rgb/restaurant-os** (private)
 
 ---
 
-## 📝 Spirit Vault side-track — 2026-12-12 (does not change the V1 gate above)
+## ⏱️ RESUME HERE (Spirit Vault / Echo) — 2026-12-13 (does not change the V1 gate below)
 
-- Live guest Vault is the static page at stonegrilleandtaphouse.com/echos-reserve/vault/ —
-  Bluehost addon-domain root is `public_html/website_f69777da/` (NOT `public_html/`, which is
-  thecoppercrust.com). Build = inline `docs/spirit-vault/spirit-vault-data.js` into
-  `spirit-vault-prototype.html`. Back up the live index.html before every upload; Sean approves each upload.
-- Merged + live: #186 (category tabs), #187 ("Back to Vault Main" button), #188 (placeholder text hidden).
-- #189 (vault/distillery-stories): sourced distillery stories for 170 of 175 bottles plus origin fixes,
-  and the Codex follow-ups from #188 (proof/place screened through guestText for DB-backed records;
-  Chicken Cock compare entry corrected). Still blank on purpose (no reliable source): Agavales, Crop x2,
-  Pomela, Il Tramonto. Awaiting Sean's OK to merge + upload.
-- outfrontdata.com/vault is empty because production has no Vault rows (importer writes demo only);
-  a production-import PR was offered, Sean would run it himself. Not started.
+**Read first:** CLAUDE.md (working rules + Spirit Vault section), PR #196 (Echo Phase 0 handoff:
+Claude = catalog/content, Codex = routes/engine/printing/tests), PR #197 (`docs/spirit-vault/ECHO-PHASE-0-EXCEPTIONS.md`).
+
+**State**
+- One catalog everywhere: static Vault (Bluehost), OutFront production (imported 12/12, 273 records /
+  265 published, tenant `cmpvtkou90000syl9ziir8nlj`) and repo data are identical. Admin at
+  outfrontdata.com/admin/spirit-vault now owns edits; the Bluehost page does not get them.
+- Live on both sites: distillery stories (#189), automatic Lighter/Similar/Adventurous picks (#192/#193).
+- Echo shelf (`/spirits.json`, 281 rows) mapped to Vault IDs in `docs/spirit-vault/echo-shelf-id-map.csv`
+  (268 mapped, 12 dessert excluded, 1 open).
+- Sean 12/13: menu prices are correct (Vault unchanged); Toast gets corrected from
+  `docs/spirit-vault/toast-price-corrections.csv` (Sean does Toast). Planteray 3 Stars = house rum.
+  WhistlePig and Middle West rows resolved.
+
+**Open**
+- Chicken Cock 5 Yr vs Small Batch 5 Yr: one bottle or two (Sean).
+- Label checks: Ironclad Honey Cask, Middle West Wheated, Charles Goodnight, Sagamore Rye proof.
+- Proposed house flights (Bottled-in-Bond Heritage, Finished Whiskey, Herradura Agave Ladder): Sean to
+  approve; none are built in admin yet.
+- Second-import rules (validate against persisted status, DB-projected counts) before anyone re-imports.
+- Claude's next task: when Codex posts the preview link + commit on #196, compare featured bottles and
+  flights to the exceptions list, check for draft/placeholder copy, report pass or blockers by ID.
+  Never post daily codes or customer data.
 
 ## ⏱️ RESUME HERE — 2026-10-18 — STATE RECONSTRUCTED · V1 GATE ON STONE IS THE ONLY PRIORITY
 

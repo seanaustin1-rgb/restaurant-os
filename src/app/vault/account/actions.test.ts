@@ -42,10 +42,11 @@ it("removes only the authenticated owner's visit and prevents removed tickets re
   h.ownedVisit.mockResolvedValueOnce(null);
   expect(await forgetVisit("other-visit")).toHaveProperty("error"); expect(h.flights).not.toHaveBeenCalled();
   h.ownedVisit.mockResolvedValue({ id: "own-visit" });
-  h.flights.mockResolvedValue([{ id: "ticket", reference: "ABC12345", snapshot: { guestName: "Sean", name: "Sean's flight", pours: ["rye"] } }]);
+  const handledAt = new Date("2026-12-13T20:00:00Z");
+  h.flights.mockResolvedValue([{ id: "ticket", reference: "ABC12345", updatedAt: handledAt, snapshot: { guestName: "Sean", name: "Sean's flight", pours: ["rye"] } }]);
   expect(await forgetVisit("own-visit")).toEqual({});
   expect(h.ownedVisit.mock.calls[1][0].where).toEqual({ id: "own-visit", restaurantId: "echo", guest: { clerkUserId: "user" } });
-  expect(h.updateFlight.mock.calls[0][0]).toMatchObject({ where: { id: "ticket" }, data: { visitId: null, snapshot: { name: "Flight ABC12345", pours: ["rye"] } } });
+  expect(h.updateFlight.mock.calls[0][0]).toMatchObject({ where: { id: "ticket" }, data: { visitId: null, updatedAt: handledAt, snapshot: { name: "Flight ABC12345", pours: ["rye"] } } });
   expect(h.updateFlight.mock.calls[0][0].data.snapshot).not.toHaveProperty("guestName");
   expect(h.clearVisit.mock.calls[0][0].data).toEqual({ guestId: null, claimedAt: null, activity: {} });
 });

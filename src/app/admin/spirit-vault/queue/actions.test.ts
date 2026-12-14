@@ -29,7 +29,7 @@ it("requires verified staff access for queue reads, print and completion", async
 });
 it("opens a tenant-scoped print without clearing the pending request", async () => {
   expect((await print(new Request("https://example.com/print?restaurantId=echo&id=ticket"))).status).toBe(200);
-  expect(h.find).toHaveBeenCalledWith({ where: { id: "ticket", restaurantId: "echo", status: { not: "CANCELLED" } } });
+  expect(h.find).toHaveBeenCalledWith({ where: { id: "ticket", restaurantId: "echo", status: { not: "CANCELLED" } }, select: { snapshot: true, status: true } });
   expect(h.ready.mock.calls[0][0]).toBe("echo"); expect(h.update).not.toHaveBeenCalled();
 });
 it("reprints a completed snapshot without adding an order or repricing its history", async () => {

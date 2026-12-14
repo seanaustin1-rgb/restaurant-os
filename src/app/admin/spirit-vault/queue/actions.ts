@@ -12,7 +12,7 @@ export async function closeFlightRequest(restaurantId: string, id: string, statu
   try {
     const result = await prisma.$transaction(async tx => {
       if (status === "PRINTED") {
-        const row = await tx.guestFlightRequest.findFirst({ where: { id, restaurantId: staff.restaurantId, status: "PENDING" } });
+        const row = await tx.guestFlightRequest.findFirst({ where: { id, restaurantId: staff.restaurantId, status: "PENDING" }, select: { snapshot: true } });
         if (!row) return { count: 0 };
         await assertQueueReady(staff.restaurantId, readQueueSnapshot(row.snapshot), tx);
       }

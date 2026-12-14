@@ -1,6 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { QueueError, submitGuestFlight } from "@/lib/spirit-vault/flight-queue.server";
+import { currentVisit } from "@/lib/spirit-vault/visit.server";
+import { visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 
 export const dynamic = "force-dynamic";
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "cache-control": "private, no-store" } });
@@ -19,7 +21,9 @@ export async function POST(request: Request) {
     let input: unknown;
     try { input = JSON.parse(body); } catch { return json({ error: "Invalid request." }, 400); }
     const address = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-    return json(await submitGuestFlight(restaurantId, input, address), 201);
+    const visit = visitAccountsEnabled() ? await currentVisit(restaurantId, true, userId) : null;
+    if (visitAccountsEnabled() && !visit) return json({ error: "Sending a flight requires an active restaurant visit." }, 403);
+    return json(await submitGuestFlight(restaurantId, input, address, visit ? { visitId: visit.id } : {}), 201);
   } catch (error) {
     if (error instanceof QueueError) return json({ error: error.message }, error.status);
     console.error("Guest flight queue unavailable", error);

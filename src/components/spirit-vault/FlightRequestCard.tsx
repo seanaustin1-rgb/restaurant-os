@@ -11,6 +11,7 @@ export function FlightRequestCard({ entry, restaurantId, busy = false, confirmPr
   return <article className={`space-y-3 rounded-xl border p-4 ${waiting ? "border-copper-dim bg-surface" : "border-line bg-line/30 text-muted"}`}>
     <div className="flex flex-wrap justify-between gap-2"><h3 className="font-mono text-xl">{entry.reference}</h3><span>${entry.total.toFixed(2)} · ¾ oz each</span></div>
     <p className="text-sm font-semibold">{waiting ? "Waiting to print" : printed ? "✓ Printed" : "Cancelled"}{entry.handledAtLabel && ` · ${entry.handledAtLabel}`}</p>
+    {entry.guestName && <p className="text-sm">{entry.guestName}'s tasting flight</p>}
     <p className="text-xs text-muted">Received <time dateTime={entry.createdAt}>{entry.receivedDate} · {entry.receivedAtLabel}</time>{entry.carriedOver && " · Carried over from an earlier day"}</p>
     <ol className="list-inside list-decimal">{entry.pours.map((name, i) => <li key={i}>{name}</li>)}</ol>
     <div className="flex flex-wrap gap-3">

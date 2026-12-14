@@ -7,10 +7,13 @@ import { venueTimeZone } from "./day-code";
 import { localDayBounds } from "@/lib/financial-ledger/clean-day";
 import { venueDateKey } from "./day-code";
 
-export type QueueSnapshot = { version: 1; name: string; venueName: string; total: number; formulaVersion: string; pours: GuestBottle[] };
+export type QueueSnapshot = { version: 1; name: string; venueName: string; total: number; formulaVersion: string; pours: GuestBottle[]; guestName?: string };
 export class QueueError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
+// Keep the already-deployed queue usable before the optional visit migration.
+// Default Prisma reads/RETURNING would otherwise request the new visitId column.
+const queueFields = { id: true, reference: true, status: true, createdAt: true, updatedAt: true, printedAt: true, snapshot: true } as const;
 export function queueInput(value: unknown) {
   const v = value as { slugs?: unknown; requestKey?: unknown; expectedTotal?: unknown };
   if (!v || !Array.isArray(v.slugs) || v.slugs.length < 2 || v.slugs.length > 4
@@ -30,7 +33,7 @@ export function readQueueSnapshot(value: unknown): QueueSnapshot {
   return v;
 }
 
-export async function submitGuestFlight(restaurantId: string, value: unknown, address: string) {
+export async function submitGuestFlight(restaurantId: string, value: unknown, address: string, options: { visitId?: string } = {}) {
   const input = queueInput(value);
   const selectionHash = createHash("sha256").update(JSON.stringify([input.slugs, input.expectedTotal])).digest("hex");
   // Daily, venue-specific hash: no raw IP, guest name, email, or daily access code is stored.
@@ -41,6 +44,7 @@ export async function submitGuestFlight(restaurantId: string, value: unknown, ad
       return await prisma.$transaction(async tx => {
         const previous = await tx.guestFlightRequest.findUnique({
           where: { restaurantId_requestKey: { restaurantId, requestKey: input.requestKey } },
+          select: { selectionHash: true, status: true, reference: true, snapshot: true },
         });
         if (previous) {
           if (previous.selectionHash !== selectionHash || previous.status === "CANCELLED") throw new QueueError("This request changed or was cancelled. Build and send a new flight.", 409);
@@ -59,11 +63,15 @@ export async function submitGuestFlight(restaurantId: string, value: unknown, ad
         const total = menuFlight(bottles.map(b => b.menu)).total;
         if (total !== input.expectedTotal) throw new QueueError(`The current total is $${total.toFixed(2)}. Reload to review the updated menu before sending.`, 409);
         const restaurant = await tx.restaurant.findUniqueOrThrow({ where: { id: restaurantId }, select: { name: true } });
+        const visit = options.visitId ? await tx.vaultVisit.findFirst({ where: { id: options.visitId, restaurantId, revokedAt: null, expiresAt: { gt: new Date() } },
+          include: { guest: { include: { vaultPreferences: { where: { restaurantId, showNameOnFlights: true } } } } } }) : null;
+        if (options.visitId && !visit) throw new QueueError("Your visit has expired. Please check access before sending.", 403);
+        const guestName = visit?.guest?.vaultPreferences.length ? visit.guest.displayName?.trim() : null;
         const reference = randomBytes(4).toString("hex").toUpperCase();
-        const snapshot: QueueSnapshot = { version: 1, name: `Flight ${reference}`, venueName: restaurant.name,
-          total, formulaVersion: FLIGHT_PRICING_FORMULA_VERSION, pours: bottles };
+        const snapshot: QueueSnapshot = { version: 1, name: guestName ? `${guestName}'s tasting flight · ${reference}` : `Flight ${reference}`, venueName: restaurant.name,
+          total, formulaVersion: FLIGHT_PRICING_FORMULA_VERSION, pours: bottles, ...(guestName ? { guestName } : {}) };
         await tx.guestFlightRequest.create({ data: { restaurantId, reference, requestKey: input.requestKey, selectionHash, rateKey,
-          snapshot: snapshot as unknown as Prisma.InputJsonValue } });
+          snapshot: snapshot as unknown as Prisma.InputJsonValue, ...(visit ? { visitId: visit.id } : {}) }, select: { id: true } });
         return { reference, total };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
@@ -84,16 +92,16 @@ function queueEntry(row: QueueRow, today: Date) {
     receivedAtLabel: time(row.createdAt), receivedDate: venueDateKey(row.createdAt, tz),
     carriedOver: row.status === "PENDING" && row.createdAt < today,
     handledAtLabel: handled ? `${venueDateKey(handled, tz)} · ${time(handled)}` : null,
-    total: snapshot.total, pours: snapshot.pours.map(p => p.name) };
+    total: snapshot.total, pours: snapshot.pours.map(p => p.name), ...(snapshot.guestName ? { guestName: snapshot.guestName } : {}) };
 }
 
 export async function loadFlightQueue(restaurantId: string, now = new Date()) {
   const today = localDayBounds(now, venueTimeZone()).start;
   const [pending, rows, completed] = await Promise.all([
     prisma.guestFlightRequest.count({ where: { restaurantId, status: "PENDING" } }),
-    prisma.guestFlightRequest.findMany({ where: { restaurantId, status: "PENDING" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 100 }),
+    prisma.guestFlightRequest.findMany({ where: { restaurantId, status: "PENDING" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 100, select: queueFields }),
     prisma.guestFlightRequest.findMany({ where: { restaurantId, status: { in: ["PRINTED", "CANCELLED"] }, updatedAt: { gte: today } },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 100 }),
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 100, select: queueFields }),
   ]);
   return { pending, entries: rows.map(row => queueEntry(row, today)), completed: completed.map(row => queueEntry(row, today)) };
 }
@@ -122,7 +130,7 @@ export async function loadFlightHistory(restaurantId: string, input: { code?: st
   }
   const rows = await prisma.guestFlightRequest.findMany({ where: { restaurantId, status: { in: ["PRINTED", "CANCELLED"] },
     updatedAt: { gte: start, lt: end }, ...(code ? { reference: { contains: code } } : {}) },
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: page * 50, take: 51 });
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: page * 50, take: 51, select: queueFields });
   return { entries: rows.slice(0, 50).map(row => queueEntry(row, localDayBounds(now, venueTimeZone()).start)),
     page, hasMore: rows.length > 50 };
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 // Shown when a guest reaches the digital vault without today's access. The vault is
 // unlocked on-site by scanning the code on today's tasting placemat; the manual
 // entry is a fallback for when the camera won't cooperate.
-export function VaultGate({ expired = false }: { expired?: boolean }) {
+export function VaultGate({ expired = false, visitMode = false, visitExpired = false }: { expired?: boolean; visitMode?: boolean; visitExpired?: boolean }) {
   const [code, setCode] = useState("");
   const clean = code.toUpperCase().replace(/[^0-9A-Z]/g, "");
 
@@ -18,10 +18,10 @@ export function VaultGate({ expired = false }: { expired?: boolean }) {
     <main className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-6 text-center">
       <div className="font-mono text-xs uppercase tracking-[0.28em] text-copper-soft">Spirit Vault</div>
       <h1 className="mt-3 font-display text-3xl text-ink dark:text-parchment">
-        {expired ? "That code has expired" : "Unlock today’s vault"}
+        {visitExpired ? "Your four-hour visit has ended" : expired ? "That code has expired" : "Unlock today’s vault"}
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        The vault opens on-site. Scan the code on <strong>today’s tasting placemat</strong> at the bar to browse bottles, explore flights or build your own.
+        The vault opens on-site. Scan <strong>today’s code</strong> at the bar to browse bottles and build flights{visitMode ? " during a four-hour visit. Account sign-up saves your history without extending that window." : "."}
       </p>
 
       <form onSubmit={submit} className="mt-8 w-full">
@@ -50,11 +50,11 @@ export function VaultGate({ expired = false }: { expired?: boolean }) {
       </form>
 
       <p className="mt-8 text-sm text-muted">
-        Echo&apos;s Reserve member?{" "}
+        {visitMode ? "Keep your visit history:" : "Echo's Reserve member?"}{" "}
         <a href="/vault/join" className="text-copper-soft underline underline-offset-4 hover:text-copper">
           Sign in
         </a>{" "}
-        for access anywhere.
+        {visitMode ? " with your email." : " for membership access."}
       </p>
     </main>
   );

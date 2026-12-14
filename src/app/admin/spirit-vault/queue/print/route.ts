@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   if (!tenant || !id) return new Response("Flight and venue required", { status: 400 });
   const staff = await menuStaff(tenant);
   if (!staff) return new Response("Forbidden", { status: 403 });
-  const row = await prisma.guestFlightRequest.findFirst({ where: { id, restaurantId: staff.restaurantId, status: { not: "CANCELLED" } } });
+  const row = await prisma.guestFlightRequest.findFirst({ where: { id, restaurantId: staff.restaurantId, status: { not: "CANCELLED" } }, select: { snapshot: true, status: true } });
   if (!row) return new Response("Flight not found", { status: 404 });
   const snapshot = readQueueSnapshot(row.snapshot);
   try { if (row.status !== "PRINTED") await assertQueueReady(staff.restaurantId, snapshot); }

@@ -11,6 +11,9 @@ import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { VaultGate } from "@/components/spirit-vault/VaultGate";
+import { VisitNotice } from "@/components/spirit-vault/VisitNotice";
+import { currentVisit } from "@/lib/spirit-vault/visit.server";
+import { visitAccountsEnabled, readVisitActivity } from "@/lib/spirit-vault/visit";
 
 // Public index of published tasting flights for the configured venue.
 export const dynamic = "force-dynamic";
@@ -32,7 +35,7 @@ function money(
 export default async function GuestFlightsIndexPage({
   searchParams,
 }: {
-  searchParams?: { k?: string; gate?: string; start?: string; lineup?: string };
+  searchParams?: { k?: string; gate?: string; start?: string; lineup?: string; count?: string };
 }) {
   if (!TENANT) notFound();
 
@@ -46,7 +49,7 @@ export default async function GuestFlightsIndexPage({
       })
     ).allowed
   ) {
-    return <VaultGate expired={searchParams?.gate === "expired"} />;
+    return <VaultGate expired={!!searchParams?.gate} visitMode={visitAccountsEnabled()} visitExpired={searchParams?.gate === "visit-expired"} />;
   }
 
   const listings = await prisma.venueSpirit.findMany({
@@ -65,6 +68,7 @@ export default async function GuestFlightsIndexPage({
     const bottle = bottleFromListing(listing);
     return bottle ? [bottle] : [];
   });
+  const visit = visitAccountsEnabled() ? await currentVisit(TENANT, true, userId) : null;
   const candidates = await prisma.spiritFlight.findMany({
     where: { restaurantId: TENANT, status: "PUBLISHED" },
     orderBy: [{ updatedAt: "desc" }],
@@ -139,7 +143,10 @@ export default async function GuestFlightsIndexPage({
         </ul>
       )}
 
-      <GuestFlight bottles={bottles} start={searchParams?.start} initialSlugs={searchParams?.lineup?.split(",").slice(0, 4)} />
+      {visit && <VisitNotice expiresAt={visit.expiresAt.toISOString()} />}
+      <GuestFlight bottles={bottles} start={searchParams?.start} initialSlugs={searchParams?.lineup?.split(",").slice(0, 4)}
+        initialCount={Number(searchParams?.count)}
+        trackVisit={!!visit} savedDraft={visit ? readVisitActivity(visit.activity).draft : null} />
       <footer className="mt-8 border-t border-line/70 pt-6 text-center">
         <Link
           href="/vault"

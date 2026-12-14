@@ -80,6 +80,13 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Admin edits and flights: `/admin/spirit-vault`, `/admin/spirit-vault/flights`.
   Guest access: today's code (`/admin/spirit-vault/today`, reprint daily) or a
   member code (`/vault/join`); see `src/lib/spirit-vault/vault-access.ts`.
+  Sean's December 14 guest-account change is implemented behind
+  `SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED` (default false). After the documented
+  migration and Clerk setup, the daily QR starts a server-timed four-hour visit;
+  ordinary accounts use verified email instead of bartender-issued membership
+  codes. Saving preserves activity without extending access or granting a paid
+  membership. Setup and the manual Toast audience bridge are documented in
+  `docs/spirit-vault/VISIT-ACCOUNTS.md`. Legacy membership codes remain separate.
 - **Printed spirits menu:** `/admin/spirit-vault/menu` (operator/manager only).
   Guest flights are 2–4 pours at ¾ oz each, with a 15% premium rounded UP to $0.50.
   Guest requests go to `/admin/spirit-vault/queue`, identified only by an automatic

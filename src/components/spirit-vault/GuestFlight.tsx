@@ -1,18 +1,22 @@
 "use client";
 import { menuFlight } from "@/lib/spirit-vault/flight-pricing";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { scheduleVisitDraft } from "@/lib/spirit-vault/visit-client";
 import { guidedOptions, suggestFlight, tastingOrder, families, flavors } from "@/lib/spirit-vault/flight-guide";
 import type { GuestBottle } from "@/lib/spirit-vault/flight-bottle";
 import { FlightGuide } from "./FlightGuide";
 export type Bottle = GuestBottle;
 const button = "min-h-[44px] rounded-lg border border-copper-dim px-3 py-2 text-sm text-copper-soft disabled:opacity-40";
 const primary = "min-h-[44px] rounded-lg bg-copper-soft px-4 py-3 font-semibold text-ink disabled:opacity-40";
-export function GuestFlight({ bottles, start, initialSlugs }: { bottles: Bottle[]; start?: string; initialSlugs?: string[] }) {
-  const initial = initialSlugs && initialSlugs.length >= 2 && new Set(initialSlugs).size === initialSlugs.length
+export function GuestFlight({ bottles, start, initialSlugs, initialCount, trackVisit = false, savedDraft }: { bottles: Bottle[]; start?: string; initialSlugs?: string[]; initialCount?: number; trackVisit?: boolean; savedDraft?: { slugs: string[]; count: number } | null }) {
+  const initial = initialSlugs && initialSlugs.length >= 1 && new Set(initialSlugs).size === initialSlugs.length
     ? initialSlugs.flatMap(slug => { const b = bottles.find(b => b.slug === slug); return b ? [b] : []; }) : [];
-  const ready = initial.length >= 2 && initial.length === initialSlugs?.length;
-  const [picks, setPicks] = useState(() => ready ? initial : bottles.filter(b => b.slug === start).slice(0, 1));
-  const [count, setCount] = useState(ready ? initial.length : 3);
+  const restored = initial.length >= 1 && initial.length <= 4 && initial.length === initialSlugs?.length;
+  const targetCount = initialCount && [2, 3, 4].includes(initialCount) && initialCount >= initial.length ? initialCount : initial.length;
+  const ready = restored && initial.length >= 2 && initial.length === targetCount;
+  const [picks, setPicks] = useState(() => restored ? initial : start ? bottles.filter(b => b.slug === start).slice(0, 1)
+    : savedDraft ? savedDraft.slugs.flatMap(slug => { const b = bottles.find(b => b.slug === slug); return b ? [b] : []; }).slice(0, 4) : []);
+  const [count, setCount] = useState(restored ? Math.max(2, targetCount) : !start && savedDraft ? savedDraft.count : 3);
   const [family, setFamily] = useState(0);
   const [flavor, setFlavor] = useState(5);
   const [term, search] = useState("");
@@ -25,6 +29,9 @@ export function GuestFlight({ bottles, start, initialSlugs }: { bottles: Bottle[
   const [receipt, setReceipt] = useState<{ reference: string; total: number } | null>(null);
   const requestKey = useRef("");
   const sending = useRef(false);
+  useEffect(() => {
+    if (trackVisit) scheduleVisitDraft({ kind: "draft", slugs: picks.map(p => p.slug), count });
+  }, [trackVisit, picks, count]);
   const quote = menuFlight(picks.map(p => p.menu), count);
   function changePicks(next: Bottle[]) {
     setPicks(next); setReceipt(null); setError(""); requestKey.current = "";

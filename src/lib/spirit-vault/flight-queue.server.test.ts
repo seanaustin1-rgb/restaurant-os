@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
-const h = vi.hoisted(() => ({ previous: vi.fn(), count: vi.fn(), create: vi.fn(), listings: vi.fn(), venue: vi.fn(), transaction: vi.fn(), rows: vi.fn() }));
+const h = vi.hoisted(() => ({ previous: vi.fn(), count: vi.fn(), create: vi.fn(), listings: vi.fn(), venue: vi.fn(), transaction: vi.fn(), rows: vi.fn(), visit: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   $transaction: h.transaction, venueSpirit: { findMany: h.listings },
   guestFlightRequest: { count: h.count, findMany: h.rows },
@@ -18,7 +18,7 @@ beforeEach(() => {
   h.listings.mockResolvedValue(bottles.map(bottle => ({ slug: bottle.slug, bottle })));
   h.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({
     guestFlightRequest: { findUnique: h.previous, count: h.count, create: h.create },
-    venueSpirit: { findMany: h.listings }, restaurant: { findUniqueOrThrow: h.venue },
+    venueSpirit: { findMany: h.listings }, restaurant: { findUniqueOrThrow: h.venue }, vaultVisit: { findFirst: h.visit },
   }));
 });
 describe("durable guest flight requests", () => {
@@ -29,6 +29,9 @@ describe("durable guest flight requests", () => {
     expect(data).toMatchObject({ restaurantId: "echo", requestKey: input.requestKey,
       snapshot: { pours: bottles, total: 11.5, formulaVersion: FLIGHT_PRICING_FORMULA_VERSION } });
     expect(JSON.stringify(data)).not.toContain("192.0.2.1");
+    expect(data).not.toHaveProperty("visitId");
+    expect(h.create.mock.calls[0][0].select).toEqual({ id: true });
+    expect(h.previous.mock.calls[0][0].select).not.toHaveProperty("visitId");
     expect(h.listings.mock.calls[0][0].where).toEqual({ restaurantId: "echo", slug: { in: input.slugs }, recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED" });
     expect(h.transaction.mock.calls[0][1]).toEqual({ isolationLevel: "Serializable" });
     // A lost success response can be retried without a duplicate ticket, even after printing.
@@ -79,8 +82,23 @@ describe("durable guest flight requests", () => {
     h.rows.mockResolvedValueOnce([{ id: "ticket", reference: "ABC", status: "PENDING", createdAt: new Date("2026-12-14T12:00:00Z"), snapshot, rateKey: "private" }]).mockResolvedValueOnce([]);
     expect(await loadFlightQueue("echo", new Date("2026-12-14T16:00:00Z"))).toEqual({ pending: 1, completed: [], entries: [{ id: "ticket", reference: "ABC", status: "PENDING", createdAt: "2026-12-14T12:00:00.000Z", receivedAtLabel: "7:00 AM", receivedDate: "2026-12-14", carriedOver: false, handledAtLabel: null, total: 11.5, pours: ["rye", "rum"] }] });
     expect(h.rows.mock.calls[0][0].where).toEqual({ restaurantId: "echo", status: "PENDING" });
+    expect(h.rows.mock.calls[0][0].select).toHaveProperty("snapshot", true);
+    expect(h.rows.mock.calls[0][0].select).not.toHaveProperty("visitId");
     expect(() => readQueueSnapshot({ ...snapshot, pours: [] })).toThrow();
   });
+});
+
+it("links only an active server-derived venue visit and honors the separate placemat-name choice", async () => {
+  h.visit.mockResolvedValueOnce(null);
+  await expect(submitGuestFlight("echo", input, "ip", { visitId: "expired" })).rejects.toMatchObject({ status: 403 });
+  expect(h.create).not.toHaveBeenCalled();
+  h.visit.mockResolvedValue({ id: "active", guest: { displayName: "Sean", vaultPreferences: [{ showNameOnFlights: true }] } });
+  await submitGuestFlight("echo", input, "ip", { visitId: "active" });
+  expect(h.visit.mock.calls[1][0].where).toMatchObject({ id: "active", restaurantId: "echo", revokedAt: null, expiresAt: { gt: expect.any(Date) } });
+  expect(h.create.mock.calls[0][0].data).toMatchObject({ visitId: "active", snapshot: { guestName: "Sean" } });
+  h.visit.mockResolvedValue({ id: "active", guest: { displayName: "Sean", vaultPreferences: [] } });
+  await submitGuestFlight("echo", input, "ip", { visitId: "active" });
+  expect(h.create.mock.calls[1][0].data.snapshot).not.toHaveProperty("guestName");
 });
 
 it("keeps unfinished requests across midnight while moving earlier completed requests into history", async () => {

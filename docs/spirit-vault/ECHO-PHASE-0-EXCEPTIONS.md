@@ -31,7 +31,7 @@ Still open:
 
 **Decision (Sean, 12/13):** the printed-menu prices follow the pricing model and are correct. The Vault already shows them on all three copies, so nothing changes in the Vault. Toast is corrected to match.
 
-[`toast-price-corrections.csv`](toast-price-corrections.csv) is the Toast to-do list built from the 12/12 "Toast Worklist" in `Liquor Pricing.xlsx` (Toast pulled 12/11): 137 buttons to re-price (one on hold), 41 to add and 1 to move to another group, each with the menu price and its Vault ID. Rail items, flavored/dessert whiskeys and buttons marked for deletion are left out. Toast may have changed since 12/12, so skip any row that's already right.
+**Toast is the price source (Sean 12/14).** Echo prices follow the pricing model: 1.5 oz pour cost × 2.2 + $5, rounded to $0.25, $8 minimum, rail and rail-line flavors $6.50, allocated bottles priced on scarcity. Sean brought the Echos Spirits menu in line with the model on 12/14. The old `toast-price-corrections.csv` was built from pre-model menu prices and is retired; don't key it into Toast. The Vault now carries Toast's 12/14 prices; the snapshot is [`toast-echo-prices-2026-12-14.csv`](toast-echo-prices-2026-12-14.csv). Printed spirits menus from before 12/14 need reprinting.
 
 ## 3. Launch checks
 
@@ -43,8 +43,8 @@ Still open:
 
 | Flight | Pours (Vault ID) | Total |
 |---|---|---|
-| Bottled-in-Bond Heritage | `old-forester-1897-bottled-in-bond`, `heaven-hill-bottled-in-bond`, `new-riff-bib`, `old-fitzgerald-7-bib` (all 100 proof) | $29.50 |
-| Finished Whiskey | `angels-envy-port-finish-bourbon` (port), `penelope-project-x-oloroso` (sherry), `kinsey-chardonnay-cask` (chardonnay), `chicken-cock-ryeteous-rye` (blonde ale) | $32.50 |
+| Bottled-in-Bond Heritage | `old-forester-1897-bottled-in-bond`, `heaven-hill-bottled-in-bond`, `new-riff-bib`, `old-fitzgerald-7-bib` (all 100 proof) | $28.50 |
+| Finished Whiskey | `angels-envy-port-finish-bourbon` (port), `penelope-project-x-oloroso` (sherry), `kinsey-chardonnay-cask` (chardonnay), `chicken-cock-ryeteous-rye` (blonde ale) | $29.00 |
 | Herradura Agave Ladder | `herradura-blanco` (Silver), `herradura-reposado`, `herradura-anejo`, `herradura-ultra` | $26.00 |
 
 Shelf availability for these 12 bottles needs a bar check; the shelf file lists all of them.

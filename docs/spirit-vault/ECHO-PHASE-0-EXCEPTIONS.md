@@ -37,15 +37,15 @@ Still open:
 
 - **Planteray 3 Stars is the house rum** (Sean, 12/13). Vault: `planteray-3-stars`, $8.00 per the menu. Toast still lists it as a $1.50 rum upcharge at $6; it's in the corrections file.
 - **Michter's:** distinct and correct in the Vault. `michters-us1-single-barrel-rye` (Rye, 84.8, $10.75) ≠ `michters-us1-american` (American Whiskey, 83.4, $10.75) ≠ `michters-us1-sour-mash` (American Whiskey, 86). Toast still has the Single Barrel Rye button in the wrong group ("→ WHISKEY" on the worklist).
-- **Pour size:** every Vault price is a 1.5 oz pour; flights price 1 oz components from it.
+- **Pour size:** every Vault price is a 1.5 oz pour; 3- and 4-pour flights are ¾ oz each at half the sum of menu prices, rounded once (Sean 12/13, #198); 2- and 5-pour flights stay 1 oz.
 
-### Proposed house flights (4 × 1 oz; totals at menu prices)
+### Proposed house flights (4 × ¾ oz; totals at menu prices)
 
 | Flight | Pours (Vault ID) | Total |
 |---|---|---|
-| Bottled-in-Bond Heritage | `old-forester-1897-bottled-in-bond`, `heaven-hill-bottled-in-bond`, `new-riff-bib`, `old-fitzgerald-7-bib` (all 100 proof) | ≈ $33.83 |
-| Finished Whiskey | `angels-envy-port-finish-bourbon` (port), `penelope-project-x-oloroso` (sherry), `kinsey-chardonnay-cask` (chardonnay), `chicken-cock-ryeteous-rye` (blonde ale) | ≈ $37.49 |
-| Herradura Agave Ladder | `herradura-blanco` (Silver), `herradura-reposado`, `herradura-anejo`, `herradura-ultra` | ≈ $29.83 |
+| Bottled-in-Bond Heritage | `old-forester-1897-bottled-in-bond`, `heaven-hill-bottled-in-bond`, `new-riff-bib`, `old-fitzgerald-7-bib` (all 100 proof) | $25.38 |
+| Finished Whiskey | `angels-envy-port-finish-bourbon` (port), `penelope-project-x-oloroso` (sherry), `kinsey-chardonnay-cask` (chardonnay), `chicken-cock-ryeteous-rye` (blonde ale) | $28.13 |
+| Herradura Agave Ladder | `herradura-blanco` (Silver), `herradura-reposado`, `herradura-anejo`, `herradura-ultra` | $22.38 |
 
 Shelf availability for these 12 bottles needs a bar check; the shelf file lists all of them.
 

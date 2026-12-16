@@ -78,6 +78,7 @@ export interface VaultOverridesInput {
 }
 
 export interface VaultListingInput {
+  frontPhoto?: {version: string} | null;
   id: string;
   slug: string;
   whyWeCarry?: string | null;
@@ -155,6 +156,7 @@ export function listingToVaultRecord(item: VaultListingInput): Record<string, un
 
   const rec: Record<string, unknown> = {};
   rec.id = item.slug;
+  if (item.frontPhoto) rec.photoVersion = item.frontPhoto.version;
   rec.cat = d.category;
   rec.silo = silo(d.category, d.silo);
   rec.name = displayName(d);

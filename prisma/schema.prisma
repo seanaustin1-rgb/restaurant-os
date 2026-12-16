@@ -1472,7 +1472,21 @@ model SpiritDefinition {
   @@index([brand])
 }
 
+model VaultFrontPhoto {
+  restaurantId String
+  venueSpiritId String
+  version String @default(cuid())
+  image Bytes
+  thumb Bytes
+  uploadedBy String
+  updatedAt DateTime @updatedAt
+  listing VenueSpirit @relation(fields: [venueSpiritId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+
+  @@id([venueSpiritId, restaurantId])
+}
+
 model VenueSpirit {
+  frontPhoto VaultFrontPhoto?
   id                 String @id @default(cuid())
   restaurantId       String
   spiritDefinitionId String

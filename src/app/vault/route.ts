@@ -85,7 +85,20 @@ export async function GET(req: Request) {
     orderBy: { slug: "asc" },
   });
 
-  const payload = buildVaultPayloadScript(listings);
+  // Keep guest browsing available during the operator-managed photo migration.
+  const versions = new Map<string, { version: string }>();
+  if (listings.length) {
+    try {
+      const photos = await prisma.vaultFrontPhoto.findMany({
+        where: { restaurantId: VAULT_RESTAURANT_ID, venueSpiritId: { in: listings.map(b => b.id) } },
+        select: { venueSpiritId: true, version: true },
+      });
+      for (const photo of photos) versions.set(photo.venueSpiritId, { version: photo.version });
+    } catch (err) {
+      if ((err as { code?: string }).code !== "P2021") throw err;
+    }
+  }
+  const payload = buildVaultPayloadScript(listings.map(b => ({ ...b, frontPhoto: versions.get(b.id) })));
   const engine = readFileSync(ENGINE_PATH, "utf8");
   if (!engine.includes(DATA_SCRIPT_TAG)) {
     return new Response("Vault engine template is missing its data-script tag.", { status: 500 });

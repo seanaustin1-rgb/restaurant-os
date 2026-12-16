@@ -75,6 +75,7 @@ export default async function SpiritVaultAdminPage() {
           >
             Create a Flight
           </Link>
+          <Link className="text-sm text-copper-soft" href="/admin/spirit-vault/photos">Bottle photos</Link>
         </div>
         <p className="mt-1 text-sm text-muted">
           {role.restaurant?.name ?? "Your bar"} - edit dossiers, add your voice, and publish. Published records go live

@@ -19,6 +19,7 @@ const isPublicRoute = createRouteMatcher([
   // (e.g. /vault/account) must stay Clerk-protected by default. The staff placemat
   // (/vault/flights/[id]/placemat) additionally enforces its own staff-role check.
   "/vault",
+  "/vault/photo",
   "/vault/flights(.*)",
   // Member sign-in + code redemption (the page is public; the redeem action is auth-gated).
   "/vault/join(.*)",

@@ -540,7 +540,7 @@ function makeBatchSpirit(config){
   const flavor = config.flavor || {Sweet:5,Oak:5,Spice:5,Fruit:4,Smoke:1,Earth:3,Herbal:2};
 
   return {
-    id:config.id,
+    id:config.id, photoVersion:config.photoVersion,
     schemaVersion:'spirit-v1',
     recordStatus:config.recordStatus || 'draft',
     publicationStatus:config.publicationStatus || 'draft',
@@ -869,6 +869,19 @@ const BOTTLES = REVIEW_MODE
 
 const LIQUID = {bourbon:'#8a4d12', scotch:'#a3611e', tequila:'#cfc9b8', rum:'#5f3410'};
 
+document.addEventListener('error',function(event){
+ const img=event.target;
+ if(!(img instanceof HTMLImageElement) || !img.hasAttribute('data-front-silo')) return;
+ const cls=img.classList.contains('hero-bottle')?'hero-bottle':'vcard-bottle';
+ img.outerHTML=bottleSVG(img.dataset.frontSilo,cls==='hero-bottle'?116:74).replace('<svg','<svg class="'+cls+'"');
+},true);
+function frontImage(b,cls){
+ if(!b.photoVersion || !/^[a-z0-9-]+$/.test(b.id)) return '';
+ const q=new URLSearchParams({slug:b.id,v:b.photoVersion,size:cls==='vcard-bottle'?'thumb':'full'});
+ const code=new URLSearchParams(location.search).get('k');
+ if(code)q.set('k',code);
+ return '<img data-front-silo="'+encodeURIComponent(b.silo)+'" loading="lazy" alt="" class="'+cls+'" style="border-radius:6px;object-fit:contain" src="/vault/photo?'+q.toString()+'">';
+}
 function bottleSVG(silo, h){
   const liq = LIQUID[silo] || '#8a4d12';
   const blancoOp = silo==='tequila' ? '0.45' : '0.92';
@@ -1108,7 +1121,7 @@ function renderDetail(i){
   document.getElementById('detailBody').innerHTML = `
     <div class="hero">
       <div class="hero-cat">— ${b.cat} —</div>
-      <div class="hero-bottle-wrap">${bottleSVG(b.silo,116).replace('<svg','<svg class="hero-bottle"')}</div>
+      <div class="hero-bottle-wrap">${frontImage(b,'hero-bottle') || bottleSVG(b.silo,116).replace('<svg','<svg class="hero-bottle"')}</div>
       <div class="hero-name">${b.name}</div>
       <div class="hero-distillery">${b.distillery}</div>
       <div class="hero-chips">${chips}</div>
@@ -1317,7 +1330,7 @@ function renderVault(){
   document.getElementById('vaultGrid').innerHTML = list.map(({b,i})=>`
     <div class="vcard" onclick="navTo(${i})">
       <span class="vstatus ${b.status[0].k}"></span>
-      ${bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
+      ${frontImage(b,'vcard-bottle') || bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
       <div class="vn">${b.name}</div>
       <div class="vd">${b.cat}${guestText(b.proof) && b.proof !== '—' ? ` · ${b.proof} Proof` : ''}<br>${b.price} · ${b.age}</div>
     </div>`).join('')

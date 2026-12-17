@@ -77,6 +77,7 @@ export default async function SpiritVaultAdminPage() {
           >
             Create a Flight
           </Link>
+          <Link className="text-sm text-copper-soft" href="/admin/spirit-vault/photos">Bottle photos</Link>
           <Link className="text-sm text-copper-soft" href="/admin/spirit-vault/flights">Manage &amp; print flights</Link>
         </div>
         <p className="mt-1 text-sm text-muted">

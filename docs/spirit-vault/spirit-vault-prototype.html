@@ -869,12 +869,18 @@ const BOTTLES = REVIEW_MODE
 
 const LIQUID = {bourbon:'#8a4d12', scotch:'#a3611e', tequila:'#cfc9b8', rum:'#5f3410'};
 
+document.addEventListener('error',function(event){
+ const img=event.target;
+ if(!(img instanceof HTMLImageElement) || !img.hasAttribute('data-front-silo')) return;
+ const cls=img.classList.contains('hero-bottle')?'hero-bottle':'vcard-bottle';
+ img.outerHTML=bottleSVG(img.dataset.frontSilo,cls==='hero-bottle'?116:74).replace('<svg','<svg class="'+cls+'"');
+},true);
 function frontImage(b,cls){
  if(!b.photoVersion || !/^[a-z0-9-]+$/.test(b.id)) return '';
  const q=new URLSearchParams({slug:b.id,v:b.photoVersion,size:cls==='vcard-bottle'?'thumb':'full'});
  const code=new URLSearchParams(location.search).get('k');
  if(code)q.set('k',code);
- return '<img loading="lazy" alt="" class="'+cls+'" style="border-radius:6px;object-fit:contain" src="/vault/photo?'+q.toString()+'">';
+ return '<img data-front-silo="'+encodeURIComponent(b.silo)+'" loading="lazy" alt="" class="'+cls+'" style="border-radius:6px;object-fit:contain" src="/vault/photo?'+q.toString()+'">';
 }
 function bottleSVG(silo, h){
   const liq = LIQUID[silo] || '#8a4d12';

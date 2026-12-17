@@ -19,7 +19,11 @@ export default async function Photos() {
       },
       frontPhoto: { select: { version: true } },
     },
+  }).catch((error: unknown) => {
+    if ((error as { code?: string })?.code === "P2021") return null;
+    throw error;
   });
+  if (!rows) return <main className="p-5">Bottle photo storage is awaiting setup.</main>;
   const bottles = rows
     .map(({ slug, definition: d, frontPhoto }) => ({
       slug,

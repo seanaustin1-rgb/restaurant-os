@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { menuStaff } from "@/lib/spirit-vault/printed-menu.server";
+import { menuStaff } from "@/lib/spirit-vault/photo-staff.server";
 import { notFound } from "next/navigation";
 import Uploader from "./Uploader";
 export const dynamic = "force-dynamic";

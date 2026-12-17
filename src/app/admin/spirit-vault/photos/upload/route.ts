@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { menuStaff } from "@/lib/spirit-vault/printed-menu.server";
+import { menuStaff } from "@/lib/spirit-vault/photo-staff.server";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 export const runtime = "nodejs";

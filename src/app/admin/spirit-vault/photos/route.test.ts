@@ -20,7 +20,7 @@ vi.mock("@/lib/prisma", () => ({
     },
   },
 }));
-vi.mock("@/lib/spirit-vault/printed-menu.server", () => ({
+vi.mock("@/lib/spirit-vault/photo-staff.server", () => ({
   menuStaff: m.staff,
 }));
 vi.mock("@/lib/spirit-vault/vault-access", () => ({

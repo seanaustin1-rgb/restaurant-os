@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import BatchImport from "./BatchImport";
+import { sendPhoto } from "./photo-batch";
 const pilot = "https://bottle360-pilot.vercel.app";
 type Bottle = { slug: string; name: string; version?: string };
 export default function Uploader({ bottles }: { bottles: Bottle[] }) {
@@ -56,6 +58,9 @@ export default function Uploader({ bottles }: { bottles: Bottle[] }) {
     preview(u);
     return () => URL.revokeObjectURL(u);
   }, [file]);
+  function saved(slug: string, version: string) {
+    setRows((old) => old.map((b) => (b.slug === slug ? { ...b, version } : b)));
+  }
   async function save() {
     if (!file || !selected || busy) return;
     if (
@@ -66,30 +71,20 @@ export default function Uploader({ bottles }: { bottles: Bottle[] }) {
     setBusy(true);
     say("Uploading…");
     try {
-      const q = new URLSearchParams({ slug: selected.slug });
-      if (selected.version) q.set("replace", selected.version);
-      const res = await fetch("/admin/spirit-vault/photos/upload?" + q, {
-        method: "POST",
-        body: file,
-        headers: { "x-vault-photo": "front" },
-        redirect: "error",
-      });
-      const result = await res.json();
-      if (!res.ok || !result.version) {
-        say(result.error || "Upload failed. Try again.");
-        return;
-      }
-      setRows((old) =>
-        old.map((r) => (r.slug === id ? { ...r, version: result.version } : r)),
-      );
+      const version = await sendPhoto(file, selected);
+      saved(id, version);
       say("Uploaded " + selected.name + ". You can return to Bottle360.");
       if (incoming)
         window.opener?.postMessage({ type: "b360:saved", slug: id }, pilot);
       setFile(undefined);
       choose("");
       receive(false);
-    } catch {
-      say("Upload not confirmed. Check your connection and staff sign-in.");
+    } catch (err) {
+      say(
+        err instanceof Error
+          ? err.message
+          : "Upload not confirmed. Check your connection and staff sign-in.",
+      );
     } finally {
       setBusy(false);
     }
@@ -100,6 +95,10 @@ export default function Uploader({ bottles }: { bottles: Bottle[] }) {
         {rows.filter((r) => !r.version).length} missing in this Vault. Guests
         see photos on published listings.
       </p>
+      {!incoming && (
+        <BatchImport bottles={rows} busy={busy} lock={setBusy} saved={saved} />
+      )}
+      <h2 className="font-display text-xl">Single photo</h2>
       <p role="status" className="text-copper-soft">
         {status}
       </p>

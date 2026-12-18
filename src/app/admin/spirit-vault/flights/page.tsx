@@ -3,6 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
+import { MenuPrintNotice } from "@/components/spirit-vault/MenuPrintNotice";
+import { FlightQueueNotice } from "@/components/spirit-vault/FlightQueueNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +82,9 @@ export default async function SpiritFlightsPage() {
         </div>
       </div>
 
+      <MenuPrintNotice restaurantId={role.restaurantId} />
+      <FlightQueueNotice restaurantId={role.restaurantId} />
+
       <div className="overflow-hidden rounded-lg border border-line">
         <table className="w-full text-sm">
           <thead>
@@ -104,6 +109,7 @@ export default async function SpiritFlightsPage() {
                   <Link href={`/admin/spirit-vault/flights/${flight.id}`} className="text-ink-text hover:text-copper-soft">
                     {flight.name}
                   </Link>
+                  <a className="block py-2 text-sm text-copper-soft" target="_blank" rel="noopener" href={`/vault/flights/${flight.id}/placemat?layout=echo`}>Print Echo placemat ↗</a>
                   {flight.description && <div className="mt-1 line-clamp-1 text-xs text-muted">{flight.description}</div>}
                 </td>
                 <td className="tnum px-3 py-2 text-muted">{flight._count.items}</td>

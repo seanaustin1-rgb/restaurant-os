@@ -1,5 +1,6 @@
 "use client";
 
+import {flightSize,menuFlight,ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, Plus, Trash2, X } from "lucide-react";
@@ -19,7 +20,6 @@ export interface FlightPourOption {
   pourLabel: string;
   pourSizeOz: number;
   priceUsd: number;
-  oneOzPriceUsd: number;
   suggestedBites: string[];
 }
 
@@ -77,7 +77,10 @@ export function SpiritFlightCreateForm({
 
   const pourById = useMemo(() => new Map(pours.map((pour) => [pour.spiritPourId, pour])), [pours]);
   const selectedIds = useMemo(() => new Set(selected.map((item) => item.spiritPourId)), [selected]);
-  const total = selected.reduce((sum, item) => sum + (pourById.get(item.spiritPourId)?.oneOzPriceUsd ?? 0), 0);
+  const chosen = selected.map(item => pourById.get(item.spiritPourId));
+  const valid = chosen.filter((p):p is FlightPourOption => !!p && p.priceUsd>0 && p.pourSizeOz>0);
+  const quote = selected.length <= 4 && valid.length === selected.length ? menuFlight(valid) : null;
+  const serving = ozLabel(flightSize(selected.length));
 
   function add(pour: FlightPourOption) {
     if (selectedIds.has(pour.spiritPourId) || selected.some((item) => item.venueSpiritId === pour.venueSpiritId)) return;
@@ -115,7 +118,7 @@ export function SpiritFlightCreateForm({
     setSelected((items) => items.map((item) => (item.spiritPourId === spiritPourId ? { ...item, bites } : item)));
   }
 
-  function save() {
+  function save(printAfter = false) {
     setError(null);
     setSaved(null);
     const trimmedName = name.trim();
@@ -144,6 +147,11 @@ export function SpiritFlightCreateForm({
             ? await updateSpiritFlight({ id: flightId, name, description, status, items: payloadItems })
             : await createSpiritFlight({ name, description, status, items: payloadItems });
         setSaved(result);
+        if (printAfter) {
+          window.location.assign(`/vault/flights/${result.id}/placemat?layout=echo`);
+          return;
+        }
+        window.scrollTo({top:0,behavior:"smooth"});
         if (!isEdit) {
           setName("");
           setDescription("");
@@ -178,6 +186,7 @@ export function SpiritFlightCreateForm({
       {saved && (
         <div className="rounded-md border border-health-green/40 bg-health-green/10 px-3 py-2 text-sm text-health-green">
           {isEdit ? "Saved changes." : "Created flight."} Generated price: {money(saved.totalPriceUsd)}
+          <a className="ml-3 underline" target="_blank" rel="noopener" href={`/vault/flights/${saved.id}/placemat?layout=echo`}>Print Echo placemat ↗</a>
         </div>
       )}
 
@@ -210,7 +219,7 @@ export function SpiritFlightCreateForm({
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Why you curated these together and what they express as a group — the experience beyond four 1 oz tastes. Shown on the placemat and guest page."
+            placeholder="Why you curated these together and what they express as a group — the experience beyond individual tastes. Shown on the placemat and guest page."
             className="mt-1 w-full rounded-md border border-line bg-ink px-2 py-1.5 text-sm text-ink-text outline-none placeholder:text-muted/70 focus:border-copper-soft"
           />
         </label>
@@ -220,7 +229,7 @@ export function SpiritFlightCreateForm({
         <section className="space-y-3">
           <div>
             <h2 className="text-sm font-medium text-ink-text">Vault pours</h2>
-            <p className="mt-1 text-xs text-muted">Each selected spirit contributes a 1 oz flight pour.</p>
+            <p className="mt-1 text-xs text-muted">Choose 2–4 pours, ¾ oz each. Includes the 15% tasting premium, rounded up to $0.50.</p>
           </div>
           <div className="overflow-hidden rounded-lg border border-line">
             <table className="w-full text-sm">
@@ -228,7 +237,7 @@ export function SpiritFlightCreateForm({
                 <tr className="border-b border-line bg-surface text-left text-[11px] uppercase tracking-wider text-muted">
                   <th className="px-3 py-2 font-medium">Spirit</th>
                   <th className="px-3 py-2 font-medium">Source pour</th>
-                  <th className="px-3 py-2 font-medium">1 oz</th>
+                  <th className="px-3 py-2 font-medium">Menu pour</th>
                   <th className="px-3 py-2 font-medium"></th>
                 </tr>
               </thead>
@@ -244,7 +253,7 @@ export function SpiritFlightCreateForm({
                       <td className="px-3 py-2 text-muted">
                         {pour.pourLabel} - {money(pour.priceUsd)}
                       </td>
-                      <td className="tnum px-3 py-2 text-muted">{money(pour.oneOzPriceUsd)}</td>
+                      <td className="tnum px-3 py-2 text-muted">{pour.pourSizeOz} oz</td>
                       <td className="px-3 py-2 text-right">
                         <button
                           type="button"
@@ -269,16 +278,16 @@ export function SpiritFlightCreateForm({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-sm font-medium text-ink-text">Flight build</h2>
-                <p className="mt-1 text-xs text-muted">{selected.length} selected</p>
+                <p className="mt-1 text-xs text-muted">{selected.length} selected · {serving} each</p>
               </div>
               <div className="text-right">
                 <div className="text-[11px] uppercase tracking-wider text-muted">Generated price</div>
-                <div className="tnum text-xl text-copper-soft">{money(total)}</div>
+                <div className="tnum text-xl text-copper-soft">{quote ? money(quote.total) : "Check menu price"}</div>
               </div>
             </div>
 
             <div className="mt-4 space-y-3">
-              {selected.length === 0 && <p className="text-sm text-muted">Add 2-4 spirits from the vault.</p>}
+              {selected.length === 0 && <p className="text-sm text-muted">Add 2–4 spirits from the vault.</p>}
               {selected.map((item, index) => {
                 const pour = pourById.get(item.spiritPourId);
                 if (!pour) return null;
@@ -287,7 +296,7 @@ export function SpiritFlightCreateForm({
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="text-sm text-ink-text">{pour.name}</div>
-                        <div className="text-xs text-muted">1 oz - {money(pour.oneOzPriceUsd)}</div>
+                        <div className="text-xs text-muted">{serving} · {quote ? money(quote.amounts[index]) : "Check price"}</div>
                       </div>
                       <div className="flex gap-1">
                         <button type="button" onClick={() => move(index, -1)} title="Move up" className="h-7 w-7 rounded border border-line text-muted hover:text-copper-soft">
@@ -321,13 +330,16 @@ export function SpiritFlightCreateForm({
 
             <button
               type="button"
-              onClick={save}
+              onClick={() => save()}
               disabled={pending || deleting || !name.trim() || selected.length < 2}
               className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-copper-dim bg-copper/10 px-4 py-2 text-sm text-copper-soft hover:bg-copper/20 disabled:opacity-50"
             >
               {pending ? "Saving..." : isEdit ? "Save changes" : "Create flight"}
               {!pending && <Check size={14} />}
             </button>
+            <button type="button" disabled={pending || deleting || !name.trim() || selected.length < 2}
+              className="mt-2 w-full rounded-md bg-copper-soft px-4 py-3 text-sm font-semibold text-ink disabled:opacity-50"
+              onClick={() => save(true)}>{status==="PUBLISHED" ? "Save published flight" : "Save flight"} &amp; open Echo placemat</button>
 
             {isEdit && (
               <button

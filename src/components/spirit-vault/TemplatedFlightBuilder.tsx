@@ -19,6 +19,12 @@ export function TemplatedFlightBuilder({ pours, templates }: { pours: FlightPour
     const more = templates.filter((t) => !t.launch);
     return (
       <div className="space-y-6">
+        <button
+          onClick={() => setChoice("blank")}
+          className="w-full rounded-lg border border-copper-dim bg-copper/10 px-4 py-3 text-sm text-copper-soft hover:border-copper-dim hover:text-copper-soft"
+        >
+          Build your own · 2–4 pours →
+        </button>
         <div>
           <h2 className="font-display text-lg text-ink-text">Start from a template</h2>
           <p className="mt-1 text-sm text-muted">
@@ -35,12 +41,7 @@ export function TemplatedFlightBuilder({ pours, templates }: { pours: FlightPour
           </div>
         )}
 
-        <button
-          onClick={() => setChoice("blank")}
-          className="w-full rounded-lg border border-dashed border-line px-4 py-3 text-sm text-muted hover:border-copper-dim hover:text-copper-soft"
-        >
-          Or build from scratch →
-        </button>
+
       </div>
     );
   }

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import type { SpiritLifecycleStatus } from "@prisma/client";
-import { updateSpirit } from "@/app/admin/spirit-vault/actions";
+import { saveSpirit } from "@/app/admin/spirit-vault/actions";
 
 const FLAVOR_AXES = ["Sweet", "Oak", "Spice", "Fruit", "Smoke", "Earth", "Herbal"] as const;
 const STATUSES: SpiritLifecycleStatus[] = ["DRAFT", "REVIEWED", "PUBLISHED"];
@@ -98,7 +98,7 @@ export function SpiritEditForm({ initial }: { initial: SpiritEditInitial }) {
     setSaved(false);
     startTransition(async () => {
       try {
-        await updateSpirit({
+        const result = await saveSpirit({
           id: initial.id,
           whyWeCarry: nullIfBlank(whyWeCarry),
           seanShort: nullIfBlank(seanShort),
@@ -112,6 +112,7 @@ export function SpiritEditForm({ initial }: { initial: SpiritEditInitial }) {
           recordStatus,
           publicationStatus,
         });
+        if (result.error) { setError(result.error); return; }
         setSaved(true);
       } catch (e) {
         setError(errMsg(e));

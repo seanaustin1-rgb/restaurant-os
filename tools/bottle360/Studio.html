@@ -1,0 +1,957 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101716"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/icon.png"><title>Bottle360 · OutFront</title>
+<style>
+*{box-sizing:border-box}body{background:#101716;color:#f6f1e5;font:15px/1.5 system-ui;margin:0}main{max-width:1080px;margin:auto;padding:22px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,footer{padding:14px 0;border-bottom:1px solid #34433f}small,h3,header{font:bold 12px system-ui;letter-spacing:1.7px;text-transform:uppercase;color:#d9ae79}h1{font:normal 44px Georgia;margin:26px 0 6px}p,footer{color:#bbcac6;margin:6px 0 16px}.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;margin-top:24px}section{background:#192321;padding:20px;border:1px solid #34433f;border-radius:16px}canvas{width:100%;height:min(53vh,540px);object-fit:contain;background:radial-gradient(#34433e,#111917);border-radius:10px;touch-action:none;cursor:grab}button,input,select{background:#101817;color:inherit;border:1px solid #51615b;padding:10px;border-radius:7px;font:inherit;min-width:0}button,select{cursor:pointer}button:hover{border-color:#efbf89}input,select{width:100%}input[type=range]{accent-color:#dcaf78;padding:0}label{display:block;flex:1;color:#ccd7d1;font-size:14px;margin:7px 0}button:disabled{opacity:.42;cursor:default}.gold{background:#efc18b;color:#17211f;font-weight:650;width:100%;margin:7px 0}#msg{color:#f6d6a6;min-height:44px;font-size:14px}#file{border:1px dashed #c99f74;padding:14px}summary{cursor:pointer;color:#edc897}details{margin-top:14px}footer{font-size:13px}video{position:fixed;width:1px;opacity:0;pointer-events:none}@media(max-width:720px){.grid{grid-template-columns:1fr}main,section{padding:13px}canvas{height:36vh}h1{font-size:34px}}
+[hidden]{display:none!important}#batch article label{min-width:75px}#jobs span{color:#efc18b}input[type=checkbox]{width:auto;accent-color:#efc18b}fieldset{border:1px solid #51615b;border-radius:10px;margin:12px 0;padding:10px}legend{color:#efc18b}
+input,select{font-size:16px}button,.pick{min-height:44px}.pick{display:block;padding:12px;text-align:center;background:#eec18a;border-radius:10px;color:#13211d;font-weight:650;cursor:pointer}.pick input{position:absolute;width:1px;height:1px;opacity:0;padding:0}.pick:focus-within{outline:2px solid white}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick+label{background:#263632;color:#f4d3ac;border:1px solid #78644c}#delivery{position:sticky;bottom:0;background:#233d35;padding:12px;border-radius:12px;z-index:4}#delivery button{margin:4px}section{min-width:0}video{pointer-events:none;left:0;top:0}header{font-size:10px;letter-spacing:1px}#switch{font-size:13px}h1{margin-top:15px}main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}@media(max-width:720px){canvas{height:32svh}section{padding:12px}.grid{gap:12px;margin-top:10px}h1{font-size:32px}h3{margin:7px 0}p{font-size:14px}.pick{font-size:15px}}
+#vid{position:static;display:block;width:100%;height:30svh;object-fit:contain;opacity:1;background:#111}#vid[hidden]{display:none}#abortRun{width:100%}</style>
+<main><header>OutFront &nbsp; / &nbsp; Studio <span>Studio · v0.12.11</span><button id="switch">Batch studio</button></header><style>
+#qnav,#photos .pair{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+#qnav button,#photos .pair>*{flex:1;min-width:0}
+#qnav button[aria-pressed=true],#photos .gold{background:#efc18b;color:#101716;font-weight:700}
+#photos{max-width:600px;margin:auto;padding:14px}
+#photos h2{font:28px Georgia;margin:5px 0}
+#photos small,#phMsg{color:#efc18b}
+#phList{max-height:42svh;overflow:auto;display:grid;gap:6px}
+#phList button{text-align:left;overflow-wrap:anywhere}
+#phList .phRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#phList .phRow .gold{padding:0 14px}
+#phTitle{overflow-wrap:anywhere}
+#phEdit{scroll-margin-top:10px}
+#phList small{display:block}
+#phBox{position:relative;width:min(100%,30svh);aspect-ratio:2/3;margin:auto}
+#phBox #phVideo{position:static;opacity:1;visibility:visible;inset:auto}
+#phBox video,#phBox canvas{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px}
+#phGuide{position:absolute;inset:7% 15%;border:2px dashed #ffdda3;box-shadow:0 0 0 1px #0006;border-radius:12px;pointer-events:none}
+#phGuide:before{content:"";display:block;border-left:1px dashed #ffdda399;height:100%;margin-left:50%}
+#photos button:disabled{opacity:.5}
+#photos .pick{position:relative;overflow:hidden}
+#photos .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#phMsg{margin:6px 0;overflow-wrap:anywhere}
+#photos output{display:block;font-size:13px;color:#c2d1cc}
+</style>
+<nav id=qnav><button id=phTab aria-pressed=false>Quick Photo</button><button id=rotTab aria-pressed=true>360° video</button></nav>
+<section id=photos hidden>
+<div id=phFind>
+<h2>Quick Photo</h2>
+<output id=phCount></output><button class=gold hidden id=phMore style="width:100%;margin-top:8px"></button>
+<div class=pair><button id=phMissing>Missing photos</button><button id=phSaved>Saved / Retake</button></div>
+<input id=phQuery type=search placeholder="Search bottle name or Vault ID" aria-label="Search bottle name or Vault ID">
+<button id=phAdd style="margin-top:8px;width:100%">+ Add a bottle</button><p id=phMsg role=status></p>
+<button class=gold id=phLast hidden style="width:100%;margin-bottom:10px"></button><div id=phList></div>
+<button id=phExport style="width:100%;margin-top:14px" disabled>Prepare photo ZIP</button>
+<button id=phRepeat hidden style="width:100%">Back up all again</button><div id=phDelivery class=pair hidden><button id=phShare>Share ZIP</button><button id=phDownload>Download ZIP</button></div>
+<button id=phUndo hidden style="width:100%;margin-top:8px">Undo last export</button>
+<details style="margin:12px 0"><summary>Already saved earlier photos to Drive?</summary>
+<p>Check that all pending photos are in Drive first. This clears the pending list only. Originals stay in Saved / Retake.</p>
+<button id=phPrior>Mark all pending as exported</button></details><output>Save & Next stores photos in this browser. Upload to Vault sends one photo for staff confirmation. Export a backup before clearing browser data.</output>
+</div>
+<div id=phEdit hidden>
+<button id=phBack>‹ Bottles</button>
+<h2 id=phTitle></h2><output id=phId></output>
+<div class=pair><button id=phStart>Open camera</button><label class=pick>Choose photo<input type=file id=phFile accept="image/*"></label></div><div id=phBox hidden><video id=phVideo muted playsinline autoplay></video><canvas id=phCanvas width=960 height=1440 hidden></canvas><div id=phGuide></div></div>
+<button id=phVault hidden class=gold style="width:100%;margin:10px 0">Upload to Vault</button><button id=phNext class=gold hidden style="width:100%;margin:8px 0">Next bottle</button><button id=phOne hidden style="width:100%">Share or download photo</button><p id=phHint role=status></p>
+<button id=phSnap class=gold hidden style="width:100%">Take photo</button>
+<div id=phAdjust hidden><label>Zoom · drag photo to center<input id=phZoom type=range min=1 max=4 value=1 step=.01></label><button class=gold id=phSave style="width:100%">Save &amp; Next</button></div>
+
+<label id=phNative class=pick hidden>Use phone camera<input type=file id=phCapture accept="image/*" capture=environment></label>
+</div></section>
+
+<div id=rotation12>
+<h1>Bottle360</h1><p>Film one steady turn with a little extra at each end.</p><div id=inputs class=actions><label class=pick>Choose video<input type=file id=file accept="video/*,.mov,.mp4,.webm"></label><label class=pick>Record video<input type=file id=camera accept="video/*" capture="environment"></label></div><p id=clip>Practice mode · Try dragging the bottle.</p><button id=original hidden>Save original video</button><p hidden></p>
+<section id="batch" hidden>
+<h3>Batch studio</h3><p>Choose up to 10 clips. Use one steady turn starting at the front label, or enter start and end seconds for each clip. Blank end uses the full clip. Each frame uses a centered portrait crop.</p>
+<label>Add videos<input type=file multiple accept="video/*,.mov,.webm,.mp4" id=multi></label>
+<div class=row><label>Frames per new spin<select id=nframes><option selected>24</option><option>36</option><option>48</option></select></label><button id=clear>Clear queue</button></div>
+<fieldset><legend>Bottle outline · v0.12.11 pilot</legend><label><input type=checkbox id="qauto" checked> Center and fit the full turn</label><label><input type=checkbox id="qcut" checked> Remove outside background</label><label>Edge contrast · lower for faint edges<input type=range min=8 max=70 value=28 id="qtol"></label></fieldset><div id=jobs></div>
+<p id=summary role=status></p>
+<button class=gold id=run>Process waiting clips</button>
+<div class=row><button id=cancel disabled>Stop after clip</button><button id=download>Prepare completed ZIP</button></div>
+<p id=notice role=status></p>
+<small>Local session · Save before closing</small>
+</section>
+<div class=grid><section>
+<div class=row><h3 id=mode>Practice bottle</h3><span id=angle></span></div>
+<p id=result role=status style="color:#ffd9a6" hidden></p><video id=vid muted playsinline preload=auto></video><canvas id=view width=600 height=900 tabindex=0 aria-label="Bottle preview. Drag or use arrow keys to rotate"></canvas>
+<input type=range id=spin min=0 max=35 value=0 aria-label="Rotation frame">
+<div class=row><button id=play>Play</button><button id=front>Set front</button><button id=reset>Front view</button></div>
+<label>Inspection zoom<input type=range id=zoom min=1 max=3 step=.1 value=1></label>
+<small>Drag to turn · double tap to reset</small>
+</section><section>
+<h3>01 &nbsp; Source</h3>
+
+<label>Spirit Vault · search by name or ID<input id=sku autocomplete="off" value="practice-bottle"></label><datalist id=catalog></datalist>
+<h3>02 &nbsp; One complete turn</h3>
+<input type=range id=seek min=0 max=1 step=.01 value=0 disabled aria-label="Video timeline">
+<div class=row><button id=markA disabled>Mark start</button><span id=time>0.00 s</span><button id=markB disabled>Mark end</button></div>
+<div class=row><label>Start (s)<input id=a type=number min=0 step=.01 value=0></label><label>End (s)<input id=b type=number min=0 step=.01 value=0></label><label>Frames<select id=count><option selected>24</option><option>36</option><option>48</option></select></label></div>
+<fieldset><legend>Bottle outline · v0.12.11 pilot</legend><label><input type=checkbox id="auto" checked> Center and fit the full turn</label><label><input type=checkbox id="cut" checked> Remove outside background</label><label>Edge contrast · lower for faint edges<input type=range min=8 max=70 value=28 id="tol"></label></fieldset><label><input type=checkbox id=raw> Show original video before extraction</label><details id=controls><summary>Manual crop · turn off auto fit first</summary>
+<label>Crop size<input type=range id=size min=25 max=100 value=100></label>
+<label>Horizontal position<input type=range id=x min=0 max=100 value=50></label>
+<label>Vertical position<input type=range id=y min=0 max=100 value=50></label>
+</details><button id=build class=gold disabled>Extract rotation</button>
+<button hidden id=abortRun>Cancel extraction</button><progress hidden id=progress style="width:100%;accent-color:#efc18b"></progress><div id=msg role=status>Try dragging the sample. Choose a video to process your bottle.</div>
+<h3>03 &nbsp; Review and save</h3><button class=gold id=save>Prepare practice ZIP</button>
+<button id=demo>Load practice bottle</button>
+</section></div>
+<details><summary>How to film a bottle</summary><p>Use a fixed phone, soft side lights and a plain backdrop. Center the bottle on the turntable. Lock exposure and focus. Shoot vertically at 1080p, preferably H.264 MP4. Leave space for the widest angle. Film slightly more than one turn at steady speed. Mark the same recognizable label position at both ends. Inspect the full spin before saving.</p></details>
+<footer>Echo’s Reserve · Internal pilot <span>Videos stay on this device</span></footer><aside id=delivery hidden><span id=packed></span><div><button id=share>Share / Save to Files</button><button id=direct>Download ZIP</button><button id=dismiss>Close</button></div></aside></div></main>
+
+<script>
+const $=id=>document.getElementById(id),v=$('vid'),c=$('view'),g=c.getContext('2d'),num=id=>Number($(id).value),say=t=>$('msg').textContent=t;
+const ids=["123-organic-anejo","135-east-hyogo-dry-gin","1800-anejo","1800-blanco","1800-reposado","adictivo-reposado","agavales-reposado","aman-blanco","amaro-montenegro","angels-envy-port-finish-bourbon","angostura-white-oak-rum","aperol","averna","barr-hill-tom-cat","basil-hayden-dark-rye","basil-hayden-golden-rye","belvedere-organic","blantons-original-single-barrel","bluecoat-american-dry-gin","bluecoat-barrel-aged","boatyard-double-gin","bombay-sapphire-london-dry-gin","bombergers-declaration","bookers-bourbon","boondocks-6-year-american-whiskey","boyd-blair-potato","braulio","browne-nw-botanical","buffalo-trace-kentucky-straight-bourbon","bulleit-10-year","bulleit-bottled-in-bond","bulleit-bourbon-frontier-whiskey","bulleit-rye","bumbu-dark","calumet-farm-8-year-bourbon","campari","canadian-club-1858","carlo-alberto-riserva","casa-mariol-blanc","casa-mariol-negre","casamigos-anejo","casamigos-blanco","casamigos-reposado","charles-goodnight-texas-straight-bourbon","chicken-cock-5-year","chicken-cock-double-oak-bourbon","chicken-cock-island-rye","chicken-cock-ryeteous-rye","chicken-cock-small-batch-bourbon","chicken-cock-straight-rye","chopin-potato","cinzano-1757","cinzano-rosso","citadelle-original","citadelle-rouge","crimson-cask-scotch","crop-meyer-lemon","crop-spiced-pumpkin","crown-royal-deluxe","cynar","dead-rabbit-irish-whiskey","dewars-white-label","diplomatico-extra-anejo","diplomatico-mantuano","diplomatico-reserva-exclusiva","don-fulano-anejo","don-fulano-blanco-fuerte","don-q-151","don-q-double-aged-cognac","don-q-gran-reserva-xo","don-ramon-anejo","don-ramon-punta-diamante-reposado","double-cross-vodka","dubonnet-rouge","eagle-rare-10-year-bourbon","el-jimador-anejo","el-jimador-blanco","el-jimador-cristalino","el-jimador-reposado","el-luchador-blanco","el-luchador-reposado","elijah-craig-small-batch","elijah-craig-straight-rye","elvis-the-king-straight-rye","empress-1908-indigo","fabbri-amarena-cherry-gin","fabbri-marendry","fabbrizii-amaro","fabbrizii-rusagni","fernet-branca","few-straight-bourbon","fiddler-georgia-heartwood","fiddler-toasted","figenza-fig","fords-london-dry","fords-sloe-gin","fosforo-mezcal","four-walls-whiskey","galliano-laperitivo","gin-mare-mediterranean-gin","glendalough-rose-gin","goslings-black-seal","granja-mezcal","gray-whale-gin","green-spot-single-pot-still","grey-goose","haavaldsen-aquavit","haavaldsen-kimerud-botanical","haavaldsen-kimerud-pink","haku","heaven-hill-bottled-in-bond","hemingway-rye-signature-edition","hendricks-gin","hendricks-oasium","hendricks-orbium","herradura-anejo","herradura-blanco","herradura-reposado","herradura-ultra","hidden-still-spiced","horse-soldier-small-batch-bourbon","hypatia-rubi","il-tramonto-limoncello","ironclad-honey-cask","ironclad-monitor-blend","ironclad-small-batch-bourbon","jack-daniels-old-no-7","jack-daniels-single-barrel","jack-daniels-triple-mash","jameson-black-barrel","jameson-distillers-batch","jameson-original","jeffersons-small-batch-bourbon","jeffersons-straight","jeptha-creed-6-year-wheated","jeptha-creed-bottled-in-bond","jeptha-creed-four-grain","jim-beam-white","johnnie-walker-green-15","johnnie-walker-red-label","kasama-7-year","ketel-one","kinsey-chardonnay-cask","knob-creek-single-barrel-9-year","knob-creek-small-batch","la-copa-extra-seco","lalo-blanco","legent-bourbon","lighthouse-gin","lo-fi-gentian","loch-lomond-original-single-malt","luxardo-bitter-bianco","macallan-12-double-cask","maison-peyrat-moko","makers-mark-46","makers-mark-cask-strength","makers-mark-original","market-alley-gin","mash-bill-kentucky-straight","mcconnells-irish-whiskey","mcqueen-and-the-violet-fog","melvale-straight-rye","mi-campo-blanco","mi-campo-reposado","michters-us1-american","michters-us1-single-barrel-rye","michters-us1-small-batch-bourbon","michters-us1-sour-mash","middle-west-2xbbl-bourbon-solera","middle-west-2xbbl-wheated-sherry-cask","middle-west-pumpernickel","middle-west-straight-rye","middle-west-wheated-bourbon","mijenta-blanco","mijenta-maestra-2","milagro-cristalino","milagro-reposado","milagro-silver","monkey-47-schwarzwald-dry-gin","monkey-shoulder-blended-malt-scotch","mount-gay-black-barrel","myers-original-dark","new-riff-bib","new-riff-single-barrel-bourbon","nolets-silver","nonino-quintessentia","nonino-riserva","old-elk-blended-straight-bourbon","old-fitzgerald-7-bib","old-forester-1870","old-forester-1897-bottled-in-bond","old-forester-1910","old-forester-1920","old-forester-rye-100-proof","old-forester-signature-100","old-forester-single-barrel-barrel-strength-rye","old-grand-dad","old-overholt-rye","papas-pilar-blonde","papas-pilar-dark-rye-barrel","papas-pilar-sherry-cask","patron-silver","penelope-barrel-strength","penelope-cigar-blend","penelope-project-x-oloroso","penelope-valencia","penelope-wheated","planteray-3-stars","planteray-stiggins-fancy-pineapple","pomela-pomelo","porters-orchard-gin","porters-tropical-old-tom","prairie-organic-cucumber","prairie-organic-gin","principe-de-los-apostoles-mate-gin-rosa","rebel-bottled-in-bond","rebel-small-batch-reserve","redbreast-12","rey-supremo-rosa","roku-japanese-gin","ron-batran-12","rupes-amaro","sagamore-cask-strength-rye","sagamore-double-oak","sagamore-manhattan-finish","sagamore-rye","santaleza-blanco","seagrams-7-crown","seagrams-vo","sipsmith-london-dry-gin","skelly-reposado","spatola-sweet","st-george-baller-single-malt","st-george-botanivore-gin","st-george-breaking-entering","st-george-dry-rye-reposado-gin","st-george-valley","stoli","stonestreet-founders-edition-bourbon","suntory-toki","sweet-gwendoline-french-gin","tanqueray-london-dry","tarquins-blood-orange-gin","terralta-reposado","the-botanist-islay-dry-gin","the-dubliner","the-glenlivet-12-year-old","tita-dona-celia-reposado","titos-handmade","tomatin-12-year","tomatin-dualchas","tres-agaves-organic-blanco","vigo-amaro","whistlepig-10-year-rye","whistlepig-15-year","whistlepig-piggyback-6-year-bourbon","whistlepig-piggyback-6-year-rye","whistlepig-snout-to-tail-10-year-bourbon","widow-jane-10-year","widow-jane-12-year","widow-jane-applewood-aged-rye","wild-turkey-101","wild-turkey-81","willett-pot-still-reserve","willett-small-batch-bourbon","willett-small-batch-rye","woodford-reserve-distillers-select","woodford-reserve-double-oaked","woodford-reserve-rye","zaya-gran-reserva-16","zumbador-anejo","zumbador-blanco","zumbador-reposado"];
+$('catalog').innerHTML=ids.map(i=>'<option value="'+i+'"></option>').join('');
+let sample=false,frames=[],idx=0,timer,url,busy=false,practice=true,valid=false,settings;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+let archive,sourceFile;
+$('original').onclick=async()=>{if(navigator.canShare?.({files:[sourceFile]})){try{await navigator.share({files:[sourceFile]});return}catch(e){if(e.name==='AbortError')return}}
+let link=document.createElement('a');link.href=url;link.download=sourceFile.name;link.click()};
+function offer(name,files){
+ archive=new File([zip(files)],name,{type:'application/zip'});
+ $('packed').textContent=name+' · '+(archive.size/1048576).toFixed(1)+' MB';
+ $('share').hidden=!navigator.canShare?.({files:[archive]});$('delivery').hidden=false
+}
+$('share').onclick=async()=>{try{await navigator.share({files:[archive]});if(!id)nextBottle('ZIP shared.')}catch(e){if(e.name!=='AbortError')$('packed').textContent='Use Download ZIP to save this file.'}}
+$('direct').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(archive);a.download=archive.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);nextBottle('ZIP download requested.')}
+$('dismiss').onclick=()=>{$('delivery').hidden=true;archive=null}
+
+const bottleLabels={"blantons-original-single-barrel":"Blanton's Original Single Barrel","middle-west-2xbbl-bourbon-solera":"Middle West 2XBBL Bourbon Solera","middle-west-2xbbl-wheated-sherry-cask":"Middle West 2XBBL Wheated Sherry Cask","hemingway-rye-signature-edition":"Hemingway Rye Whiskey (Signature Edition)","widow-jane-12-year":"Widow Jane 12 Year","widow-jane-10-year":"Widow Jane 10 Year","calumet-farm-8-year-bourbon":"Calumet Farm Small Batch Bourbon","woodford-reserve-double-oaked":"Woodford Reserve Double Oaked","ironclad-small-batch-bourbon":"Ironclad Small Batch Bourbon","eagle-rare-10-year-bourbon":"Eagle Rare 10 Year","loch-lomond-original-single-malt":"Loch Lomond Original Single Malt","charles-goodnight-texas-straight-bourbon":"Charles Goodnight Texas Straight Bourbon","angels-envy-port-finish-bourbon":"Angel's Envy Port Finished Bourbon","green-spot-single-pot-still":"Green Spot Single Pot Still","chicken-cock-double-oak-bourbon":"Chicken Cock Double Oak","stonestreet-founders-edition-bourbon":"Stonestreet Founder's Edition","chicken-cock-small-batch-bourbon":"Chicken Cock Small Batch Bourbon","jeffersons-small-batch-bourbon":"Jefferson's Very Small Batch Bourbon","rebel-bottled-in-bond":"Rebel 100 6 Year Bottled-in-Bond (Single Barrel)","horse-soldier-small-batch-bourbon":"Horse Soldier Signature Small Batch Bourbon","elijah-craig-straight-rye":"Elijah Craig Straight Rye","the-glenlivet-12-year-old":"The Glenlivet 12 Year Old","new-riff-single-barrel-bourbon":"New Riff Single Barrel Bourbon","heaven-hill-bottled-in-bond":"Heaven Hill Bottled-in-Bond","elijah-craig-small-batch":"Elijah Craig Small Batch","bulleit-bottled-in-bond":"Bulleit Bottled-in-Bond","chicken-cock-ryeteous-rye":"Chicken Cock Ryeteous Blonde","whistlepig-piggyback-6-year-rye":"WhistlePig PiggyBack 6 Year Rye","widow-jane-applewood-aged-rye":"Widow Jane Applewood Aged Rye","michters-us1-small-batch-bourbon":"Michter's US*1 Small Batch Bourbon","willett-pot-still-reserve":"Willett Pot Still Reserve","middle-west-wheated-bourbon":"Middle West Wheated Bourbon","basil-hayden-dark-rye":"Basil Hayden Dark Rye","legent-bourbon":"Legent Kentucky Straight Bourbon","boondocks-6-year-american-whiskey":"Boondocks 6 Year Straight Bourbon Whiskey","suntory-toki":"Suntory Toki","tomatin-dualchas":"Tomatin Dualchas","makers-mark-cask-strength":"Maker's Mark Cask Strength","few-straight-bourbon":"FEW Straight Bourbon","old-elk-blended-straight-bourbon":"Old Elk Blended Straight Bourbon","jameson-black-barrel":"Jameson Black Barrel","buffalo-trace-kentucky-straight-bourbon":"Buffalo Trace Kentucky Straight Bourbon","bulleit-bourbon-frontier-whiskey":"Bulleit Bourbon (Frontier Whiskey)","woodford-reserve-rye":"Woodford Reserve Kentucky Straight Rye","woodford-reserve-distillers-select":"Woodford Reserve Distiller's Select","monkey-shoulder-blended-malt-scotch":"Monkey Shoulder Blended Malt Scotch","jack-daniels-triple-mash":"Jack Daniel's Triple Mash","elvis-the-king-straight-rye":"Elvis \"The King\" Straight Rye Whiskey","st-george-baller-single-malt":"St. George Baller Single Malt","ironclad-honey-cask":"Ironclad Hampton Roads Honey Cask","ironclad-monitor-blend":"Ironclad Monitor Blend","makers-mark-46":"Maker's Mark 46","new-riff-bib":"New Riff Bottled-in-Bond","old-forester-signature-100":"Old Forester Signature 100 Proof","old-grand-dad":"Old Grand-Dad Bottled-in-Bond","penelope-project-x-oloroso":"Penelope Project X · Oloroso Sherry Cask","penelope-valencia":"Penelope Valencia","penelope-wheated":"Penelope Wheated","rebel-small-batch-reserve":"Rebel Small Batch Reserve","wild-turkey-101":"Wild Turkey 101","wild-turkey-81":"Wild Turkey 81","bulleit-rye":"Bulleit Rye","chicken-cock-straight-rye":"Chicken Cock Kentucky Straight Rye","jack-daniels-old-no-7":"Jack Daniel's Old No. 7","jim-beam-white":"Jim Beam White Label","knob-creek-small-batch":"Knob Creek Small Batch","makers-mark-original":"Maker's Mark Kentucky Straight","middle-west-pumpernickel":"Middle West Spirits Straight Rye Whiskey, Dark Pumpernickel","middle-west-straight-rye":"Middle West Ported Pumpernickel Rye","old-overholt-rye":"Old Overholt Straight Rye","sagamore-cask-strength-rye":"Sagamore Spirit Cask Strength Rye","st-george-breaking-entering":"St. George Spirits Breaking & Entering American Whiskey","whistlepig-10-year-rye":"WhistlePig 10 Year","crimson-cask-scotch":"Compass Box Crimson Casks","crown-royal-deluxe":"Crown Royal Deluxe","dead-rabbit-irish-whiskey":"The Dead Rabbit Irish Whiskey","dewars-white-label":"Dewar's White Label","four-walls-whiskey":"Four Walls Bartender's Blend","jameson-original":"Jameson Original","johnnie-walker-red-label":"Johnnie Walker Red Label","kinsey-chardonnay-cask":"Kinsey Chardonnay Cask","mcconnells-irish-whiskey":"McConnell's 5 Year Old","melvale-straight-rye":"Melvale Straight Rye","tomatin-12-year":"Tomatin 12 Year Old","whistlepig-piggyback-6-year-bourbon":"WhistlePig PiggyBack 6 Year Bourbon","canadian-club-1858":"Canadian Club Original 1858","seagrams-7-crown":"Seagram's 7 Crown","seagrams-vo":"Seagram's VO","1800-blanco":"1800 Blanco","aman-blanco":"Aman Blanco","casamigos-blanco":"Casamigos Blanco","el-jimador-blanco":"El Jimador Blanco","el-luchador-blanco":"El Luchador Blanco","herradura-blanco":"Herradura Silver","herradura-ultra":"Herradura Ultra Cristalino Añejo","lalo-blanco":"Lalo Blanco","mi-campo-blanco":"Mi Campo Blanco","mijenta-blanco":"Mijenta Blanco","mijenta-maestra-2":"Mijenta Maestra Selection No. 2","milagro-silver":"Milagro Silver","patron-silver":"Patrón Silver","rey-supremo-rosa":"Rey Supremo Gran Reserve Blanco Rosa","santaleza-blanco":"Santaleza Blanco","tres-agaves-organic-blanco":"Tres Agaves Organic Blanco","zumbador-blanco":"Zumbador Blanco","1800-reposado":"1800 Reposado","adictivo-reposado":"Adictivo Reposado","agavales-reposado":"Agavales Reposado","casamigos-reposado":"Casamigos Reposado","don-ramon-punta-diamante-reposado":"Don Ramón Punta Diamante Reposado","el-jimador-reposado":"El Jimador Reposado","el-luchador-reposado":"El Luchador Reposado","herradura-reposado":"Herradura Reposado","mi-campo-reposado":"Mi Campo Reposado","milagro-reposado":"Milagro Reposado","skelly-reposado":"Skelly Reposado","terralta-reposado":"Terralta Reposado","tita-dona-celia-reposado":"Tita Doña Celia Reposado","zumbador-reposado":"Zumbador Reposado","123-organic-anejo":"123 Organic Añejo (Tres)","1800-anejo":"1800 Añejo","casamigos-anejo":"Casamigos Añejo","don-fulano-anejo":"Don Fulano Añejo","don-ramon-anejo":"Don Ramón Añejo","el-jimador-anejo":"El Jimador Añejo","el-jimador-cristalino":"El Jimador Cristalino","herradura-anejo":"Herradura Añejo","milagro-cristalino":"Milagro Añejo Cristalino","zumbador-anejo":"Zumbador Añejo","fosforo-mezcal":"Fósforo Ensamble","granja-mezcal":"Granja Nómada Espadín","135-east-hyogo-dry-gin":"135° East Hyōgo Dry Gin","barr-hill-tom-cat":"Barr Hill Tom Cat","bluecoat-barrel-aged":"Bluecoat Barrel Finished","boatyard-double-gin":"Boatyard Double Gin","bombay-sapphire-london-dry-gin":"Bombay Sapphire London Dry Gin","the-botanist-islay-dry-gin":"The Botanist Islay Dry Gin","citadelle-original":"Citadelle Original Dry Gin","citadelle-rouge":"Citadelle Rouge","empress-1908-indigo":"Empress 1908 Indigo Gin","fabbri-amarena-cherry-gin":"Fabbri Amarena Cherry Gin","fabbrizii-rusagni":"Fabbrizii Rusagni Gin","fords-london-dry":"Fords London Dry Gin","fords-sloe-gin":"Fords Sloe Gin No. 02","gin-mare-mediterranean-gin":"Gin Mare Mediterranean Gin","glendalough-rose-gin":"Glendalough Rose Gin","gray-whale-gin":"Gray Whale Gin","haavaldsen-kimerud-botanical":"Kimerud Botanical Gin","haavaldsen-kimerud-pink":"Kimerud Pink","hendricks-gin":"Hendrick's Gin","hendricks-oasium":"Hendrick's Oasium","hendricks-orbium":"Hendrick's Orbium","lighthouse-gin":"Lighthouse Gin","market-alley-gin":"Market Alley Gin","mcqueen-and-the-violet-fog":"McQueen and the Violet Fog Gin","monkey-47-schwarzwald-dry-gin":"Monkey 47 Schwarzwald Dry Gin","nolets-silver":"Nolet's Silver Dry Gin","porters-orchard-gin":"Porter's Orchard Gin","porters-tropical-old-tom":"Porter's Tropical Old Tom","prairie-organic-gin":"Prairie Organic Gin","principe-de-los-apostoles-mate-gin-rosa":"Príncipe de los Apóstoles Mate Gin Rosa","roku-japanese-gin":"Roku Japanese Gin","sipsmith-london-dry-gin":"Sipsmith London Dry Gin","st-george-botanivore-gin":"St. George Botanivore Gin","st-george-dry-rye-reposado-gin":"St. George Dry Rye Reposado Gin","st-george-valley":"St. George Valley Gin","sweet-gwendoline-french-gin":"Sweet Gwendoline French Gin","tanqueray-london-dry":"Tanqueray London Dry Gin","tarquins-blood-orange-gin":"Tarquin's Cornish Sunshine Blood Orange Gin","bluecoat-american-dry-gin":"Bluecoat American Dry Gin","browne-nw-botanical":"Browne NW Botanical Gin","angostura-white-oak-rum":"Angostura White Oak Rum","bumbu-dark":"Bumbu The Original (Dark)","diplomatico-mantuano":"Diplomático Mantuano","diplomatico-extra-anejo":"Diplomático Extra Añejo","don-q-151":"Don Q 151","don-q-double-aged-cognac":"Don Q Double Aged Cognac Cask Finish","goslings-black-seal":"Goslings Black Seal Rum","kasama-7-year":"Kasama 7 Year Small Batch Rum","maison-peyrat-moko":"Maison Peyrat Moko Dark Rum","mount-gay-black-barrel":"Mount Gay Black Barrel","planteray-3-stars":"Planteray 3 Stars","planteray-stiggins-fancy-pineapple":"Planteray Stiggins’ Fancy Pineapple","don-q-gran-reserva-xo":"Don Q Gran Reserva Añejo XO","hidden-still-spiced":"Hidden Still Spiced Rum","myers-original-dark":"Myers's Original Dark Rum","papas-pilar-blonde":"Papa's Pilar Blonde Rum","papas-pilar-dark-rye-barrel":"Papa's Pilar Dark Rum · Rye Barrel Finish","papas-pilar-sherry-cask":"Papa's Pilar Dark Rum · Sherry Cask Finish","ron-batran-12":"Ron Botran No. 12 Reserva","zaya-gran-reserva-16":"Zaya Gran Reserva 16","belvedere-organic":"Belvedere Organic","boyd-blair-potato":"Boyd & Blair Potato Vodka","chopin-potato":"Chopin Potato Vodka","crop-meyer-lemon":"Crop Organic Meyer Lemon","crop-spiced-pumpkin":"Crop Organic Spiced Pumpkin","double-cross-vodka":"Double Cross Vodka","figenza-fig":"Figenza Mediterranean Fig Vodka","grey-goose":"Grey Goose Vodka","haku":"Haku Japanese Vodka","ketel-one":"Ketel One Vodka","pomela-pomelo":"Pomela Pomelo Vodka","prairie-organic-cucumber":"Prairie Organic Cucumber","stoli":"Stoli Vodka","titos-handmade":"Tito's Handmade Vodka","averna":"Averna Amaro Siciliano","braulio":"Braulio Amaro Alpino","cynar":"Cynar Artichoke Amaro","fabbrizii-amaro":"Fabbrizii Amaro","fernet-branca":"Fernet-Branca Fernet","hypatia-rubi":"Hypatia Rubi","lo-fi-gentian":"Lo-Fi Gentian Amaro","amaro-montenegro":"Montenegro Amaro","nonino-quintessentia":"Nonino Quintessentia Amaro","nonino-riserva":"Nonino Amaro Riserva","rupes-amaro":"Rupes Amaro","vigo-amaro":"Vigo Amaro","aperol":"Aperol Aperitivo","campari":"Campari Bitter","dubonnet-rouge":"Dubonnet Rouge","fabbri-marendry":"Fabbri Marendry","galliano-laperitivo":"Galliano L'Aperitivo","luxardo-bitter-bianco":"Luxardo Bitter Bianco","cinzano-1757":"Cinzano 1757 Vermouth di Torino Rosso","carlo-alberto-riserva":"Riserva Carlo Alberto Red Vermouth","casa-mariol-blanc":"Casa Mariol Vermut Blanc","casa-mariol-negre":"Casa Mariol Vermut Negre","cinzano-rosso":"Cinzano Rosso","la-copa-extra-seco":"González Byass La Copa Extra Seco","spatola-sweet":"Spatola Sweet Vermouth","haavaldsen-aquavit":"Haavaldsen Aquavit","il-tramonto-limoncello":"Il Tramonto Limoncello","bombergers-declaration":"Bomberger's Declaration","fiddler-georgia-heartwood":"Fiddler Georgia Heartwood Bourbon","fiddler-toasted":"Fiddler Toasted Bourbon","jeffersons-straight":"Jefferson's Bourbon (Blend of Straight Bourbons)","mash-bill-kentucky-straight":"Mash Bill Kentucky Straight Bourbon","old-fitzgerald-7-bib":"Old Fitzgerald Bottled in Bond 7 Year","penelope-cigar-blend":"Penelope Cigar Sessions: Chapter 2","willett-small-batch-bourbon":"Willett Family Estate Small Batch Bourbon 4 Year","basil-hayden-golden-rye":"Basil Hayden Golden Rye","chicken-cock-island-rye":"Chicken Cock Island Rye","michters-us1-single-barrel-rye":"Michter’s US★1 Single Barrel Kentucky Straight Rye","whistlepig-15-year":"WhistlePig 15 Year Estate Oak Rye","willett-small-batch-rye":"Willett Family Estate Small Batch Rye 4 Year","jack-daniels-single-barrel":"Jack Daniel's Single Barrel Select","michters-us1-american":"Michter's US*1 American Whiskey","michters-us1-sour-mash":"Michter's US*1 Sour Mash","johnnie-walker-green-15":"Johnnie Walker Green Label 15 Year","the-dubliner":"The Dubliner Irish Whiskey","jameson-distillers-batch":"Jameson Distiller's Batch","redbreast-12":"Redbreast 12 Year Single Pot Still"};
+const bottleName=k=>bottleLabels[k]||k.replaceAll('-',' ');
+const simplify=t=>t.normalize('NFD').toLowerCase().replace(/['’★*\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function attachPicker(field){
+ const pane=document.createElement('div');
+ field.parentElement.after(pane);
+ pane.style='overflow-wrap:anywhere;max-height:220px;overflow-y:auto;display:grid;gap:5px';
+ function refresh(){
+  pane.replaceChildren();
+  const q=field.value.trim();
+  if(!q||q.startsWith('practice-'))return;
+  if(ids.includes(q)){pane.textContent=bottleName(q);return}
+  const parts=simplify(q).split(' ');
+  const hits=ids.filter(k=>parts.every(t=>simplify(k+' '+bottleName(k)).includes(t)));
+  for(const k of hits.slice(0,12)){
+   const btn=document.createElement('button');btn.type='button';btn.style='text-align:left;white-space:normal;height:auto;min-height:44px';
+   btn.textContent=bottleName(k);
+   btn.onclick=()=>{if(field.disabled)return;field.value=k;field.dispatchEvent(new Event('input',{bubbles:true}));field.blur()};
+   pane.append(btn);
+  }
+  if(!hits.length)pane.textContent='No Vault match. Check the spelling or use a custom ID for review.';
+ }
+ field.addEventListener('input',refresh);
+ refresh();return refresh
+}
+const refreshBottle=attachPicker($('sku'));
+$('sku').oninput=()=>{$('delivery').hidden=true};
+function confirmBottles(keys){
+ return confirm('Does the label match?\n\n'+keys.map(k=>(ids.includes(k)?bottleName(k):'Unlisted bottle')+'\n'+k).join('\n\n')+'\n\nCancel to change your selection.')
+}
+
+function draw(){
+ let z=num('zoom'),w=c.width,h=c.height;
+ g.clearRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(z,z);g.translate(-w/2,-h/2);
+ if(frames.length)g.drawImage(frames[idx],0,0,w,h);
+ else if(valid&&v.readyState>=2)crop(g,w,h);
+ g.restore();$('spin').value=idx;$('angle').textContent=frames.length?Math.round(360*idx/frames.length)+'°':'Frame preview';
+}
+function turn(i){if(frames.length){idx=(i+frames.length)%frames.length;draw()}}
+function preview(){$('result').hidden=true;$('build').textContent='Extract rotation';$('delivery').hidden=true;fixed=null;stop();for(let f of frames)f.width=f.height=1;frames=[];idx=0;$('zoom').value=1;$('mode').textContent='Video preview';buttons();showRaw()}
+function buttons(){v.hidden=practice||!!frames.length;c.hidden=!v.hidden;$('original').disabled=busy;
+ for(let id of ['play','spin','front','reset','save'])$(id).disabled=busy||!frames.length;
+ for(let id of ['seek','markA','markB','build','a','b','count','size','x','y','tol','auto','cut','raw'])$(id).disabled=busy||!valid;
+ for(let id of ['file','camera','demo','sku','switch'])$(id).disabled=busy;
+}
+function ready(){idx=0;$('spin').max=frames.length-1;$('mode').textContent=practice?'Practice bottle':'Review spin';$('save').textContent=practice?'Prepare practice ZIP':'Prepare bottle ZIP';buttons();draw()}
+function demo(){$('result').hidden=true;$('original').hidden=true;$('clip').textContent='Practice mode · Try dragging the bottle.';$('delivery').hidden=true;
+ stop();for(let f of frames)f.width=f.height=1;valid=false;practice=true;$('file').value='';$('sku').value='practice-bottle';refreshBottle();$('zoom').value=1;
+ frames=Array.from({length:36},(_,i)=>{
+ let el=document.createElement('canvas');el.width=600;el.height=900;let d=el.getContext('2d'),t=i*Math.PI/18;
+ let fill=d.createLinearGradient(145,0,455,0);['#462110','#cb782a','#8b441b','#50200e'].forEach((a,j)=>fill.addColorStop(j/3,a));
+ d.fillStyle=fill;d.fill(new Path2D('M245 90H355V280 Q355 310 410 330 Q455 350 455 405 V790 Q455 830 410 830 H190 Q145 830 145 790 V405 Q145 350 190 330 Q245 310 245 280Z'));
+ d.fillStyle='#dfac66';d.fillRect(235,65,130,85);d.fillRect(145,435,310,290);d.fillStyle='#f5ead1';d.fillRect(145,442,310,276);
+ d.save();d.beginPath();d.rect(145,442,310,276);d.clip();d.translate(300+155*Math.sin(t),580);d.scale(Math.abs(Math.cos(t)),1);d.textAlign='center';d.fillStyle='#1a302c';d.font='bold 42px Georgia';d.fillText(Math.cos(t)>0?'RESERVE':'BATCH 01',0,0);d.font='21px system-ui';d.fillText('S T U D I O',0,50);d.restore();return el});
+ settings={sample:true};ready();say('Practice only. Load your own clip to begin.')
+}
+$('demo').onclick=demo;$('spin').oninput=()=>{stop();turn(num('spin'))};$('zoom').oninput=draw;
+$('play').onclick=()=>{if(timer)return stop();$('play').textContent='Pause';timer=setInterval(()=>turn(idx+1),4000/frames.length)};
+$('front').onclick=()=>{stop();frames=frames.slice(idx).concat(frames.slice(0,idx));if(settings?.frameCrops){settings.frameCrops=settings.frameCrops.slice(idx).concat(settings.frameCrops.slice(0,idx));settings.crop=settings.frameCrops[0]}turn(0);say('Front image set. Check the rotation before saving.')};
+$('reset').onclick=c.ondblclick=()=>{stop();$('zoom').value=1;turn(0)};
+let drag;c.onpointerdown=e=>{if(!frames.length)return;stop();c.setPointerCapture(e.pointerId);drag=[e.clientX,idx]};
+c.onpointermove=e=>{if(drag&&c.hasPointerCapture(e.pointerId))turn(drag[1]+Math.round((e.clientX-drag[0])*frames.length/c.clientWidth))};
+c.onlostpointercapture=()=>drag=null;c.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stop();turn(idx+(e.key==='ArrowRight'?1:-1))}};
+let fixed=null;
+function surface(w,h){
+ const el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d',{willReadFrequently:true})
+}
+// Bottle360 v0.12.11: paired exterior edge tracking with full-turn regularization.
+// All computation is local; no model weights or external dependencies.
+function quantile(a,q=.5){let b=Array.from(a).sort((x,y)=>x-y);return b[Math.max(0,Math.min(b.length-1,Math.round((b.length-1)*q)))]}
+function traceBottle(im,tol=28,hint=null){
+ const {width:W,height:H,data:p}=im,h=Math.min(H,455),w=Math.round(W*h/H);
+ if(w<80||h<140)throw Error('Bottle outline: clip too small.');
+ const rgb=new Float32Array(w*h*3),g=new Float32Array(w*h),e=new Float32Array(w*h);
+ // Box sampling + horizontal difference suppresses isolated sensor/compression noise.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let xx=Math.floor((x+.5)*W/w),yy=Math.floor((y+.5)*H/h);
+  let j=(y*w+x)*3;
+  for(let c=0;c<3;c++){let s=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   let a=4*(Math.min(H-1,Math.max(0,yy+dy))*W+Math.min(W-1,Math.max(0,xx+dx)))+c;s+=p[a];n++}rgb[j+c]=s/n}
+ }
+ for(let y=0;y<h;y++)for(let x=2;x<w-2;x++){
+  let j=(y*w+x)*3;g[y*w+x]=Math.max(...[0,1,2].map(c=>Math.abs(rgb[j+6+c]-rgb[j-6+c])));
+ }
+ for(let y=1;y<h-1;y++)for(let x=2;x<w-2;x++)e[y*w+x]=(g[(y-1)*w+x]+2*g[y*w+x]+g[(y+1)*w+x])/4;
+ const peak=(y,a,b)=>{let v=0,i=Math.round(a);for(let x=Math.max(3,Math.round(a));x<=Math.min(w-4,Math.round(b));x++)if(e[y*w+x]>v){v=e[y*w+x];i=x}return [i,v]};
+ // Find body boundaries by durable gradient peaks through the middle of the subject.
+ let votes=new Float32Array(w);
+ for(let y=Math.round(h*.32);y<h*.55;y++)for(let x=Math.round(w*.18);x<w*.82;x++)votes[x]+=Math.min(65,e[y*w+x]);
+ let pick=(a,b)=>{let k=Math.round(a);for(let x=k+1;x<=b;x++)if(votes[x]>votes[k])k=x;return k};
+ let l=pick(w*.18,w*.48),r=pick(w*.52,w*.82);
+ for(let x=Math.round(w*.18);x<l;x++)if(votes[x]>votes[l]*.43&&votes[x]>=votes[x-1]&&votes[x]>=votes[x+1]){l=x;break}
+ for(let x=Math.round(w*.82);x>r;x--)if(votes[x]>votes[r]*.43&&votes[x]>=votes[x-1]&&votes[x]>=votes[x+1]){r=x;break}
+ let cx=(l+r)/2,half=(r-l)/2;
+ if(half<w*.045||half>w*.31)throw Error('Bottle outline: no plausible centered body.');
+ let strength=[], left=[],right=[];
+ for(let y=0;y<h;y++){
+  let a=peak(y,cx-half*1.35,cx-w*.012),b=peak(y,cx+w*.012,cx+half*1.35);
+  left[y]=a[0];right[y]=b[0];strength[y]=Math.min(a[1],b[1]);
+ }
+ let top=-1;const high=Math.max(13,tol*.45);
+ for(let y=Math.round(h*.015);y<h*.35;y++)if(strength.slice(y,y+8).filter(v=>v>high).length>=6){top=y;break}
+ if(top<0)throw Error('Bottle outline: cannot find cap.');
+ while(top>2&&strength[top-1]>high*.55)top--;
+ // Base: strong paired body edge followed by sustained drop; reject isolated floor edges.
+ let bottom=-1;
+ for(let y=Math.round(Math.max(top+h*.40,h*.58));y<h*.78-9;y++){
+  let prev=quantile(strength.slice(y-15,y-2),.65),next=quantile(strength.slice(y,y+9),.65);
+  if(prev>22&&next<Math.max(13,prev*.40)&&strength.slice(y,y+9).filter(v=>v<Math.max(15,prev*.50)).length>=6){bottom=y-1}
+ }
+ if(hint!=null)bottom=hint;
+ if(bottom<top+h*.28)throw Error('Bottle outline: base is not distinct from carousel.');
+ // Refine at the last strong horizontal transition near the bottom. A shadow
+ // can retain side gradients below the glass; the actual base has a sharp edge.
+ const cross=(y,lo,hi)=>{let sum=0,n=0;for(let x=Math.round(lo);x<=hi;x++){
+  let j=((y-2)*w+x)*3,k=((y+2)*w+x)*3;
+  sum+=Math.max(Math.abs(rgb[j]-rgb[k]),Math.abs(rgb[j+1]-rgb[k+1]),Math.abs(rgb[j+2]-rgb[k+2]));n++;
+ }return sum/n};
+ let candidate=bottom,best=-1;
+ for(let y=Math.max(top+Math.round(h*.28),bottom-18);y<=Math.min(h-4,bottom+5);y++){
+  let val=cross(y,cx-half*.58,cx+half*.58)+(y-bottom)*.7;
+  if(val>best){best=val;candidate=y}
+ }
+ bottom=candidate+1;
+ let cap=top;best=-1;
+ for(let y=Math.max(2,top-4);y<top+6;y++){let val=cross(y,cx-half*.18,cx+half*.18);if(val>best){best=val;cap=y}}
+ top=cap;
+
+ // Dynamic programming follows coherent exterior gradients instead of internal label detail.
+ const path=dir=>{
+  let a=dir<0?Math.max(3,Math.round(cx-half*1.4)):Math.round(cx+w*.008);
+  let b=dir<0?Math.round(cx-w*.008):Math.min(w-4,Math.round(cx+half*1.4));
+  let n=b-a+1,N=bottom-top+1,back=new Int16Array(N*n),prev=new Float32Array(n),cur=new Float32Array(n);
+  const score=(y,x)=>{
+   let v=e[y*w+x],out=dir<0?cx-x:x-cx;
+   // Saturate bright internal edges; favor an outer candidate when gradients are comparable.
+   let u=(y-top)/(bottom-top),body=Math.max(0,Math.min(1,(u-.32)/.12,(.98-u)/.07));
+   let anchor=dir<0?l:r;
+   return Math.min(34,v)*.8+Math.min(v,8)*1.2+out*(v>7?.12:-.32)-body*Math.abs(x-anchor)*2.6;
+  };
+  for(let j=0;j<n;j++)prev[j]=score(top,a+j);
+  for(let k=1;k<N;k++){
+   let y=top+k;
+   for(let j=0;j<n;j++){
+    let best=-1e9,ix=j;
+    for(let i=Math.max(0,j-5);i<=Math.min(n-1,j+5);i++){let val=prev[i]-Math.abs(j-i)*4;if(val>best){best=val;ix=i}}
+    cur[j]=best+score(y,a+j);back[k*n+j]=ix;
+   }[prev,cur]=[cur,prev];
+  }
+  let j=0;for(let i=1;i<n;i++)if(prev[i]>prev[j])j=i;
+  let result=[];for(let k=N-1;k>=0;k--){result[top+k]=a+j;j=back[k*n+j]}
+  // 5-row median filters single-row excursions.
+  let copy=result.slice();for(let y=top;y<=bottom;y++)result[y]=quantile(copy.slice(Math.max(top,y-2),Math.min(bottom+1,y+3)));
+  return result
+ };
+ let L=path(-1),R=path(1);
+ // In the narrow neck, suppress spikes created by low-contrast backdrop reflections.
+ for(let side of [L,R]){
+  let copy=side.slice();for(let y=top+Math.round((bottom-top)*.12);y<top+(bottom-top)*.31;y++){
+   let med=quantile(copy.slice(Math.max(top,y-12),Math.min(bottom+1,y+13)));
+   if(e[y*w+Math.round(copy[y])]<12&&Math.abs(copy[y]-med)>2)side[y]=med;
+  }
+ }
+ return {w,h,top,bottom,L,R,cx,half};
+}
+function regularizeTurn(paths){
+ // Median heights anchor the turn; per-angle widths are preserved.
+ let top=quantile(paths.map(p=>p.top)),bottom=quantile(paths.map(p=>p.bottom));
+ for(let p of paths){
+  if(Math.abs(p.top-top)>p.h*.035||Math.abs(p.bottom-bottom)>p.h*.035)throw Error('Bottle silhouette varies too much. Check the carousel and framing.');
+ }
+ return paths.map((p,i)=>{
+  let neighbors=[paths[(i+paths.length-1)%paths.length],p,paths[(i+1)%paths.length]],L=[],R=[];
+  let neckCenter=q=>(q.L[q.top+Math.round((q.bottom-q.top)*.10)]+q.R[q.top+Math.round((q.bottom-q.top)*.10)])/2;
+  let nc=neckCenter(p);
+  // Blend only small contour deviations, do not replace real changes of perspective.
+  for(let y=p.top;y<=p.bottom;y++)for(let side of ['L','R']){
+   let x=p[side][y],m=quantile(neighbors.map(q=>q[side][Math.min(q.bottom,Math.max(q.top,y))]-q.cx))+p.cx;
+   let u=(y-p.top)/(p.bottom-p.top),v=Math.abs(x-m)<5?x*.58+m*.42:x;
+   if(u>.13&&u<.30){
+    let med=quantile(paths.map(q=>q[side][q.top+Math.round(u*(q.bottom-q.top))]-neckCenter(q)))+nc;
+    if(Math.abs(v-med)>2&&Math.abs(v-med)<15)v=med;
+   }
+   (side==='L'?L:R)[y]=v;
+  }
+  return {...p,L,R};
+ });
+}
+function expandPath(p,W,H){
+ let L=[],R=[],top=Math.round(p.top*H/p.h),bottom=Math.round((p.bottom+1)*H/p.h)-1;
+ for(let y=top;y<=bottom;y++){
+  let t=Math.max(p.top,Math.min(p.bottom,(y+.5)*p.h/H-.5)),a=Math.floor(t),b=Math.min(p.bottom,a+1),f=t-a;
+  L[y]=(p.L[a]*(1-f)+p.L[b]*f-.4)*W/p.w;
+  R[y]=(p.R[a]*(1-f)+p.R[b]*f+.4)*W/p.w;
+ }
+ return {L,R,top,bottom,left:Math.min(...L.filter(Number.isFinite)),right:Math.max(...R.filter(Number.isFinite))};
+}
+
+function readTrace(video,tol,hint=null){
+ const W=video.videoWidth||video.width,H=video.videoHeight||video.height;
+ const h=Math.min(H,910),w=Math.round(W*h/H),ctx=surface(w,h);
+ try{ctx.drawImage(video,0,0,w,h);return traceBottle(ctx.getImageData(0,0,w,h),tol,hint)}
+ finally{ctx.canvas.width=ctx.canvas.height=1}
+}
+function turnHints(paths){
+ const ok=paths.filter(Boolean);
+ if(ok.length<Math.ceil(paths.length*.75))throw Error('Bottle outline unclear across the turn.');
+ return {top:quantile(ok.map(p=>p.top)),bottom:quantile(ok.map(p=>p.bottom)),h:ok[0].h};
+}
+function needsRetry(p,hint){return !p||Math.abs(p.bottom-hint.bottom)>hint.h*.035}
+function finishedPaths(paths){
+ if(paths.some(p=>!p))throw Error('Bottle outline unclear. Adjust lighting or framing.');
+ return regularizeTurn(paths);
+}
+function measure(video,tol){
+ const W=video.videoWidth||video.width,H=video.videoHeight||video.height;
+ const r=expandPath(readTrace(video,tol),W,H);
+ return [r.left/W,r.top/H,(r.right+1)/W,(r.bottom+1)/H];
+}
+function fit(video,boxes){
+ let bounds=boxes[0].map((_,i)=>(i<2?Math.min:Math.max)(...boxes.map(b=>b[i]))*(i%2?video.videoHeight:video.videoWidth));
+ let [l,t,r,b]=bounds,h=Math.max(b-t,1.5*(r-l))/.86;
+ return [(l+r)/2-h/3,(t+b-h)/2,h/1.5,h]
+}
+function turnCrop(paths,W,H){
+ let rs=paths.map(p=>expandPath(p,W,H));
+ let h=Math.max(...rs.map(r=>Math.max(r.bottom-r.top+1,1.5*(r.right-r.left+1))))/.86;
+ return rs.map((r,i)=>{
+  let height=r.bottom-r.top+1,hh=Math.max(height/.86,1.5*(r.right-r.left+1)/.86);
+  const centerRows=[];for(let y=Math.round(r.top+height*.38);y<=r.top+height*.85;y++)centerRows.push((r.L[y]+r.R[y])/2);
+  let cx=quantile(centerRows);
+  return [cx-hh/3,(r.top+r.bottom+1-hh)/2,hh/1.5,hh];
+ });
+}
+// High-resolution edge refinement: a narrow, regularized search around the
+// turn-level contour. Keep the true photographed pixels, not synthesized glass.
+function refineContour(video,path){
+ const sourceW=video.videoWidth||video.width,sourceH=video.videoHeight||video.height;
+ const H=Math.min(1440,sourceH),W=Math.round(sourceW*H/sourceH);
+ let ctx=surface(W,H);
+ try{
+ ctx.drawImage(video,0,0,W,H);
+ const p=ctx.getImageData(0,0,W,H).data,r=expandPath(path,W,H);
+ const cornerLum=[];for(let y=Math.round(H*.08);y<H*.48;y+=12)for(let x of [Math.round(W*.10),Math.round(W*.90)]){let k=(y*W+x)*4;cornerLum.push((p[k]+p[k+1]+p[k+2])/3)}
+ const brightBackdrop=quantile(cornerLum)>140;
+ const scale=H/path.h,rad=Math.max(4,Math.round(scale*6)),N=r.bottom-r.top+1;
+ const rgb=(x,y,c)=>p[(Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x)))*4+c];
+ const contrast=(x,y,d)=>{let m=0;for(let c=0;c<3;c++){
+  let a=0,b=0;for(let dy=-1;dy<=1;dy++){a+=rgb(x-d,y+dy,c);b+=rgb(x+d,y+dy,c)}
+  m=Math.max(m,Math.abs(a-b)/3);
+ }return m};
+ const trace=(side,dir)=>{
+  let prior=Array.from({length:N},(_,i)=>r[side][r.top+i]),smooth=prior.map((_,i)=>{
+   let a=0,b=0;for(let j=-3;j<=3;j++){let weight=4-Math.abs(j);a+=weight*prior[Math.max(0,Math.min(N-1,i+j))];b+=weight}return a/b
+  });
+  let n=2*rad+1,previous=new Float32Array(n),next=new Float32Array(n),back=new Int16Array(n*N);
+  const score=(i,j)=>{
+   let x=Math.round(smooth[i])+j-rad,y=r.top+i,u=i/(N-1),delta=j-rad;
+   // Thin, nearly axial neck and body: favor edges stable over several rows.
+   let val=contrast(x,y,Math.max(1,Math.round(scale*.7)));
+   let broad=contrast(x,y,Math.max(2,Math.round(scale*1.5)));
+   let penalty=brightBackdrop?(u<.35?5.0:3.6):(u<.13?2.6:1.4);
+   // Bright backdrop has little reliable signal in clear glass, so do not
+   // chase weak internal reflections several pixels away from the predicted edge.
+   if(brightBackdrop&&u>.12&&u<.31&&Math.abs(delta)>scale*1.4)return -1e4-Math.abs(delta);
+   return Math.min(val,60)*.65+Math.min(broad,60)*.35-Math.abs(delta)*penalty;
+  };
+  for(let j=0;j<n;j++)previous[j]=score(0,j);
+  for(let i=1;i<N;i++){
+   let shift=Math.round(smooth[i])-Math.round(smooth[i-1]);
+   for(let j=0;j<n;j++){
+    let best=-Infinity,kbest=j;
+    for(let k=Math.max(0,j+shift-4);k<=Math.min(n-1,j+shift+4);k++){
+      let v=previous[k]-Math.abs(j+shift-k)*5;
+      if(v>best){best=v;kbest=k}
+    }
+    if(!Number.isFinite(best)){best=previous[j]-Math.abs(shift)*5;kbest=j}
+    next[j]=best+score(i,j);back[i*n+j]=kbest;
+   }
+   [previous,next]=[next,previous];
+  }
+  let k=0;for(let j=1;j<n;j++)if(previous[j]>previous[k])k=j;
+  let a=new Float32Array(N);
+  for(let i=N-1;i>=0;i--){a[i]=Math.round(smooth[i])+k-rad;k=back[i*n+k]}
+  // Robust vertical smoothing keeps real shoulder/cap transitions but removes staircase noise.
+  let result=[],radius=Math.max(2,Math.round(scale*2.0));
+  for(let i=0;i<N;i++){
+   let sum=0,den=0;
+   for(let j=-radius;j<=radius;j++){let ix=Math.max(0,Math.min(N-1,i+j)),weight=radius+1-Math.abs(j);sum+=a[ix]*weight;den+=weight}
+   result[r.top+i]=sum/den;
+  }
+  return result;
+ };
+ let L=trace('L',-1),R=trace('R',1);
+ for(let y=r.top;y<=r.bottom;y++)if(!Number.isFinite(L[y])||!Number.isFinite(R[y])||R[y]-L[y]<Math.max(2,W*.012))return expandPath(path,sourceW,sourceH);
+ if(H!==sourceH)return expandPath({w:W,h:H,L,R,top:r.top,bottom:r.bottom},sourceW,sourceH);
+ return {...r,L,R,left:Math.min(...L.filter(Number.isFinite)),right:Math.max(...R.filter(Number.isFinite))};
+ }finally{ctx.canvas.width=ctx.canvas.height=1}
+}
+
+function frame(ctx,video,w,h,box,remove,tol,tracked=null){
+ const W=video.videoWidth||video.width,H=video.videoHeight||video.height;
+ ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ if(remove){
+  const r=refineContour(video,tracked||readTrace(video,tol));
+  const sx=w/box[2],sy=h/box[3];
+  const px=x=>(x-box[0])*sx,py=y=>(y-box[1])*sy;
+  ctx.save();ctx.beginPath();
+  ctx.moveTo(px(r.L[r.top]),py(r.top));
+  for(let y=r.top;y<=r.bottom;y++)ctx.lineTo(px(r.L[y]),py(y));
+  for(let y=r.bottom;y>=r.top;y--)ctx.lineTo(px(r.R[y]),py(y));
+  ctx.closePath();ctx.clip();
+  ctx.drawImage(video,...box,0,0,w,h);ctx.restore();
+ }else{ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(video,...box,0,0,w,h)}
+}
+function crop(ctx,w,h){
+ const W=v.videoWidth,H=v.videoHeight,s=Math.min(W*1.5,H)*num('size')/100;
+ let manual=[(W-s/1.5)*num('x')/100,(H-s)*num('y')/100,s/1.5,s];
+ if(!busy&&$('raw').checked){
+  const scale=Math.min(w/W,h/H);ctx.drawImage(v,(w-W*scale)/2,(h-H*scale)/2,W*scale,H*scale);return
+ }
+ try{
+ const box=$('auto').checked?(fixed||fit(v,[measure(v,num('tol'))])):manual;
+ if(busy){frame(ctx,v,w,h,box,$('cut').checked,num('tol'));return}const out=surface(w,h);try{frame(out,v,w,h,box,$('cut').checked,num('tol'));ctx.drawImage(out.canvas,0,0)}finally{out.canvas.width=out.canvas.height=1}
+ }catch(e){if(busy)throw e;ctx.drawImage(v,...manual,0,0,w,h);say(e.message+' Showing manual preview.')}
+}
+
+$('camera').onchange=$('file').onchange=e=>{
+ let file=e.target.files[0];if(!file)return;sourceFile=file;$('original').hidden=false;e.target.value='';$('clip').textContent=file.name+' · Loading…';$('delivery').hidden=true;
+ practice=false;sample=file.name==='Practice.webm';valid=false;preview();$('sku').value='';refreshBottle();say('Opening video…');if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+ v.onerror=()=>{valid=false;preview();say('Cannot decode this clip. Try an H.264 MP4 in Edge or Chrome.')};
+ v.onloadedmetadata=()=>{if(practice)return;if(!Number.isFinite(v.duration)||!v.videoWidth)return say('Clip has no usable duration. Export as MP4.');
+ $('clip').textContent=file.name+' · '+v.duration.toFixed(1)+' seconds · '+v.videoWidth+' × '+v.videoHeight+' source';valid=true;v.currentTime=Math.min(.04,v.duration/2);$('b').value=$('seek').max=v.duration.toFixed(3);$('a').value=$('seek').value=0;$('time').textContent='0.00 s';preview();say('Select your bottle ID and mark one complete turn.')};
+ if(sample)sku.value='practice-video';v.src=url;v.load()
+};
+v.onloadeddata=showRaw;v.onseeked=showRaw;
+$('seek').oninput=()=>{preview();v.currentTime=num('seek');$('time').textContent=num('seek').toFixed(2)+' s'};
+$('markA').onclick=()=>{$('a').value=$('seek').value;preview()};$('markB').onclick=()=>{$('b').value=$('seek').value;preview()};
+for(let id of ['a','b','count','size','x','y','tol','auto','cut','raw'])$(id).oninput=preview;
+async function seekTo(t,video=v){
+ const start=Date.now()
+ if(Math.abs(video.currentTime-t)>.0001||video.readyState<2)video.currentTime=t
+ for(;;){
+ if(video.error)throw Error('Cannot decode video. Try H.264 MP4.')
+ if(video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime-t)<.05)return
+ if(Date.now()-start>8000)throw Error('Could not read frame at '+t.toFixed(2)+' s. Save the original and try an H.264 MP4.')
+ await new Promise(r=>setTimeout(r,32))
+ }
+}
+let abortRun=false,extracting=false;
+$('abortRun').onclick=()=>{abortRun=true};
+function notifyRun(text){
+ $('result').hidden=false;$('result').textContent=text;say(text)
+}
+function showRaw(){
+ if(!valid||busy||frames.length||v.readyState<2)return;v.hidden=true;c.hidden=false;
+ draw()
+}
+v.addEventListener('canplay',showRaw)
+v.addEventListener('loadeddata',()=>{for(let delay of [80,320,900])setTimeout(showRaw,delay)})
+v.addEventListener('seeked',()=>setTimeout(showRaw,75))
+$('build').onclick=async()=>{
+ if(busy)return;
+ const a=num('a'),b=num('b'),n=num('count');
+ if(!(a>=0&&b<=v.duration+.001&&b-a>=1)){notifyRun('Mark a start and end at least one second apart.');return}
+ let temp=[],warning='',started=performance.now(),last=started;
+ const show=(label,i)=>{notifyRun(label);$('build').textContent=label;$('progress').value=i}
+ const check=()=>{
+ if(abortRun)throw Error('Cancelled. Your clip and marks are still here.')
+ if(performance.now()-started>15000+(b-a)*1800||performance.now()-last>6500)throw Error('Video stalled at '+v.currentTime.toFixed(2)+' s. Try again with the screen active.')
+ }
+ try{
+ busy=extracting=true;abortRun=false;buttons();stop();$('raw').checked=false;$('progress').hidden=$('abortRun').hidden=false;$('progress').max=n;
+ show('Starting playback…',0);for(let f of frames)f.width=f.height=1;frames=[];idx=0;fixed=null;$('delivery').hidden=true;$('zoom').value=1;
+ v.muted=true;v.playsInline=true;v.pause();v.currentTime=a;
+ const interval=(b-a)/n;
+ v.playbackRate=Math.min(1,interval*10);
+ let playError;v.play().catch(e=>playError=e);
+ for(let i=0;i<n;i++){
+ const target=a+i*interval;
+ for(;;){
+ check();if(playError||v.error)throw Error('Playback failed. Check the source clip in Photos.');
+ if(!v.seeking&&v.readyState>=2&&v.currentTime>=target-.008)break;
+ await new Promise(r=>setTimeout(r,16))
+ }
+ if(v.currentTime>target+Math.max(.15,interval*.9))throw Error('Playback skipped frames. Try a slower turn with 24 frames.');
+ const h=Math.min(v.videoHeight,n<=24?1080:900),w=Math.max(1,Math.round(h*v.videoWidth/v.videoHeight)),ctx=surface(w,h);
+ ctx.drawImage(v,0,0,w,h);temp.push(ctx.canvas);last=performance.now();show('Captured '+(i+1)+' of '+n,i+1)
+ }
+ v.pause();
+ let W=temp[0].width,H=temp[0].height,scale=Math.min(W*1.5,H)*num('size')/100;
+ let box=[(W-scale/1.5)*num('x')/100,(H-scale)*num('y')/100,scale/1.5,scale];
+ let auto=$('auto').checked,cut=$('cut').checked,tol=num('tol');
+
+ let paths=null,boxes=null;
+ if(auto||cut){
+  paths=[];
+  for(let i=0;i<n;i++){check();show('Tracing '+(i+1)+' of '+n,i+1);
+   try{paths.push(readTrace(temp[i],tol))}catch(e){paths.push(null)}
+   last=performance.now();await new Promise(r=>setTimeout(r,0));
+  }
+  const hint=turnHints(paths);
+  for(let i=0;i<n;i++)if(needsRetry(paths[i],hint)){check();paths[i]=readTrace(temp[i],tol,hint.bottom);last=performance.now()}
+  paths=finishedPaths(paths);
+  if(auto)boxes=turnCrop(paths,W,H);
+ }
+ let out=[];
+ try{
+  for(let i=0;i<n;i++){
+   check();show('Finishing '+(i+1)+' of '+n,i+1);
+   let ctx=surface(720,1080);out.push(ctx.canvas);
+   frame(ctx,temp[i],720,1080,boxes?boxes[i]:box,cut,tol,paths?.[i]);temp[i].width=temp[i].height=1;
+   last=performance.now();await new Promise(r=>setTimeout(r,8));
+  }
+ }catch(e){for(let el of out)el.width=el.height=1;throw e}
+ frames=out;settings={a,b,auto,cut,tol,crop:boxes?boxes[0]:box,frameCrops:boxes||undefined,sourceSize:[v.videoWidth,v.videoHeight],processingSize:[W,H],maskVersion:cut?"0.11":undefined};$('auto').checked=auto;$('cut').checked=cut;
+ ready();$('mode').textContent=n+' frames ready';notifyRun(warning+(auto?'Centered. ':'')+(cut?'Background removed. ':'')+'Drag to turn or tap Play.');
+ $('mode').scrollIntoView({block:'start'});
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){let steps=0;$('play').textContent='Pause';timer=setInterval(()=>{turn(idx+1);if(++steps>=n)stop()},4000/n)}
+ }catch(e){frames=[];notifyRun('Stopped. '+e.message);$('msg').scrollIntoView({block:'center'})}
+ finally{v.pause();v.playbackRate=1;for(let f of temp)f.width=f.height=1;busy=extracting=false;$('progress').hidden=$('abortRun').hidden=true;$('build').textContent=frames.length?'Extract again':'Retry extraction';buttons()}
+}
+const enc=new TextEncoder(),u16=x=>[x&255,x>>>8&255],u32=x=>[...u16(x),...u16(x>>>16)];
+function zip(files){
+ let parts=[],central=[],offset=0;
+ for(let [name,data] of files){
+ let crc=-1;for(let b of data){crc^=b;for(let j=0;j<8;j++)crc=crc>>>1^((crc&1)?0xedb88320:0)}
+ let path=enc.encode(name),common=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(data.length),...u32(data.length),...u16(path.length),0,0];
+ let head=new Uint8Array([80,75,3,4,...common,...path]);parts.push(head,data);
+ central.push(80,75,1,2,20,0,...common,...Array(10).fill(0),...u32(offset),...path);offset+=head.length+data.length
+ }
+ return new Blob([...parts,new Uint8Array(central),new Uint8Array([80,75,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(central.length),...u32(offset),0,0])],{type:'application/zip'})
+}
+$('save').onclick=async()=>{
+ let id=practice?'practice-bottle':$('sku').value.trim();
+ if(!/^[a-z0-9][a-z0-9-]{0,99}$/.test(id)||id==='practice-bottle'&&!practice)return say('Choose a Vault ID or enter a lowercase ID using letters, numbers and hyphens.');
+ if(!practice&&!sample&&!confirmBottles([id]))return;
+ stop();busy=true;buttons();
+ try{
+ let files=[],names=[],seen=new Set();
+ for(let [i,el] of frames.entries()){
+ say('Saving '+(i+1)+' of '+frames.length);
+ let blob=await new Promise(r=>el.toBlob(r,'image/webp',.9));if(!blob)throw Error('Image export failed. Try 24 frames.');
+ let data=new Uint8Array(await blob.arrayBuffer()),name='spin/'+String(i).padStart(2,'0')+(blob.type==='image/webp'?'.webp':'.png');
+ seen.add(blob.size+'-'+data.slice(-128).join('.'));if(!i)files.push(['front'+name.slice(name.lastIndexOf('.')),data]);files.push([name,data]);names.push(name)
+ }
+ addViewer(files,names,id,seen,practice||sample,settings,frames[0].width,frames[0].height);
+ offer(id+'-360.zip',files);say('ZIP prepared. '+(seen.size<names.length?'Possible duplicate frames. Check for pauses. ':'')+'Extract and open preview.html.')
+ }catch(e){say(e.message)}finally{busy=false;buttons()}
+};
+function addViewer(files,names,id,seen,practice,settings,width,height){
+ files.push(['manifest.json',enc.encode(JSON.stringify({version:1,id,practice,possibleDuplicates:names.length-seen.size,catalogMatch:ids.includes(id),status:'review',width,height,poster:files[0][0],frames:names,settings},null,2))]);
+ files.push(['preview.html',enc.encode(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>${id}</title><body style="background:#192321;color:white;text-align:center;font:16px system-ui"><p>${id} · Drag to rotate</p><img id="b" style="width:96%;height:74vh;object-fit:contain;touch-action:none" draggable="false" src="${files[0][0]}"><p><input type="range" min="0" max="${names.length-1}" value="0" aria-label="Angle" id="r"></p><button id="home">Front</button><script>let f=${JSON.stringify(names)},x,j,pending=null,pre=f.map(s=>{let im=new Image();im.decoding="async";im.src=s;if(im.decode)im.decode().catch(()=>{});return im});function show(i){r.value=(i%f.length+f.length)%f.length;if(pending!==null)cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>{b.src=pre[+r.value].src;pending=null})}r.oninput=()=>show(+r.value);document.getElementById('home').onclick=()=>show(0);b.onpointerdown=e=>{x=e.clientX;j=+r.value;b.setPointerCapture(e.pointerId)};b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))show(j+Math.round((e.clientX-x)*f.length/Math.min(500,b.width)))}<\/script>`)]);
+}
+let jobs=[],running=false,cancelled=false;
+function update(){ $('delivery').hidden=true;
+ const done=jobs.filter(j=>j.files).length,failed=jobs.filter(j=>j.failed).length;
+ $('summary').textContent=jobs.length+' clips · '+done+' ready · '+failed+' need attention';
+ $('download').disabled=running||!done;$('run').disabled=running||!jobs.some(j=>!j.files);
+ $('cancel').disabled=!running;$('multi').disabled=running;$('clear').disabled=running||!jobs.length;
+ for(let name of ['nframes','qauto','qcut','qtol'])$(name).disabled=running;$('switch').disabled=running;
+ for(const j of jobs)for(const e of j.box.querySelectorAll('input,button'))e.disabled=running;
+}
+$('switch').onclick=()=>{
+ if(busy||running)return;stop();$('batch').hidden=!$('batch').hidden;document.querySelector('.grid').hidden=!$('batch').hidden;
+ $('switch').textContent=$('batch').hidden?'Batch studio':'Single bottle';update()
+}
+function add(file){
+ const box=document.createElement('article');box.style='border-top:1px solid #50645c;padding:14px 0;overflow-wrap:anywhere';
+ box.innerHTML='<strong></strong><div class=row><label style="flex:2;min-width:170px">Bottle ID<input autocomplete="off"></label><label>Start (s)<input type=number value=0 step=.01 min=0></label><label>End (s)<input type=number step=.01 min=0 placeholder="Full"></label></div><div class=row><span></span><button>Replace clip</button><button>Remove</button></div>';
+ const [id,start,end]=box.querySelectorAll('input'),[replace,remove]=box.querySelectorAll('button'),status=box.querySelector('span');
+ const j={file,box,id,start,end,status};
+ function reset(){j.files=null;j.failed=false;status.textContent='Waiting';update()}
+ function load(f){j.file=f;box.querySelector('strong').textContent=f.name;let base=f.name.replace(/\.[^.]+$/,'').toLowerCase();id.value=ids.includes(base)?base:base==='practice'?'practice-video':'';start.value=0;end.value='';reset()}
+ replace.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='video/*,.mov,.webm,.mp4';input.onchange=()=>{if(input.files[0]&&!running)load(input.files[0])};input.click()};
+ remove.onclick=()=>{jobs=jobs.filter(q=>q!==j);box.remove();update()};
+ id.oninput=start.oninput=end.oninput=reset;attachPicker(id);
+ jobs.push(j);$('jobs').append(box);load(file)
+}
+$('multi').onchange=e=>{let f=[...e.target.files];e.target.value='';if(jobs.length+f.length>10){$('notice').textContent='Limit of 10 clips. Select fewer files.';return}
+ $('notice').textContent='';f.forEach(add)}
+$('clear').onclick=()=>{if(jobs.some(j=>j.files)&&!confirm('Discard this queue and completed spins?'))return;jobs=[];$('jobs').replaceChildren();$('notice').textContent='';update()}
+$('cancel').onclick=()=>{cancelled=true;$('notice').textContent='Finishing current clip…'}
+function waitVideo(video,event,action){
+ return new Promise((resolve,reject)=>{
+ const ok=()=>finish(),fail=()=>finish(Error('Cannot read clip. Replace with H.264 MP4.')),timer=setTimeout(fail,15000);
+ function finish(err){clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',fail);err?reject(err):resolve()}
+ video.addEventListener(event,ok);video.addEventListener('error',fail);action()
+ })
+}
+async function processJob(j){
+ const video=document.createElement('video'),src=URL.createObjectURL(j.file),id=j.id.value.trim(),n=num('nframes');
+ video.muted=true;video.playsInline=true;video.preload='auto';document.body.append(video);
+ try{
+ await waitVideo(video,'loadeddata',()=>video.src=src);
+ let a=Number(j.start.value),b=j.end.value===''?video.duration:Number(j.end.value);
+ if(!(Number.isFinite(b)&&a>=0&&b<=video.duration+.001&&b-a>=1))throw Error('Check clip duration and start/end times.');
+ const W=video.videoWidth,H=video.videoHeight,h=Math.min(W*1.5,H),el=document.createElement('canvas');el.width=720;el.height=1080;
+ const auto=$('qauto').checked,cut=$('qcut').checked,tol=num('qtol'),box=[(W-h/1.5)/2,(H-h)/2,h/1.5,h];const ctx=el.getContext('2d',{willReadFrequently:true}),files=[],names=[],seen=new Set();
+ let paths=null,boxes=null;
+ if(auto||cut){
+  paths=[];
+  for(let i=0;i<n;i++){j.status.textContent='Tracing '+(i+1)+' / '+n;await seekTo(a+(b-a)*i/n,video);try{paths.push(readTrace(video,tol))}catch(e){paths.push(null)}}
+  const hint=turnHints(paths);
+  for(let i=0;i<n;i++)if(needsRetry(paths[i],hint)){await seekTo(a+(b-a)*i/n,video);paths[i]=readTrace(video,tol,hint.bottom)}
+  paths=finishedPaths(paths);if(auto)boxes=turnCrop(paths,W,H);
+ }
+ for(let i=0;i<n;i++){
+ j.status.textContent='Frame '+(i+1)+' / '+n;
+ await seekTo(a+(b-a)*i/n,video);
+ frame(ctx,video,720,1080,boxes?boxes[i]:box,cut,tol,paths?.[i]);
+ const blob=await new Promise(r=>el.toBlob(r,'image/webp',.9));if(!blob)throw Error('Image export failed.');
+ const data=new Uint8Array(await blob.arrayBuffer()),name='spin/'+String(i).padStart(2,'0')+(blob.type==='image/webp'?'.webp':'.png');
+ seen.add(blob.size+'-'+data.slice(-128).join('.'));if(!i)files.push(['front'+name.slice(name.lastIndexOf('.')),data]);files.push([name,data]);names.push(name)
+ }
+ addViewer(files,names,id,seen,j.file.name.toLowerCase()==='practice.webm',{a,b,auto,cut,tol,crop:boxes?boxes[0]:box,frameCrops:boxes||undefined,sourceSize:[W,H],maskVersion:cut?"0.11":undefined},720,1080);
+ j.files=files.map(([path,data])=>[id+'/'+path,data]);j.status.textContent='Ready · '+n+' frames'+(seen.size<n?' · Check possible repeats':'')+(ids.includes(id)?'':' · Custom ID')
+ }finally{video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(src)}
+}
+$('run').onclick=async()=>{
+ let keys=jobs.map(j=>j.id.value.trim());
+ if(keys.some(k=>!/^[a-z0-9][a-z0-9-]{0,99}$/.test(k))||new Set(keys).size!==keys.length){$('notice').textContent='Each clip needs a different lowercase bottle ID. Use letters, numbers and hyphens.';return}
+ if(!confirmBottles(keys))return;
+ running=true;cancelled=false;$('notice').textContent='';update();
+ try{for(let j of jobs){if(cancelled)break;if(j.files)continue;j.failed=false;
+ try{await processJob(j)}catch(e){j.status.textContent=e.message;j.failed=true}update()
+ }}finally{running=false;update();$('notice').textContent='Review each folder after extraction. To retry a failed clip, replace it or change its timing and process again.'}
+}
+$('download').onclick=()=>{
+ const files=jobs.flatMap(j=>j.files||[]);if(!files.length)return;
+ offer('Bottle360-batch.zip',files)
+}
+
+demo()
+;(function(){
+ let closeTransfer=()=>{}
+ function transfer(slug,blob,notice){
+  closeTransfer()
+  const origin='https://www.outfrontdata.com'
+  const tab=window.open(origin+'/admin/spirit-vault/photos?from=bottle360','_blank')
+  if(!tab){notice.textContent='Allow pop-ups or share the JPEG to Files and choose it in Vault admin.';return}
+  let sent=false
+  const handler=e=>{
+   if(e.origin!==origin||e.source!==tab)return
+   if(e.data?.type==='b360:ready'&&!sent){
+    sent=true
+    tab.postMessage({type:'b360:photo',slug,blob},origin)
+    notice.textContent='Confirm the upload in the Vault tab.'
+   }else if(sent&&e.data?.type==='b360:saved'&&e.data.slug===slug){
+    closeTransfer();notice.textContent='Uploaded '+bottleName(slug)+' to the Vault.'
+   }
+  }
+  window.addEventListener('message',handler)
+  const deadline=setTimeout(()=>{closeTransfer();notice.textContent='No upload confirmation. Check the Vault before retrying.'},180000)
+  closeTransfer=()=>{clearTimeout(deadline);window.removeEventListener('message',handler);closeTransfer=()=>{}}
+  notice.textContent='Sign in and confirm the photo in the Vault tab.'
+ }
+ function offerUpload(slug,file){
+  $('phVault').hidden=false
+  $('phVault').onclick=()=>transfer(slug,file,hint)
+ }
+ const ui=$('photos'),canvas=$('phCanvas'),ctx=canvas.getContext('2d'),video=$('phVideo'),hint=$('phHint'),msg=$('phMsg'),zoom=$('phZoom')
+ let nextCamera=false,captured=false
+ function nextBottle(message,openCamera=true){
+  if(!leave())return
+  saved=false;nextCamera=openCamera
+  $('phQuery').value='';$('phQuery').blur();$('phDelivery').hidden=true
+  render();$('phList').scrollTop=0
+  msg.textContent=message+' Choose the next bottle'+(openCamera?' to open the camera.':'.')
+  ui.scrollIntoView({block:'start'})
+ }
+ let db,keys=new Set(),saved=false,id='',image=null,x=0,y=0,dragging=null,serial=0,archive=null,writing=false
+ const extras=new Map(),dates=new Map(),pending=new Set()
+ const labelFor=k=>extras.get(k)||bottleName(k)
+ let packed=[]
+ const catalog=[...new Set(ids)].sort((a,b)=>labelFor(a).localeCompare(labelFor(b)))
+ function request(mode,op){
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('photos',mode),req=op(tx.objectStore('photos'))
+   tx.oncomplete=()=>resolve(req.result)
+   tx.onabort=()=>reject(tx.error)
+  })
+ }
+ const read=k=>request('readonly',s=>s.get(k))
+ function register(k,name){
+  if(!catalog.includes(k))catalog.push(k)
+  extras.set(k,name)
+ }
+ async function refresh(){
+  keys.clear();dates.clear();pending.clear()
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i)
+   if(key?.startsWith('b360.extra.'))register(key.slice(11),localStorage.getItem(key))
+  }
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('photos','readonly'),r=tx.objectStore('photos').openCursor()
+   r.onsuccess=()=>{
+    const cursor=r.result;if(!cursor)return
+    const {id:k,updatedAt,name}=cursor.value
+    if(name&&!ids.includes(k))register(k,name)
+    keys.add(k);dates.set(k,updatedAt)
+    if(!updatedAt||localStorage.getItem('b360.done.'+k)!==updatedAt)pending.add(k)
+    cursor.continue()
+   }
+   tx.oncomplete=resolve;tx.onabort=reject
+  })
+  catalog.sort((a,b)=>labelFor(a).localeCompare(labelFor(b)))
+ }
+ $('phAdd').onclick=()=>{
+  if(!db||writing)return
+  const input=prompt('Bottle name including expression and age',$('phQuery').value.trim())
+  if(!input)return
+  const name=input.trim().replace(/\s+/g,' '),slug=simplify(name).trim().replaceAll(' ','-').slice(0,70)
+  if(!slug||name.length>120){msg.textContent='Enter a name with letters or numbers, up to 120 characters.';return}
+  const match=catalog.find(k=>simplify(labelFor(k))===simplify(name)||simplify(k)===simplify(name))
+  if(match){select(match);return}
+  const k='local-'+slug+'-'+crypto.randomUUID().slice(0,8)
+  try{localStorage.setItem('b360.extra.'+k,name)}catch{msg.textContent='Storage unavailable. Export a backup before continuing.';return}
+  register(k,name);saved=false;$('phQuery').value='';render();select(k)
+ }
+ function render(){
+  const q=simplify($('phQuery').value).split(' ')
+  const list=$('phList');list.replaceChildren()
+  $('phMore').hidden=!pending.size||!localStorage.getItem('b360.undo')||writing
+  $('phMore').textContent='Prepare next ZIP · '+Math.min(20,pending.size)+' photos'
+  $('phMore').onclick=()=>$('phExport').click()
+  $('phUndo').hidden=!localStorage.getItem('b360.undo')
+  $('phPrior').disabled=writing||!pending.size
+  $('phCount').textContent=pending.size+' pending · '+keys.size+' on device · '+catalog.filter(k=>!keys.has(k)).length+' missing'
+  $('phSaved').className=saved?'gold':''
+  $('phMissing').className=saved?'':'gold'
+  $('phExport').disabled=writing||!pending.size
+  $('phExport').textContent=pending.size?'Prepare ZIP · '+Math.min(20,pending.size)+' of '+pending.size+' pending':'No photos pending'
+  $('phRepeat').hidden=!keys.size||pending.size>0
+  for(const k of catalog){
+   if(keys.has(k)!==saved||!q.every(t=>simplify(k+' '+labelFor(k)).includes(t)))continue
+   const b=document.createElement('button'),s=document.createElement('small')
+   b.textContent=labelFor(k);s.textContent=(extras.has(k)?'Added here':k)+(saved?(pending.has(k)?' · Pending':' · Exported'):'');b.append(s);b.onclick=()=>select(k)
+   if(saved){
+    const row=document.createElement('div'),retake=document.createElement('button')
+    row.className='phRow';retake.className='gold';retake.textContent='Retake'
+    retake.setAttribute('aria-label','Retake '+labelFor(k))
+    retake.onclick=()=>select(k,true)
+    row.append(b,retake);list.append(row)
+   }else list.append(b)
+  }
+  if(!list.childElementCount)list.textContent='No bottles here. Try another search or switch lists.'
+ }
+ function halt(){
+  serial++; $('phStart').disabled=false;video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null
+  $('phSnap').hidden=true;video.hidden=true;$('phGuide').hidden=true
+ }
+ function clearImage(){
+  $('phVault').hidden=true;$('phVault').onclick=null;$('phOne').hidden=true;$('phOne').onclick=null;$('phNext').hidden=true;image?.close?.();image=null;dragging=null;canvas.hidden=true;$('phAdjust').hidden=true;$('phBox').hidden=true
+ }
+ function leave(){
+  if(writing||image&&!confirm('Discard this unsaved photo?'))return false
+  halt();clearImage();id='';$('phEdit').hidden=true;$('phFind').hidden=false;return true
+ }
+ $('phBack').onclick=()=>{if(leave())render()}
+ $('phTab').onclick=async()=>{
+  if(busy||running||!ui.hidden)return
+  stop();$('rotation12').hidden=true;$('switch').hidden=true;ui.hidden=false
+  $('phTab').ariaPressed='true';$('rotTab').ariaPressed='false'
+  try{
+   if(!db)db=await new Promise((resolve,reject)=>{
+    const r=indexedDB.open('echo-bottle360-fronts',1)
+    r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'})
+    r.onerror=()=>reject(r.error);r.onsuccess=()=>resolve(r.result)
+   })
+   await refresh();render()
+  }catch{msg.textContent='Storage unavailable. Open this page in regular Safari.'}
+ }
+ $('rotTab').onclick=()=>{
+  if(!leave())return
+  nextCamera=false;ui.hidden=true;$('rotation12').hidden=false;$('switch').hidden=false
+  $('phTab').ariaPressed='false';$('rotTab').ariaPressed='true'
+ }
+ $('phQuery').oninput=render
+ for(const tab of ['phMissing','phSaved'])$(tab).onclick=()=>{saved=tab==='phSaved';$('phQuery').value='';render()}
+ async function select(k,retake=false){if(writing)return;
+  halt();clearImage();id=k;$('phFind').hidden=true;$('phEdit').hidden=false
+  $('phTitle').textContent=labelFor(k);$('phId').textContent=extras.has(k)?'Added on this device · Needs a Vault match':k
+  $('phStart').textContent=keys.has(k)?'Retake photo':'Open camera'
+  hint.textContent='Face the label forward against a plain backdrop. Leave space above and below.'
+  $('phNative').hidden=!!navigator.mediaDevices?.getUserMedia
+  $('phNext').hidden=true;captured=false
+  $('phSave').textContent=keys.has(k)?'Replace saved photo':'Save & Next'
+  $('phStart').className=keys.has(k)?'gold':''
+  $('phEdit').scrollIntoView({block:'start'})
+  if(retake||(nextCamera&&!keys.has(k))){nextCamera=false;$('phStart').click();return}
+  if(keys.has(k)){
+   const n=serial
+   try{const item=await read(k);if(n!==serial)return
+    await load(item.blob,true)
+   }catch{hint.textContent='Could not open saved photo.'}
+  }
+ }
+ function draw(){
+  const scale=Math.max(960/image.width,1440/image.height)*Number(zoom.value)
+  const w=image.width*scale,h=image.height*scale
+  x=Math.max(960-w,Math.min(0,(960-w)/2+x))-(960-w)/2
+  y=Math.max(1440-h,Math.min(0,(1440-h)/2+y))-(1440-h)/2
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,960,1440);ctx.imageSmoothingQuality='high'
+  ctx.drawImage(image,(960-w)/2+x,(1440-h)/2+y,w,h)
+ }
+ zoom.oninput=()=>{if(image)draw()}
+ canvas.onpointerdown=e=>{if(image){canvas.setPointerCapture(e.pointerId);dragging=[e.clientX,e.clientY,x,y]}}
+ canvas.onpointermove=e=>{
+  if(!dragging||!image)return
+  x=dragging[2]+(e.clientX-dragging[0])*960/canvas.clientWidth
+  y=dragging[3]+(e.clientY-dragging[1])*1440/canvas.clientHeight;draw()
+ }
+ canvas.onlostpointercapture=()=>dragging=null
+ function show(pic,review,fileForReview){
+  clearImage();image=pic;x=y=0;zoom.value=1;draw();canvas.hidden=false;$('phBox').hidden=false
+  $('phAdjust').hidden=review
+  if(!review&&keys.has(id))$('phAdjust').scrollIntoView({block:'nearest'})
+  hint.textContent=review?'Saved here. Take or choose another photo to replace it.':keys.has(id)?'New photo · Your original stays saved until you confirm.':'Check the cap, base and label before saving.'
+  if(review){
+   image.close?.();image=null
+   const file=new File([fileForReview],id+'.jpg',{type:'image/jpeg'})
+   $('phNext').hidden=false;$('phNext').onclick=()=>nextBottle('Saved here.');$('phOne').hidden=false
+   $('phOne').onclick=async()=>{const active=serial;
+    try{
+     if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]})
+     else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+     if(serial===active)finish([{id,updatedAt:dates.get(id)}],'Photo handed off.')
+    }catch{if(serial===active)hint.textContent='Sharing cancelled or unavailable. Your photo is still saved.'}
+   }
+  }
+ }
+ async function load(file,review=false){
+  if(!file||writing)return
+  halt();const n=serial
+  const url=URL.createObjectURL(file)
+  try{
+   const photo=new Image();photo.src=url;await photo.decode()
+   if(n===serial){captured=false;show(photo,review,file)}
+  }catch{hint.textContent='Could not read this image. Try a JPEG or use the camera.'}
+  finally{URL.revokeObjectURL(url)}
+ }
+ for(const k of ['phFile','phCapture'])$(k).onchange=e=>{load(e.target.files[0]);e.target.value=''}
+ $('phStart').onclick=async()=>{
+  if(writing||image&&!confirm('Retake this photo?'))return
+  halt();clearImage();const n=serial
+  hint.textContent='Opening camera…'
+  $('phStart').disabled=true
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1920}}})
+   if(serial!==n){stream.getTracks().forEach(t=>t.stop());return}
+   video.srcObject=stream;video.hidden=false;$('phBox').hidden=false;await video.play()
+   if(n!==serial)return
+   $('phGuide').hidden=false;$('phSnap').hidden=false;hint.textContent='Center the bottle on the line. Keep cap and base inside the guide.'
+  }catch{if(n===serial){halt();$('phBox').hidden=true;$('phNative').hidden=false;hint.textContent='Use the phone camera below or choose a photo.'}}finally{if(n===serial)$('phStart').disabled=false}
+ }
+ $('phSnap').onclick=()=>{
+  if(!video.videoWidth)return
+  const pic=document.createElement('canvas');pic.width=video.videoWidth;pic.height=video.videoHeight
+  pic.getContext('2d').drawImage(video,0,0);halt();captured=true;show(pic,false)
+ }
+ function pause(){if(video.srcObject){halt();$('phBox').hidden=true;hint.textContent='Camera paused. Tap Open camera to resume.'}}
+ window.addEventListener('pagehide',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+ $('phSave').onclick=async()=>{
+  if(writing||!id||!image)return
+  writing=true;$('phSave').disabled=true
+  try{
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.92))
+   if(!blob)throw Error()
+   const item={id,blob,name:labelFor(id),updatedAt:new Date().toISOString()}
+   if(keys.has(id)&&!confirm('Replace the saved photo for '+labelFor(id)+'?'))return
+   await request('readwrite',s=>keys.has(id)?s.put(item):s.add(item))
+   keys.add(id);dates.set(id,item.updatedAt);pending.add(id);discardArchive();
+   $('phLast').hidden=false
+   $('phLast').textContent='Upload '+labelFor(item.id)+' to Vault'
+   $('phLast').onclick=()=>transfer(item.id,item.blob,msg);$('phDelivery').hidden=true
+   msg.textContent='Saved '+labelFor(id)+' · Choose the next bottle.'
+   clearImage();saved=false;$('phQuery').value=''
+   writing=false;nextBottle('Saved '+labelFor(item.id)+'.',captured)
+  }catch{hint.textContent='Photo not saved. Check device storage or reopen the list if another tab saved this bottle.'}
+  finally{writing=false;$('phSave').disabled=false}
+ }
+ $('phRepeat').onclick=()=>{
+  if(writing||!confirm('Queue all saved photos again in batches of 20?'))return;localStorage.removeItem('b360.undo')
+  for(const k of keys){localStorage.removeItem('b360.done.'+k);pending.add(k)}
+  render()
+ }
+ function discardArchive(){
+  packed=[];archive=null;$('phDelivery').hidden=true
+ }
+ function finish(rows,message){
+  const changed=rows.filter(r=>pending.has(r.id)&&dates.get(r.id)===r.updatedAt)
+  try{
+   if(changed.length)localStorage.setItem('b360.undo',JSON.stringify(changed.map(({id,updatedAt})=>({id,updatedAt}))))
+   for(const r of changed){
+    localStorage.setItem('b360.done.'+r.id,r.updatedAt)
+    pending.delete(r.id)
+   }
+   discardArchive()
+   nextBottle(message+' '+pending.size+' pending. Check your destination.')
+  }catch{nextBottle('Unable to record export. Check your backup and pending count.')}
+ }
+ $('phUndo').onclick=()=>{
+  if(writing)return
+  let count=0
+  for(const r of JSON.parse(localStorage.getItem('b360.undo')||'[]')){
+   if(dates.get(r.id)!==r.updatedAt||localStorage.getItem('b360.done.'+r.id)!==r.updatedAt)continue
+   localStorage.removeItem('b360.done.'+r.id);pending.add(r.id);count++
+  }
+  localStorage.removeItem('b360.undo');discardArchive();render()
+  msg.textContent=count+' returned to pending. Existing files in Drive are unchanged.'
+ }
+ $('phPrior').onclick=()=>{
+  if(writing||!pending.size||!confirm('Already backed up all '+pending.size+' pending photos? This only resets the queue. Nothing will be uploaded or deleted.'))return
+  finish([...pending].map(id=>({id,updatedAt:dates.get(id)})),'Queue reset.')
+ }
+ $('phExport').onclick=async()=>{
+  packed=[]
+  $('phMore').hidden=true;$('phExport').disabled=true;$('phDelivery').hidden=true;archive=null
+  const files=[],rows=[];writing=true
+  try{
+   for(const k of [...pending].slice(0,20)){
+    msg.textContent='Packing '+(rows.length+1)+' of '+Math.min(20,pending.size)
+    const item=await read(k),file=k+'.jpg'
+    files.push([file,new Uint8Array(await item.blob.arrayBuffer())])
+    rows.push({id:k,name:item.name||labelFor(k),catalogMatch:ids.includes(k),file,updatedAt:item.updatedAt})
+   }
+   files.push(['manifest.json',enc.encode(JSON.stringify({version:1,type:'front-photo',width:960,height:1440,photos:rows},null,2))])
+   archive=new File([zip(files)],'echo-photos-'+new Date().toISOString().replace(/[^0-9]/g,'')+'.zip',{type:'application/zip'})
+   packed=rows;$('phDelivery').hidden=false;$('phShare').hidden=!navigator.canShare?.({files:[archive]})
+   $('phDelivery').scrollIntoView({block:'center'});msg.textContent=rows.length+' photos ready. Save the ZIP to Files or Drive.'
+  }catch{msg.textContent='Could not prepare ZIP. Your saved photos are still here.'}
+  finally{writing=false;render()}
+ }
+ $('phShare').onclick=async()=>{try{const batch=packed;await navigator.share({files:[archive]});if(batch===packed)finish(batch,'ZIP handed off.')}catch{msg.textContent='Sharing cancelled or unavailable. Try Download ZIP.'}}
+ $('phDownload').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(archive);a.download=archive.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);finish(packed,'ZIP download requested.')}
+})()
+
+
+
+</script></html>

@@ -1,11 +1,12 @@
 "use server";
 
+import { flightAvailable, itemEligibility, usablePour } from "@/lib/spirit-vault/availability";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { Prisma, type SpiritLifecycleStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
-import { calculateFlightPricing, type FlightPricingResult } from "@/lib/spirit-vault/flight-pricing";
+import { flightSize, calculateFlightPricing, type FlightPricingResult } from "@/lib/spirit-vault/flight-pricing";
 
 const FLIGHTS_PATH = "/admin/spirit-vault/flights";
 const STATUS_RANK: Record<SpiritLifecycleStatus, number> = { DRAFT: 0, REVIEWED: 1, PUBLISHED: 2 };
@@ -112,7 +113,7 @@ async function resolvePricingForItems(
       venueSpiritId: { in: items.map((item) => item.venueSpiritId) },
       venueSpirit: { recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED" },
     },
-    select: { id: true, venueSpiritId: true, priceUsd: true, pourSizeOz: true },
+    select: { id: true, venueSpiritId: true, availability: true, priceUsd: true, pourSizeOz: true },
   });
 
   const pourById = new Map(selectedPours.map((pour) => [pour.id, pour]));
@@ -125,6 +126,7 @@ async function resolvePricingForItems(
     if (!pour || pour.venueSpiritId !== item.venueSpiritId) {
       throw new Error("Flight item pour does not belong to the selected spirit");
     }
+    if (!usablePour(pour)) throw new Error("A flight needs priced, currently available pours");
     return pour;
   });
 
@@ -135,11 +137,19 @@ async function resolvePricingForItems(
  *  restaurantId is intentionally omitted — it is part of the item's composite FK to
  *  the parent flight, so Prisma sets it from the parent on nested create (passing it
  *  explicitly is rejected as an unknown argument). */
+// Refuse a rounded 0.8 oz write on a database awaiting the precision migration.
+// Throw inside the transaction so neither the price nor the item changes survive.
+function verifyServing(count:number, stored:{items:{pourSizeOz:Prisma.Decimal}[]}) {
+  if (flightSize(count)===0.75 && (stored.items.length!==count || stored.items.some(i=>Number(i.pourSizeOz)!==0.75))) {
+    throw new Error("This database cannot store ¾ oz pours yet. Apply the flight precision migration.");
+  }
+}
+
 function flightItemCreateData(items: CreateSpiritFlightItemInput[]) {
   return items.map((item, index) => ({
     venueSpiritId: item.venueSpiritId,
     spiritPourId: item.spiritPourId,
-    pourSizeOz: new Prisma.Decimal(1),
+    pourSizeOz: new Prisma.Decimal(flightSize(items.length)),
     sortOrder: index,
     itemNote: item.itemNote,
     pairingBites: item.pairingBites ?? [],
@@ -169,8 +179,9 @@ export async function createSpiritFlight(input: CreateSpiritFlightInput): Promis
         pricingSnapshot: pricing as unknown as Prisma.InputJsonValue,
         items: { create: flightItemCreateData(items) },
       },
-      select: { id: true },
+      select: { id: true, items:{select:{pourSizeOz:true}} },
     });
+    verifyServing(items.length,flight);
 
     return { id: flight.id, totalPriceUsd: pricing.totalPriceUsd, itemPrices: pricing.lines };
   });
@@ -203,7 +214,7 @@ export async function updateSpiritFlight(input: UpdateSpiritFlightInput): Promis
     // Replace the item set so reorder / add / remove all resolve in one write and
     // never trip the [flightId, sortOrder] / [flightId, venueSpiritId] uniques.
     await tx.spiritFlightItem.deleteMany({ where: { flightId: id, restaurantId } });
-    await tx.spiritFlight.update({
+    const saved=await tx.spiritFlight.update({
       where: { id },
       data: {
         name,
@@ -214,7 +225,9 @@ export async function updateSpiritFlight(input: UpdateSpiritFlightInput): Promis
         pricingSnapshot: pricing as unknown as Prisma.InputJsonValue,
         items: { create: flightItemCreateData(items) },
       },
+      select:{items:{select:{pourSizeOz:true}}},
     });
+    verifyServing(items.length,saved);
 
     return { id, totalPriceUsd: pricing.totalPriceUsd, itemPrices: pricing.lines };
   });
@@ -232,6 +245,11 @@ export async function setSpiritFlightStatus(input: { id: string; status: SpiritL
   if (!id) throw new Error("Flight id is required");
   const status = validateStatus(input.status);
 
+  if (status === "PUBLISHED") {
+    const flight=await prisma.spiritFlight.findFirst({where:{id,restaurantId},select:{items:{select:itemEligibility}}});
+    if (!flight) throw new Error("Flight not found");
+    if (!flightAvailable(flight.items)) throw new Error("Review unavailable or unpublished pours before publishing");
+  }
   // updateMany scoped by restaurantId → never touches another tenant's flight.
   const res = await prisma.spiritFlight.updateMany({ where: { id, restaurantId }, data: { status } });
   if (res.count === 0) throw new Error("Flight not found");

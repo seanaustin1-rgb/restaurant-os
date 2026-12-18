@@ -21,6 +21,8 @@ const isPublicRoute = createRouteMatcher([
   "/vault",
   "/vault/photo",
   "/vault/flights(.*)",
+  // Anonymous activity needs the server-issued visit cookie; account pages remain protected.
+  "/vault/visit/activity",
   // Member sign-in + code redemption (the page is public; the redeem action is auth-gated).
   "/vault/join(.*)",
   // Day-code entry point that unlocks the vault for the day.

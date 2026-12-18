@@ -287,6 +287,9 @@ model Restaurant {
   metricNotes                     MetricNote[]
   venueSpirits                    VenueSpirit[]
   spiritFlights                   SpiritFlight[]
+  guestFlightRequests             GuestFlightRequest[]
+  vaultVisits                     VaultVisit[]
+  vaultGuestPreferences           VaultGuestPreference[]
   membershipCodes                 MembershipCode[]
   guestMemberships                GuestMembership[]
   teamMemberships                 TeamMembership[]
@@ -1591,13 +1594,76 @@ model SpiritFlight {
   @@index([restaurantId, status])
 }
 
+// A guest's server-verified lineup, ready for the bartender to print. No guest PII.
+model GuestFlightRequest {
+  id            String   @id @default(cuid())
+  restaurantId  String
+  requestKey    String
+  selectionHash String
+  reference     String
+  status        String   @default("PENDING")
+  snapshot      Json
+  rateKey       String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  printedAt     DateTime?
+  visitId       String?
+  visit         VaultVisit? @relation(fields: [visitId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, requestKey])
+  @@unique([restaurantId, reference])
+  @@index([restaurantId, status, createdAt])
+  @@index([restaurantId, rateKey, createdAt])
+  @@index([visitId])
+}
+
+// Only the anonymous visit token's hash is stored. Claiming a visit never extends access.
+model VaultVisit {
+  id           String   @id @default(cuid())
+  restaurantId String
+  tokenHash    String
+  dayKey       String
+  startedAt    DateTime @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  guestId      String?
+  claimedAt    DateTime?
+  activity     Json     @default("{}")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  guest        GuestProfile? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  flights      GuestFlightRequest[]
+
+  @@unique([restaurantId, tokenHash])
+  @@unique([id, restaurantId])
+  @@index([restaurantId, guestId, startedAt])
+}
+
+// Marketing enrollment is venue-specific. Unsubscribing never removes account history.
+model VaultGuestPreference {
+  id                 String   @id @default(cuid())
+  restaurantId       String
+  guestId            String
+  marketingOptIn     Boolean  @default(false)
+  consentAt          DateTime?
+  withdrawnAt        DateTime?
+  consentVersion     String   @default("echo-email-v1")
+  showNameOnFlights  Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  restaurant         Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  guest              GuestProfile @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, guestId])
+}
+
 model SpiritFlightItem {
   id            String   @id @default(cuid())
   restaurantId  String
   flightId      String
   venueSpiritId String
   spiritPourId  String?
-  pourSizeOz    Decimal  @default(1.0) @db.Decimal(4, 1)
+  pourSizeOz    Decimal  @default(1.0) @db.Decimal(5, 2)
   sortOrder     Int
   itemNote      String?
   // Internal (non-guest) small-bite accompaniment for this pour — 1-2 bites,
@@ -1649,6 +1715,8 @@ model GuestProfile {
 
   memberships GuestMembership[]
   redemptions MembershipRedemption[]
+  vaultVisits VaultVisit[]
+  vaultPreferences VaultGuestPreference[]
 
   @@index([email])
 }

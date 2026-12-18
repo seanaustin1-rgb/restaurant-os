@@ -1,3 +1,4 @@
+import {ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -5,6 +6,7 @@ import { loadFlightView } from "@/lib/spirit-vault/flight-view";
 import { FlavorBars } from "@/components/spirit-vault/FlavorBars";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { VaultGate } from "@/components/spirit-vault/VaultGate";
+import { visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 
 // Guest-facing digital flight view (QR / discovery). Public, single-tenant via
 // SPIRIT_VAULT_RESTAURANT_ID, PUBLISHED only. One flight price, no per-pour price.
@@ -29,7 +31,7 @@ export default async function GuestFlightPage({
   // Physical-presence gate: on-site (today's code) or a future paid member.
   const { userId } = await auth();
   if (!(await resolveVaultAccess({ restaurantId: TENANT, providedCode: searchParams?.k, clerkUserId: userId })).allowed) {
-    return <VaultGate expired={searchParams?.gate === "expired"} />;
+    return <VaultGate expired={!!searchParams?.gate} visitMode={visitAccountsEnabled()} visitExpired={searchParams?.gate === "visit-expired"} />;
   }
 
   const flight = await loadFlightView(TENANT, params.id, { publishedOnly: true });
@@ -50,7 +52,7 @@ export default async function GuestFlightPage({
         )}
         <div className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-2">
           {flight.totalPriceUsd != null && <span className="font-mono text-2xl font-bold text-copper-soft">{money(flight.totalPriceUsd)}</span>}
-          <span className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted">{flight.pours.length} pours · 1 oz each</span>
+          <span className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted">{flight.pours.length} pours · {ozLabel(flight.pours[0]?.pourSizeOz ?? 1)} each</span>
         </div>
       </header>
 
@@ -104,6 +106,11 @@ export default async function GuestFlightPage({
           </li>
         ))}
       </ol>
+
+      <Link className="mt-6 block rounded-lg bg-copper-soft px-4 py-3 text-center font-semibold text-ink"
+        href={`/vault/flights?lineup=${encodeURIComponent(flight.pours.map(p => p.slug).join(","))}#build`}>
+        Review &amp; send this flight to the bartender
+      </Link>
 
       <footer className="mt-8 border-t border-line/70 pt-6 text-center">
         <Link href="/vault" className="text-sm text-copper-soft hover:text-copper">

@@ -1,3 +1,4 @@
+import { usablePour } from "@/lib/spirit-vault/availability";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -67,7 +68,7 @@ export default async function NewSpiritFlightPage() {
           id: true,
           pourLabel: true,
           pourSizeOz: true,
-          priceUsd: true,
+          availability:true, priceUsd: true,
         },
       },
     },
@@ -77,6 +78,7 @@ export default async function NewSpiritFlightPage() {
     const ov = listing.overrides && typeof listing.overrides === "object" ? (listing.overrides as { flavor?: unknown }) : null;
     const suggestedBites = suggestBites(ov?.flavor ?? listing.definition.flavor);
     return listing.offers.flatMap((offer) => {
+      if (!usablePour(offer)) return [];
       const priceUsd = decimalToNumber(offer.priceUsd);
       const pourSizeOz = decimalToNumber(offer.pourSizeOz);
       if (priceUsd == null || pourSizeOz == null || pourSizeOz <= 0) return [];
@@ -89,7 +91,6 @@ export default async function NewSpiritFlightPage() {
           pourLabel: offer.pourLabel ?? `${pourSizeOz} oz`,
           pourSizeOz,
           priceUsd,
-          oneOzPriceUsd: Math.round((priceUsd / pourSizeOz) * 100) / 100,
           suggestedBites,
         },
       ];
@@ -104,7 +105,7 @@ export default async function NewSpiritFlightPage() {
         </Link>
         <h1 className="mt-2 font-display text-2xl text-copper-soft">New Flight</h1>
         <p className="mt-1 text-sm text-muted">
-          Start from a template or build from scratch. Up to 4 pours, priced as 1 oz components from the selected source pour.
+          Start from a template or build from scratch. Choose 2–4 pours, ¾ oz each. Prices include the 15% tasting premium, rounded up to $0.50.
         </p>
       </div>
 

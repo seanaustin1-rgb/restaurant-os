@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -71,6 +72,10 @@ export default async function MembershipCodesPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
+      {visitAccountsEnabled() && <aside className="rounded-lg border border-copper-dim p-4 text-sm">
+        Free guests register themselves with email after scanning today's code. These membership codes are for separately granted extended access.
+        <a className="mt-2 block py-2 text-copper-soft underline" href="/admin/spirit-vault/audience">Visit-account email audience and withdrawals →</a>
+      </aside>}
       <div>
         <Link href="/admin/spirit-vault" className="text-xs text-muted hover:text-copper-soft">
           Back to Spirit Vault

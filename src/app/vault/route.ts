@@ -10,6 +10,9 @@ import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { buildVaultPayloadScript } from "@/lib/spirit-vault/vault-payload";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
+import { currentVisit } from "@/lib/spirit-vault/visit.server";
+import { visitAccountsEnabled, readVisitActivity } from "@/lib/spirit-vault/visit";
+import { visitEngineScript } from "@/lib/spirit-vault/visit-engine";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,7 +23,7 @@ const VAULT_RESTAURANT_ID = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
 
 // Minimal standalone gate for the engine landing (it serves raw HTML, not a React
 // page, so it can't render <VaultGate/>). Mirrors its copy and posts to /v/<code>.
-function gateHtml(expired: boolean): string {
+function gateHtml(expired: boolean, visitExpired = false): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Spirit Vault — ${expired ? "code expired" : "unlock"}</title>
@@ -39,13 +42,13 @@ function gateHtml(expired: boolean): string {
   .fine{margin-top:1.4rem;font-size:.75rem}
 </style></head><body><div class="w">
   <div class="k">Spirit Vault</div>
-  <h1>${expired ? "That code has expired" : "Unlock today’s vault"}</h1>
-  <p>The vault opens on-site. Scan the code on <strong>today’s tasting placemat</strong> at the bar to unlock every dossier for the rest of the day.</p>
+  <h1>${visitExpired ? "Your four-hour visit has ended" : expired ? "That code has expired" : "Unlock today’s vault"}</h1>
+  <p>The vault opens on-site. Scan <strong>today’s code</strong> at the bar to browse bottles and build flights ${visitAccountsEnabled() ? "for a four-hour restaurant visit. Creating an account saves your history without extending this window." : "for the rest of the day."}</p>
   <form onsubmit="event.preventDefault();var c=this.c.value.toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.length>=4)location.href='/v/'+c;">
     <input name="c" placeholder="e.g. K7Q2M9" autocapitalize="characters" autocomplete="off" spellcheck="false"/>
     <button type="submit">Enter</button>
   </form>
-  <p class="fine">Echo’s Reserve member? <a href="/vault/join" style="color:#C8873A;text-decoration:underline">Sign in</a> for access anywhere.</p>
+  <p class="fine"><a href="/vault/join" style="color:#C8873A;text-decoration:underline">${visitAccountsEnabled() ? "Save a visit or sign in to your account" : "Member sign-in"}</a></p>
 </div></body></html>`;
 }
 
@@ -62,7 +65,7 @@ export async function GET(req: Request) {
     clerkUserId: userId,
   });
   if (!access.allowed) {
-    return new Response(gateHtml(url.searchParams.get("gate") === "expired"), {
+    return new Response(gateHtml(url.searchParams.get("gate") === "expired", url.searchParams.get("gate") === "visit-expired"), {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });
@@ -103,7 +106,12 @@ export async function GET(req: Request) {
   if (!engine.includes(DATA_SCRIPT_TAG)) {
     return new Response("Vault engine template is missing its data-script tag.", { status: 500 });
   }
-  const html = engine.replace(DATA_SCRIPT_TAG, `<script>${payload}</script>`);
+  let html = engine.replace(DATA_SCRIPT_TAG, `<script>${payload}</script>`);
+  if (visitAccountsEnabled()) {
+    const visit = await currentVisit(VAULT_RESTAURANT_ID, true, userId);
+    if (visit) html = html.replace("</body>", visitEngineScript(visit.expiresAt.toISOString(), readVisitActivity(visit.activity).favorites.map(b => b.slug)) + "</body>");
+    else html = html.replace("<body>", '<body><aside style="padding:12px;text-align:center"><a href="/vault/account" style="color:#D9A35E">My tasting history</a></aside>');
+  }
 
   return new Response(html, {
     headers: {

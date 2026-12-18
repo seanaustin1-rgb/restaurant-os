@@ -23,9 +23,9 @@ The independent Stone Grille /echos-reserve/vault/ remains live. Cut over its li
 - No consumer Vault or barcode feature work until Echo's three workflows pass.
 
 ## Bottle360
-The canonical local source is OneDrive/Documents/Spirit Vault/Bottle360/Studio.html (v0.12.11).
+The canonical source is tools/bottle360/Studio.html (v0.12.11). A local working copy is in OneDrive/Documents/Spirit Vault/Bottle360.
 The encrypted live pilot is v0.12.10. The newer source has a simulated direct-upload test, but it is not yet deployed.
-Local photo processing scripts and model are in Bottle360/workflow. Keep historical version folders until a verified release replaces them.
+Local photo processing scripts and model are in tools/bottle360/workflow. Keep historical version folders until a verified release replaces them.
 Missing-photo tracking is currently device-local and does not prove the production photo state.
 Glass-edge cleanup and real iPhone capture/upload need acceptance checks.
 

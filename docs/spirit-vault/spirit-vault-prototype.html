@@ -1328,7 +1328,7 @@ function renderVault(){
   chipRow('fProof', Object.keys(PROOF_BUCKETS), 'proof');
   chipRow('fFlavor', Object.keys(FLAVOR_LEANS), 'flavor');
 
-  const active = Object.values(filters).filter(v=>v!=='All');
+  const active = [filters.proof, filters.flavor].filter(v=>v!=='All');
   document.getElementById('refine').textContent = active.length ? 'Filters · '+active.join(' · ') : 'Filter by proof or flavor';
   const normalizeSearch = text => text.toLowerCase().replace(/['’]/g,'');
   const query = normalizeSearch(document.getElementById('bottleSearch').value.trim());

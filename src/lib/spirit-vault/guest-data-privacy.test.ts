@@ -9,13 +9,29 @@ import { join } from "node:path";
 const DATA = readFileSync(join(process.cwd(), "docs/spirit-vault/spirit-vault-data.js"), "utf8");
 
 const FORBIDDEN = [
-  /invoice\s+cost/i,
+  /invoice[\s_-]*cost/i, // also invoiceCost, invoice_cost
   /licensee\s+discount/i,
   /wholesale/i,
-  /bottle\s+cost/i,
+  /bottle[\s_-]*cost/i, // also bottleCost
+  /unit[\s_-]*cost/i,
   /\bless\s+\d+%/i,
+  /\d+%\s+(?:licensee\s+)?discount/i, // "10% discount"
   /sales\s+tax/i,
+  /distributor\s+(?:terms|price|cost)/i,
 ];
+
+describe("privacy patterns", () => {
+  it.each([
+    "invoice cost $40.99",
+    '"invoiceCost": 40.99',
+    "bottleCost: 36.89",
+    "10% discount",
+    "distributor terms net 30",
+    "unit_cost 12",
+  ])("catch %s", (sample) => {
+    expect(FORBIDDEN.some((re) => re.test(sample))).toBe(true);
+  });
+});
 
 describe("Spirit Vault guest data privacy", () => {
   it.each(FORBIDDEN.map((re) => [re.source, re] as const))("contains no purchasing detail: %s", (_label, re) => {

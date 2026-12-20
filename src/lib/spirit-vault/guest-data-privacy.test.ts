@@ -10,14 +10,14 @@ const DATA = readFileSync(join(process.cwd(), "docs/spirit-vault/spirit-vault-da
 
 const FORBIDDEN = [
   /invoice[\s_-]*cost/i, // also invoiceCost, invoice_cost
-  /licensee\s+discount/i,
+  /licensee[\s_-]*discount/i, // also licenseeDiscount
   /wholesale/i,
   /bottle[\s_-]*cost/i, // also bottleCost
   /unit[\s_-]*cost/i,
   /\bless\s+\d+%/i,
   /\d+%\s+(?:licensee\s+)?discount/i, // "10% discount"
-  /sales\s+tax/i,
-  /distributor\s+(?:terms|price|cost)/i,
+  /sales[\s_-]*tax/i, // also salesTax
+  /distributor[\s_-]*(?:terms|price|cost)/i, // also distributor_cost
 ];
 
 describe("privacy patterns", () => {
@@ -28,6 +28,9 @@ describe("privacy patterns", () => {
     "10% discount",
     "distributor terms net 30",
     "unit_cost 12",
+    "licenseeDiscount: 0.1",
+    "salesTax: 0.06",
+    "distributor_cost: 30",
   ])("catch %s", (sample) => {
     expect(FORBIDDEN.some((re) => re.test(sample))).toBe(true);
   });

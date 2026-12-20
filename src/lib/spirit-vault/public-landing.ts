@@ -47,7 +47,7 @@ function notice(n: LandingNotice): string {
   if (n === "none") return "";
   const msg =
     n === "visit-expired"
-      ? "Your four-hour visit has ended. Scan the table QR again to keep exploring."
+      ? "Your four-hour visit has ended for today. The Vault opens again on your next visit to Echo’s Reserve."
       : "That code has expired. Scan the QR on today’s table card to open the Vault.";
   return `<div class="notice" role="status">${msg}</div>`;
 }

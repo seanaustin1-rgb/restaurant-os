@@ -4,8 +4,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 // presence" gate. The code is a pure function of (venue secret, venue-local date,
 // tenant), so it is the same all day and any day's placemat can be reprinted
 // identically, yet nobody can compute tomorrow's code without the secret. No DB,
-// no cron. When SPIRIT_VAULT_DAY_SECRET is unset the gate is DISABLED (fail-open)
-// so shipping this never locks the live vault before the secret is configured.
+// no cron. Without a configured secret, this mechanism cannot grant access.
 //
 // FUTURE (paid tier): off-premise access becomes a paid entitlement — the gate is
 // resolved as `validDayCode OR memberHasOffPremiseEntitlement`, so keep the
@@ -25,7 +24,7 @@ function daySecret(): string | null {
   return process.env.SPIRIT_VAULT_DAY_SECRET?.trim() || null;
 }
 
-/** The gate only enforces once a secret is configured. */
+/** Whether a daily code can be issued or validated. */
 export function dayGateEnabled(): boolean {
   return daySecret() !== null;
 }

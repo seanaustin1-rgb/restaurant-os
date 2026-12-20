@@ -33,5 +33,6 @@ describe("public Vault landing", () => {
     const page = publicLandingHtml({ shelf: groups });
     expect(page).toContain("A &lt;b&gt;");
     expect(page).toContain("2 bottles");
+    expect(page.indexOf("Build a tasting flight")).toBeLessThan(page.indexOf("Our cellar"));
   });
 });

@@ -59,7 +59,7 @@ describe("GET /vault", () => {
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
 
     expect(h.findMany).not.toHaveBeenCalled();
-    expect(await res.text()).toContain("Welcome to the Vault");
+    expect(await res.text()).toContain("Unlock it at your table");
   });
 
   it("unlocks with a valid ?k code even when the gate is on", async () => {
@@ -67,10 +67,13 @@ describe("GET /vault", () => {
     const { todayCode } = await import("@/lib/spirit-vault/day-code");
     const { GET } = await import("./route");
 
-    await (GET as unknown as (r: unknown) => Promise<Response>)(
+    const res = await (GET as unknown as (r: unknown) => Promise<Response>)(
       req(`https://example.test/vault?k=${todayCode()}`),
     );
 
-    expect(h.findMany).toHaveBeenCalled();
+    // Never serves the Vault on a code-bearing URL: hands off to /v/<code>.
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`https://example.test/v/${todayCode()}`);
+    expect(h.findMany).not.toHaveBeenCalled();
   });
 });

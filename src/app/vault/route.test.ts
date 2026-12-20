@@ -52,14 +52,19 @@ describe("GET /vault", () => {
     );
   });
 
-  it("serves the gate (no DB query) when the day gate is on and no code is presented", async () => {
+  it("serves the public landing (names only) when the day gate is on and no code is presented", async () => {
     vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
     const { GET } = await import("./route");
 
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
 
-    expect(h.findMany).not.toHaveBeenCalled();
-    expect(await res.text()).toContain("Unlock it at your table");
+    // Public page reads bottle names only: never offers/prices.
+    expect(h.findMany).toHaveBeenCalledTimes(1);
+    const arg = h.findMany.mock.calls[0][0];
+    expect(arg.select).toBeDefined();
+    expect(arg.include).toBeUndefined();
+    expect(JSON.stringify(arg.select)).not.toMatch(/offer|price/i);
+    expect(await res.text()).toContain("Already at the bar?");
   });
 
   it("unlocks with a valid ?k code even when the gate is on", async () => {

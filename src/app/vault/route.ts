@@ -13,7 +13,7 @@ import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { currentVisit } from "@/lib/spirit-vault/visit.server";
 import { visitAccountsEnabled, readVisitActivity } from "@/lib/spirit-vault/visit";
 import { visitEngineScript } from "@/lib/spirit-vault/visit-engine";
-import { publicLandingHtml, type LandingNotice } from "@/lib/spirit-vault/public-landing";
+import { publicLandingHtml, shelfGroups, type LandingNotice, type ShelfGroup } from "@/lib/spirit-vault/public-landing";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,7 +42,21 @@ export async function GET(req: Request) {
   if (!access.allowed) {
     const gate = url.searchParams.get("gate");
     const notice: LandingNotice = gate === "expired" ? "expired" : gate === "visit-expired" ? "visit-expired" : "none";
-    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled() }), {
+    // Public shelf: names and categories of published bottles only. No offers or
+    // prices are selected. A failed read just hides the shelf.
+    let shelf: ShelfGroup[] = [];
+    try {
+      const rows = await prisma.venueSpirit.findMany({
+        where: { restaurantId: VAULT_RESTAURANT_ID, recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED" },
+        select: { definition: { select: { category: true, displayName: true, brand: true, expression: true } } },
+        orderBy: { slug: "asc" },
+      });
+      shelf = shelfGroups(rows.map(r => ({
+        category: r.definition.category,
+        name: r.definition.displayName ?? [r.definition.brand, r.definition.expression].filter(Boolean).join(" "),
+      })));
+    } catch { shelf = []; }
+    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf }), {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });

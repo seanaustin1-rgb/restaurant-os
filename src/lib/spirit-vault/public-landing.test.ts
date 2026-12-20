@@ -35,4 +35,13 @@ describe("public Vault landing", () => {
     expect(page).toContain("2 bottles");
     expect(page.indexOf("Build a tasting flight")).toBeLessThan(page.indexOf("Our cellar"));
   });
+
+  it("drops placeholder names and categories", () => {
+    const groups = shelfGroups([
+      { category: "Bourbon", name: "Pending source confirmation" },
+      { category: "Pending", name: "Real Bottle" },
+      { category: "Rye", name: "Real Rye" },
+    ]);
+    expect(groups).toEqual([{ category: "Rye", names: ["Real Rye"] }]);
+  });
 });

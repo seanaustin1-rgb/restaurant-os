@@ -12,6 +12,8 @@
  * (Libre Caslon), left-aligned. Experiences first; the shelf folds open below.
  */
 
+import { curatedText } from "./transform";
+
 export type LandingNotice = "none" | "expired" | "visit-expired";
 export type ShelfGroup = { category: string; names: string[] };
 
@@ -44,11 +46,13 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export function shelfGroups(rows: { category: string; name: string }[]): ShelfGroup[] {
   const by = new Map<string, string[]>();
   for (const r of rows) {
-    const name = r.name.trim();
-    if (!name) continue;
-    const list = by.get(r.category) ?? [];
+    // Same placeholder rule as the guest engine: "Pending…" never reaches guests.
+    const name = curatedText(r.name)?.trim();
+    const category = curatedText(r.category)?.trim();
+    if (!name || !category) continue;
+    const list = by.get(category) ?? [];
     if (!list.includes(name)) list.push(name);
-    by.set(r.category, list);
+    by.set(category, list);
   }
   const rank = (c: string) => (SHELF_ORDER.indexOf(c) === -1 ? 99 : SHELF_ORDER.indexOf(c));
   return [...by.entries()]

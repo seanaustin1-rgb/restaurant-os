@@ -30,7 +30,8 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "rest_demo");
-  vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", ""); // gate disabled by default
+  vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "");
+  vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "false");
   h.findMany.mockResolvedValue([]);
   h.cookieGet.mockReturnValue(undefined);
 });
@@ -52,8 +53,8 @@ describe("GET /vault", () => {
     );
   });
 
-  it("serves the public landing (names only) when the day gate is on and no code is presented", async () => {
-    vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
+  it.each(["", "s3cr3t"])("serves only the public landing without a credential (gate secret: %j)", async secret => {
+    vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", secret);
     const { GET } = await import("./route");
 
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
@@ -64,7 +65,9 @@ describe("GET /vault", () => {
     expect(arg.select).toBeDefined();
     expect(arg.include).toBeUndefined();
     expect(JSON.stringify(arg.select)).not.toMatch(/offer|price/i);
-    expect(await res.text()).toContain("Already at the bar?");
+    const html = await res.text();
+    expect(html).toContain("Already at the bar?");
+    expect(html).not.toContain('id="vaultShare"');
   });
 
   it("unlocks with a valid ?k code even when the gate is on", async () => {
@@ -83,7 +86,9 @@ describe("GET /vault", () => {
   });
 
   it("unlocked Vault shares only the clean public landing URL", async () => {
-    // Gate disabled in this suite = access allowed, so the guest engine is served.
+    vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
+    const { todayCode } = await import("@/lib/spirit-vault/day-code");
+    h.cookieGet.mockImplementation(name => name === "sv_day" ? { value: todayCode() } : undefined);
     const { GET } = await import("./route");
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
     const html = await res.text();
@@ -92,4 +97,3 @@ describe("GET /vault", () => {
     expect(html).not.toMatch(/share\([^)]*location\.href/);
   });
 });
-

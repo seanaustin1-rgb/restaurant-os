@@ -82,7 +82,9 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   member code (`/vault/join`); see `src/lib/spirit-vault/vault-access.ts`.
   Sean's December 14 guest-account change is implemented behind
   `SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED` (default false). After the documented
-  migration and Clerk setup, the daily QR starts a server-timed four-hour visit;
+  migration and Clerk setup, the daily QR starts a server-timed four-hour visit
+  (staff can add one extra hour per visit from `/admin/spirit-vault/queue` using
+  the 6-character visit code on the guest's phone; Sean, Dec 20);
   ordinary accounts use verified email instead of bartender-issued membership
   codes. Saving preserves activity without extending access or granting a paid
   membership. Setup and the manual Toast audience bridge are documented in

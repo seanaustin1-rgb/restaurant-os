@@ -17,7 +17,7 @@ The independent Stone Grille /echos-reserve/vault/ remains live. Cut over its li
 - A valid table QR (`/v/<code>`) sets the venue-scoped cookie and lands on clean `/vault` with no second code entry. `/vault?k=<code>` is never served; it 303s to `/v/<code>` so a code never sits in a shareable URL.
 - Share buttons on the public page and inside the unlocked Vault always share the public URL, never the address bar. A shared link opened elsewhere shows only the teasers.
 - "Plan a visit" goes to https://stonegrilleandtaphouse.com/echos-reserve/ (verified live Dec 20). The website's link into the Vault is prepared separately by Codex in the Stone Grille Website workspace (`docs/vault-website-integration.md`, not in this repo).
-- A finished four-hour visit can't restart on the same device that day (`startVisit`); the notice says the Vault opens again next visit. Staff extension is an open decision.
+- A finished four-hour visit can't restart on the same device that day (`startVisit`). Sean decided (Dec 20) that staff can add one extra hour: the guest's banner and the ended-visit page show a 6-character visit code; the bartender enters it under "Give a guest an extra hour" on `/admin/spirit-vault/queue`. One extension per visit, same venue day, works up to the end of that day even after the visit ran out. No migration.
 
 
 - Reconcile 98 production-versus-Dec-14 catalog price differences against current Toast. These differences are not approved price changes.

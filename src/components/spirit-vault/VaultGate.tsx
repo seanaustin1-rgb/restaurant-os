@@ -21,7 +21,7 @@ export function VaultGate({ expired = false, visitMode = false, visitExpired = f
         {visitExpired ? "Your four-hour visit has ended" : expired ? "That code has expired" : "Welcome to the Vault"}
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">
-        {visitExpired ? "Your visit window has closed for today. The Vault opens again on your next visit." : expired ? "Scan the QR on today’s table card to keep exploring." : "Browse every bottle behind the bar and build a tasting flight from your seat."}
+        {visitExpired ? "Still at the bar? Your bartender can add one extra hour. Open the Vault page to see your visit code." : expired ? "Scan the QR on today’s table card to keep exploring." : "Browse every bottle behind the bar and build a tasting flight from your seat."}
       </p>
       <ol className="mt-6 list-decimal space-y-2 pl-5 text-left text-sm text-ink dark:text-parchment">
         <li><strong>Scan the QR code</strong> on today’s table card with your phone’s camera.</li>

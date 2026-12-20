@@ -60,11 +60,13 @@ export function shelfGroups(rows: { category: string; name: string }[]): ShelfGr
     .map(([category, names]) => ({ category, names }));
 }
 
-function notice(n: LandingNotice): string {
+function notice(n: LandingNotice, ref?: string): string {
   if (n === "none") return "";
   const msg =
     n === "visit-expired"
-      ? "Your four-hour visit has ended for today. The Vault opens again on your next visit to Echo’s Reserve."
+      ? ref
+        ? `Your four-hour visit has ended. Still at the bar? Show your bartender visit code <strong>${esc(ref)}</strong> for one extra hour.`
+        : "Your four-hour visit has ended. Still at the bar? Your bartender can add one extra hour."
       : "That code has expired. Scan the code on today’s table card to open the Vault.";
   return `<p class="notice" role="status">${msg}</p>`;
 }
@@ -82,7 +84,7 @@ function shelf(groups: ShelfGroup[]): string {
   return `<details class="shelf"><summary><h2>Our cellar <span>${total} bottles</span></h2><span class="open">See what’s on the shelf</span></summary><div class="cols">${cols}</div></details>`;
 }
 
-export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnabled?: boolean; shelf?: ShelfGroup[] } = {}): string {
+export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnabled?: boolean; shelf?: ShelfGroup[]; visitRef?: string } = {}): string {
   const n = opts.notice ?? "none";
   const xps = EXPERIENCES.map(
     (e) => `<details class="xp"><summary><h3>${e.title}</h3><p>${e.teaser}</p><span class="how">How it works</span></summary>
@@ -161,7 +163,7 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
     <p class="where">The spirits bar inside Stone Grille &amp; Taphouse, York, Pennsylvania</p>
     <h1>Echo’s Reserve</h1>
     <p class="lede">The Spirit Vault is our whole back bar on your phone. Look around here, then sit down with us and open it at your table.</p>
-    ${notice(n)}
+    ${notice(n, opts.visitRef)}
   </header>
   <section class="ways" aria-labelledby="waysH">
     <div class="intro"><h2 id="waysH">At your table</h2><p>Three things the Vault does once you’re here.</p></div>

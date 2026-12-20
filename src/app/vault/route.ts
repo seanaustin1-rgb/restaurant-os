@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { buildVaultPayloadScript } from "@/lib/spirit-vault/vault-payload";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { currentVisit } from "@/lib/spirit-vault/visit.server";
-import { visitAccountsEnabled, readVisitActivity } from "@/lib/spirit-vault/visit";
+import { visitAccountsEnabled, readVisitActivity, visitRef } from "@/lib/spirit-vault/visit";
 import { visitEngineScript } from "@/lib/spirit-vault/visit-engine";
 import { publicLandingHtml, shelfGroups, type LandingNotice, type ShelfGroup } from "@/lib/spirit-vault/public-landing";
 
@@ -42,6 +42,11 @@ export async function GET(req: Request) {
   if (!access.allowed) {
     const gate = url.searchParams.get("gate");
     const notice: LandingNotice = gate === "expired" ? "expired" : gate === "visit-expired" ? "visit-expired" : "none";
+    // An ended visit shows its code so the bartender can add the extra hour.
+    let ref: string | undefined;
+    if (notice === "visit-expired") {
+      try { const v = await currentVisit(VAULT_RESTAURANT_ID, false, userId); if (v) ref = visitRef(v.id); } catch { ref = undefined; }
+    }
     // Public shelf: names and categories of published bottles only. No offers or
     // prices are selected. A failed read just hides the shelf.
     let shelf: ShelfGroup[] = [];
@@ -56,7 +61,7 @@ export async function GET(req: Request) {
         name: r.definition.displayName ?? [r.definition.brand, r.definition.expression].filter(Boolean).join(" "),
       })));
     } catch { shelf = []; }
-    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf }), {
+    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf, visitRef: ref }), {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });
@@ -100,7 +105,7 @@ export async function GET(req: Request) {
   let html = engine.replace(DATA_SCRIPT_TAG, `<script>${payload}</script>`);
   if (visitAccountsEnabled()) {
     const visit = await currentVisit(VAULT_RESTAURANT_ID, true, userId);
-    if (visit) html = html.replace("</body>", visitEngineScript(visit.expiresAt.toISOString(), readVisitActivity(visit.activity).favorites.map(b => b.slug)) + "</body>");
+    if (visit) html = html.replace("</body>", visitEngineScript(visit.expiresAt.toISOString(), readVisitActivity(visit.activity).favorites.map(b => b.slug), visitRef(visit.id)) + "</body>");
     else html = html.replace(TOPBAR_SLOT, '<a href="/vault/account" style="color:#edc99c;font:600 14px system-ui;padding:12px 0">My history</a>');
   }
 

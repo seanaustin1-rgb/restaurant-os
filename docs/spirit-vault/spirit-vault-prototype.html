@@ -457,7 +457,7 @@ body::before{
     <div style="padding:14px 18px 0">
       <input id="bottleSearch" type="search" aria-label="Search bottles" placeholder="Search by bottle or brand" oninput="renderVault()" style="width:100%;background:#1a1713;color:#f6ead2;border:1px solid #705539;border-radius:7px;padding:12px;font:16px system-ui">
     </div>
-    <div class="filter-block cat-tabs"><div class="filter-row" id="fCat" role="tablist" aria-label="Category"></div></div>
+    <div class="filter-block cat-tabs"><div class="filter-row" id="fCat" role="group" aria-label="Category"></div></div>
     <details class="filter-block">
       <summary id="refine" style="cursor:pointer;color:#deb584;font:14px system-ui;padding:6px 0 12px">Filter by proof or flavor</summary>
       <div class="filter-label">Proof</div>
@@ -1221,7 +1221,7 @@ const FLAVOR_LEANS = {
 
 function chipRow(el, options, key){
   document.getElementById(el).innerHTML = options.map(o=>
-    `<button class="fchip${filters[key]===o?' on':''}" onclick="setFilter('${key}','${o.replace(/'/g,"\\'")}')">${o}</button>`).join('');
+    `<button class="fchip${filters[key]===o?' on':''}" aria-pressed="${filters[key]===o}" onclick="setFilter('${key}','${o.replace(/'/g,"\\'")}')">${o}</button>`).join('');
 }
 
 // Guest-facing category tabs → the record categories each one covers.

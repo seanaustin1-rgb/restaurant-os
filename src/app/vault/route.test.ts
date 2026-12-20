@@ -59,7 +59,7 @@ describe("GET /vault", () => {
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
 
     expect(h.findMany).not.toHaveBeenCalled();
-    expect(await res.text()).toContain("Unlock today");
+    expect(await res.text()).toContain("Welcome to the Vault");
   });
 
   it("unlocks with a valid ?k code even when the gate is on", async () => {

@@ -19,6 +19,7 @@ export const runtime = "nodejs";
 
 const ENGINE_PATH = join(process.cwd(), "docs/spirit-vault/spirit-vault-prototype.html");
 const DATA_SCRIPT_TAG = '<script src="spirit-vault-data.js"></script>';
+const TOPBAR_SLOT = "<!--VAULT_TOPBAR_LINK-->";
 const VAULT_RESTAURANT_ID = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
 
 // Minimal standalone gate for the engine landing (it serves raw HTML, not a React
@@ -26,7 +27,7 @@ const VAULT_RESTAURANT_ID = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
 function gateHtml(expired: boolean, visitExpired = false): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Spirit Vault — ${expired ? "code expired" : "unlock"}</title>
+<title>Spirit Vault — Echo’s Reserve</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B0D0B;color:#ECE1CB;
     font-family:ui-sans-serif,system-ui,-apple-system,'DM Sans',sans-serif;padding:24px;text-align:center}
@@ -40,15 +41,22 @@ function gateHtml(expired: boolean, visitExpired = false): string {
   input:focus{outline:none;border-color:#C8873A}
   button{background:#ECE1CB;color:#0B0D0B;border:0;border-radius:8px;padding:.6rem 1rem;font-family:ui-monospace,monospace;font-size:.9rem;cursor:pointer}
   .fine{margin-top:1.4rem;font-size:.75rem}
+  .steps{text-align:left;margin:1.4rem 0 0;padding-left:1.2rem;color:#ECE1CB;font-size:.95rem;line-height:1.5}
+  .steps li{margin:.5rem 0}
+  input,button{min-height:48px}
 </style></head><body><div class="w">
-  <div class="k">Spirit Vault</div>
-  <h1>${visitExpired ? "Your four-hour visit has ended" : expired ? "That code has expired" : "Unlock today’s vault"}</h1>
-  <p>The vault opens on-site. Scan <strong>today’s code</strong> at the bar to browse bottles and build flights ${visitAccountsEnabled() ? "for a four-hour restaurant visit. Creating an account saves your history without extending this window." : "for the rest of the day."}</p>
+  <div class="k">Echo’s Reserve · Spirit Vault</div>
+  <h1>${visitExpired ? "Your four-hour visit has ended" : expired ? "That code has expired" : "Welcome to the Vault"}</h1>
+  <p>${visitExpired || expired ? "Scan today’s QR code again to keep exploring." : "Browse every bottle behind the bar and build a tasting flight from your seat."}</p>
+  <ol class="steps">
+    <li><strong>Scan the QR code</strong> on today’s table card with your phone’s camera.</li>
+    <li>No card nearby? <strong>Ask your bartender</strong> for today’s code and enter it below.</li>
+  </ol>
   <form onsubmit="event.preventDefault();var c=this.c.value.toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.length>=4)location.href='/v/'+c;">
-    <input name="c" placeholder="e.g. K7Q2M9" autocapitalize="characters" autocomplete="off" spellcheck="false"/>
-    <button type="submit">Enter</button>
+    <input name="c" aria-label="Today’s code" placeholder="Today’s code" autocapitalize="characters" autocomplete="off" spellcheck="false"/>
+    <button type="submit">Open</button>
   </form>
-  <p class="fine"><a href="/vault/join" style="color:#C8873A;text-decoration:underline">${visitAccountsEnabled() ? "Save a visit or sign in to your account" : "Member sign-in"}</a></p>
+  <p class="fine">${visitAccountsEnabled() ? "Codes open a four-hour visit. " : "Codes change daily. "}<a href="/vault/join" style="color:#C8873A;text-decoration:underline">${visitAccountsEnabled() ? "Sign in to see your tasting history" : "Member sign-in"}</a></p>
 </div></body></html>`;
 }
 
@@ -110,7 +118,7 @@ export async function GET(req: Request) {
   if (visitAccountsEnabled()) {
     const visit = await currentVisit(VAULT_RESTAURANT_ID, true, userId);
     if (visit) html = html.replace("</body>", visitEngineScript(visit.expiresAt.toISOString(), readVisitActivity(visit.activity).favorites.map(b => b.slug)) + "</body>");
-    else html = html.replace("<body>", '<body><aside style="padding:12px;text-align:center"><a href="/vault/account" style="color:#D9A35E">My tasting history</a></aside>');
+    else html = html.replace(TOPBAR_SLOT, '<a href="/vault/account" style="color:#edc99c;font:600 14px system-ui;padding:12px 0">My history</a>');
   }
 
   return new Response(html, {

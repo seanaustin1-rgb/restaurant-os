@@ -291,6 +291,7 @@ body::before{
 .filter-block{padding:14px 18px 4px;}
 .filter-label{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:0.22em;text-transform:uppercase;color:var(--smoke);margin:10px 0 7px;}
 .filter-row{display:flex;flex-wrap:wrap;gap:7px;}
+.cat-tabs{padding-bottom:0}.cat-tabs .filter-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}.cat-tabs .fchip{flex:0 0 auto}
 .fchip{
   font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:0.12em;text-transform:uppercase;
   padding:7px 12px;border:1px solid var(--hairline);color:var(--muted);
@@ -443,7 +444,7 @@ body::before{
       <div class="tb-vault">Spirit Vault</div>
       <div class="tb-sub">Echo's Reserve · York PA</div>
     </div>
-    <a href="/vault/flights" style="color:#edc99c;font:600 14px system-ui;padding:12px 0">Flights ↗</a>
+    <!--VAULT_TOPBAR_LINK-->
   </div>
 
   <!-- ═══ VAULT (BROWSE) VIEW ═══ -->
@@ -456,10 +457,9 @@ body::before{
     <div style="padding:14px 18px 0">
       <input id="bottleSearch" type="search" aria-label="Search bottles" placeholder="Search by bottle or brand" oninput="renderVault()" style="width:100%;background:#1a1713;color:#f6ead2;border:1px solid #705539;border-radius:7px;padding:12px;font:16px system-ui">
     </div>
+    <div class="filter-block cat-tabs"><div class="filter-row" id="fCat" role="tablist" aria-label="Category"></div></div>
     <details class="filter-block">
-      <summary id="refine" style="cursor:pointer;color:#deb584;font:14px system-ui;padding:6px 0 12px">Filter by category, proof or flavor</summary>
-      <div class="filter-label">Category</div>
-      <div class="filter-row" id="fCat"></div>
+      <summary id="refine" style="cursor:pointer;color:#deb584;font:14px system-ui;padding:6px 0 12px">Filter by proof or flavor</summary>
       <div class="filter-label">Proof</div>
       <div class="filter-row" id="fProof"></div>
       <div class="filter-label">Leans Toward</div>
@@ -1329,7 +1329,7 @@ function renderVault(){
   chipRow('fFlavor', Object.keys(FLAVOR_LEANS), 'flavor');
 
   const active = Object.values(filters).filter(v=>v!=='All');
-  document.getElementById('refine').textContent = active.length ? 'Filters · '+active.join(' · ') : 'Filter by category, proof or flavor';
+  document.getElementById('refine').textContent = active.length ? 'Filters · '+active.join(' · ') : 'Filter by proof or flavor';
   const normalizeSearch = text => text.toLowerCase().replace(/['’]/g,'');
   const query = normalizeSearch(document.getElementById('bottleSearch').value.trim());
   const list = BOTTLES.map((b,i)=>({b,i})).filter(({b})=>
@@ -1340,11 +1340,10 @@ function renderVault(){
   );
 
   document.getElementById('vaultCount').textContent =
-    (list.length === BOTTLES.length ? BOTTLES.length + ' DOSSIERS' : list.length + ' OF ' + BOTTLES.length + ' DOSSIERS');
+    (list.length === BOTTLES.length ? BOTTLES.length + ' BOTTLES' : list.length + ' OF ' + BOTTLES.length + ' BOTTLES');
 
   document.getElementById('vaultGrid').innerHTML = list.map(({b,i})=>`
     <div class="vcard" onclick="navTo(${i})">
-      <span class="vstatus ${b.status[0].k}"></span>
       ${frontImage(b,'vcard-bottle') || bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
       <div class="vn">${b.name}</div>
       <div class="vd">${b.cat}${guestText(b.proof) && b.proof !== '—' ? ` · ${b.proof} Proof` : ''}<br>${b.price} · ${b.age}</div>

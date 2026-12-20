@@ -12,7 +12,14 @@ The working release is codex/echo-consolidated. It combines production photo wor
 
 The independent Stone Grille /echos-reserve/vault/ remains live. Cut over its links to the approved OutFront guest route only after phone and guest access verification. Preserve the simple public spirits list and wine-coming-soon requirement. Do not silently remove the existing public experience.
 
-## Outstanding release work
+## Public Vault landing (Dec 20, from #208)
+- `/vault` without access serves `src/lib/spirit-vault/public-landing.ts`: black bar palette, the three experiences first (browse, find your pour, build a flight), "Already at the bar?" QR instructions, then a collapsed "Our cellar" list of published bottle names (no prices; placeholders filtered by `curatedText`). Canonical URL https://www.outfrontdata.com/vault.
+- A valid table QR (`/v/<code>`) sets the venue-scoped cookie and lands on clean `/vault` with no second code entry. `/vault?k=<code>` is never served; it 303s to `/v/<code>` so a code never sits in a shareable URL.
+- Share buttons on the public page and inside the unlocked Vault always share the public URL, never the address bar. A shared link opened elsewhere shows only the teasers.
+- "Plan a visit" goes to https://stonegrilleandtaphouse.com/echos-reserve/ (verified live Dec 20). The website's link into the Vault is prepared separately by Codex in the Stone Grille Website workspace (`docs/vault-website-integration.md`, not in this repo).
+- A finished four-hour visit can't restart on the same device that day (`startVisit`); the notice says the Vault opens again next visit. Staff extension is an open decision.
+
+
 - Reconcile 98 production-versus-Dec-14 catalog price differences against current Toast. These differences are not approved price changes.
 - Keep the existing 72 uploaded photos and review the 14 held photos.
 - Complete ECHO-CUTOVER.md with authenticated guest and bartender checks.

@@ -56,6 +56,8 @@ body::before{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
 .tb-brand{line-height:1.05;}
+.tb-actions{display:flex;align-items:center;gap:16px}
+.tb-share{background:transparent;border:1px solid #95704e;color:#edc99c;font:600 14px system-ui;padding:8px 12px;cursor:pointer}
 .tb-vault{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:var(--gold-light);letter-spacing:0.02em;}
 .tb-sub{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.28em;text-transform:uppercase;color:var(--muted);margin-top:3px;}
 .session-chip{
@@ -444,8 +446,9 @@ body::before{
       <div class="tb-vault">Spirit Vault</div>
       <div class="tb-sub">Echo's Reserve · York PA</div>
     </div>
-    <!--VAULT_TOPBAR_LINK-->
+    <div class="tb-actions"><!--VAULT_TOPBAR_LINK--><button type="button" class="tb-share" id="vaultShare">Share</button></div>
   </div>
+  <div id="shareToast" role="status" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;background:#ECE1CB;color:#14110D;padding:10px 16px;font:14px system-ui"></div>
 
   <!-- ═══ VAULT (BROWSE) VIEW ═══ -->
   <div class="view" id="view-vault">
@@ -1390,6 +1393,18 @@ document.addEventListener('keydown',e=>{
 ═══════════════════════════════════════════════ */
 
 
+
+/* SHARE — always the clean public landing page. Never location.href: the
+   address bar may hold access state, and a friend must only get the teasers. */
+const PUBLIC_VAULT_URL = 'https://www.outfrontdata.com/vault';
+document.getElementById('vaultShare').addEventListener('click', () => {
+  const data = { title: 'The Spirit Vault at Echo’s Reserve', url: PUBLIC_VAULT_URL };
+  const t = document.getElementById('shareToast');
+  const toast = msg => { t.textContent = msg; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 2500); };
+  if (navigator.share) { navigator.share(data).catch(() => {}); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(PUBLIC_VAULT_URL) : Promise.reject())
+    .then(() => toast('Link copied'), () => toast(PUBLIC_VAULT_URL));
+});
 
 /* INIT */
 if(BOTTLES.length) renderDetail(0); // pre-render the first dossier so navigation is instant

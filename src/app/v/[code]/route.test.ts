@@ -27,3 +27,9 @@ it("rejects obsolete QR codes before starting visits and preserves the flag-off 
   vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "false"); const legacy = await GET(req(), { params: { code: "TODAY" } });
   expect(legacy.headers.get("set-cookie")).toContain("sv_day=TODAY"); expect(h.start).not.toHaveBeenCalled();
 });
+it("a table QR lands on the clean guest home with no second code entry", async () => {
+  const response = await GET(new NextRequest("https://echo.test/v/TODAY"), { params: { code: "TODAY" } });
+  // Straight to /vault: access rides in the cookie, never in the URL a guest might share.
+  expect(response.headers.get("location")).toBe("https://echo.test/vault");
+  expect(response.headers.get("location")).not.toContain("TODAY");
+});

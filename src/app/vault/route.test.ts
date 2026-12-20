@@ -81,4 +81,15 @@ describe("GET /vault", () => {
     expect(res.headers.get("location")).toBe(`https://example.test/v/${todayCode()}`);
     expect(h.findMany).not.toHaveBeenCalled();
   });
+
+  it("unlocked Vault shares only the clean public landing URL", async () => {
+    // Gate disabled in this suite = access allowed, so the guest engine is served.
+    const { GET } = await import("./route");
+    const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
+    const html = await res.text();
+    expect(html).toContain('id="vaultShare"');
+    expect(html).toContain("const PUBLIC_VAULT_URL = 'https://www.outfrontdata.com/vault';");
+    expect(html).not.toMatch(/share\([^)]*location\.href/);
+  });
 });
+

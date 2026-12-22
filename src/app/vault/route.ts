@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { buildVaultPayloadScript } from "@/lib/spirit-vault/vault-payload";
+import { redirectCodeOutOfUrl } from "@/lib/spirit-vault/credential-url";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { currentVisit } from "@/lib/spirit-vault/visit.server";
 import { visitAccountsEnabled, readVisitActivity, visitRef } from "@/lib/spirit-vault/visit";
@@ -29,14 +30,11 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  // A code in the address bar would travel with any shared link. Hand it to the
-  // /v/<code> entry point, which sets the access cookie and returns to clean /vault.
-  const k = url.searchParams.get("k")?.toUpperCase().replace(/[^0-9A-Z]/g, "");
-  if (k) return Response.redirect(new URL(`/v/${k}`, url.origin), 303);
+  const redirect = redirectCodeOutOfUrl(url);
+  if (redirect) return redirect;
   const { userId } = await auth();
   const access = await resolveVaultAccess({
     restaurantId: VAULT_RESTAURANT_ID,
-    providedCode: null,
     clerkUserId: userId,
   });
   if (!access.allowed) {

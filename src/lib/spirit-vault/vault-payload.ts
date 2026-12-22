@@ -108,12 +108,6 @@ function place(d: VaultDefinitionInput): string | null {
   return parts.length ? parts.join(" - ") : null;
 }
 
-function verification(status: string): string {
-  if (status === "PARTIALLY_SOURCED") return "partially-sourced";
-  if (status === "SOURCED") return "source-reviewed";
-  return lower(status).replace(/_/g, "-");
-}
-
 function silo(category: string, explicit?: string | null): string {
   if (explicit) return explicit;
   const normalized = category.toLowerCase();
@@ -217,7 +211,6 @@ export function listingToVaultRecord(item: VaultListingInput): Record<string, un
   };
   rec.provenance = {
     sources: d.sources ?? null,
-    sourcingLimitations: d.sourcingLimitations ?? [],
   };
 
   rec.whyWeCarry = item.whyWeCarry ?? PENDING;
@@ -227,10 +220,8 @@ export function listingToVaultRecord(item: VaultListingInput): Record<string, un
     pourPriceUsd: price,
     pourSizeOz: num(primary?.pourSizeOz),
     pourLabel: primary?.pourLabel ?? null,
-    toastItemGuid: primary?.toastItemGuid ?? null,
     availability: primary?.availability ?? null,
     priceIsTemporary: primary?.priceIsTemporary ?? true,
-    priceProvenance: primary?.priceProvenance ?? null,
     source: primary?.commerceSource ? lower(primary.commerceSource) : null,
     sourceRecordedAt: primary?.syncedAt ?? null,
   };
@@ -243,14 +234,13 @@ export function listingToVaultRecord(item: VaultListingInput): Record<string, un
       : d.knowledgeReviewedAt ?? null;
   rec.recordStatus = lower(item.recordStatus);
   rec.publicationStatus = lower(item.publicationStatus);
-  rec.verificationStatus = verification(d.verificationStatus);
   return rec;
 }
 
 /** Serialize rows into the `window.SPIRIT_VAULT_DATA` script body. */
 export function buildVaultPayloadScript(items: VaultListingInput[]): string {
   const records = items.map(listingToVaultRecord);
-  return `window.SPIRIT_VAULT_DATA = function(){ return ${stringifyForInlineScript(records)}; };`;
+  return `window.SPIRIT_VAULT_HOSTED_PAYLOAD = true; window.SPIRIT_VAULT_DATA = function(){ return ${stringifyForInlineScript(records)}; };`;
 }
 
 function stringifyForInlineScript(value: unknown): string {

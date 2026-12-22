@@ -86,6 +86,24 @@ Two Mailchimp features, used together:
 6. **Text messages (later).** For same-day offers. Needs separate texting
    consent (TCPA) and Mailchimp's texting add-on.
 
+## Later: Echo's Passport (growth phase, not the start; Sean, Dec 22)
+
+Build this only after phases 1–3 are running.
+
+- **The passport.** A stamp page in the guest's Vault account. Guests check in
+  at themed events (whiskey dinners, burger night, flight nights, pairing
+  dinners) by scanning that night's QR code.
+- **Stamps.** A code works only during the event. A guest gets one stamp per
+  event.
+- **Milestones**, at perhaps 5 and 10, earn status and experiences, not
+  discounts:
+  - a name on a Passport Holders plaque
+  - first call on allocated bottles
+  - a seat at a members-only tasting
+- **Rewards.** No free or discounted alcohol as a reward until Sean confirms
+  the Pennsylvania rules with his compliance contact.
+- **Tags.** Every stamp is also a Mailchimp tag.
+
 ## Stack
 
 | Piece | Use, adapt or skip | Why |

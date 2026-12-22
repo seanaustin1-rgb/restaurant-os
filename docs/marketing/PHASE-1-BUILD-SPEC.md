@@ -168,6 +168,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - **Each restaurant brings its own Mailchimp account.** The Mailchimp API key is stored
   per restaurant (encrypted with `ENCRYPTION_KEY`, OPERATOR-only to set), not one global
   key, so a restaurant can only ever see and sync to audiences in its own account.
+- **Switching audiences pulls the old one first.** Before a new audience is activated,
+  OutFront pulls every unsubscribe from the outgoing audience and records it. If that pull
+  fails, the switch is blocked.
 - **An audience is bound to one restaurant for good.** The first restaurant to confirm
   an audience ID owns it (`MarketingAudienceBinding`, unique on audience ID, never
   deleted). Disconnecting doesn't free it; another restaurant can't connect it.
@@ -212,6 +215,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - A verified Vault sign-up for the same address does not activate a pending QR
   submission; only that submission's own link does. A Guestbook import (unverified)
   can't activate it either.
+- An audience switch is blocked when the final unsubscribe pull from the old audience fails.
 - An audience once confirmed by restaurant A is rejected for restaurant B, even after A
   disconnects.
 - Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.

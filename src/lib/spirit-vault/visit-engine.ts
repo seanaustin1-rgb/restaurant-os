@@ -4,7 +4,7 @@
 export function visitEngineScript(expiresAt: string, favorites: string[], ref = "") {
   const safe = (v: unknown) => JSON.stringify(v).replaceAll("<", "\\u003c");
   return `<script>(()=>{
-    const favorites=new Set(${safe(favorites)}), expires=${safe(expiresAt)}, ref=${safe(ref)};
+    const favorites=new Set(${safe(favorites)});let expires=${safe(expiresAt)};const ref=${safe(ref)};
     const bar=document.createElement('aside');bar.style.cssText='padding:12px;text-align:center;background:#1c1714;color:#ece1cb;font:14px system-ui';
     const save=document.createElement('a');save.href='/vault/join';save.textContent='Save this visit with your email →';save.style.color='#D9A35E';bar.append(save);document.body.prepend(bar);
     async function record(value){try{const r=await fetch('/vault/visit/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),keepalive:true});return r.ok}catch{return false}}
@@ -16,6 +16,24 @@ export function visitEngineScript(expiresAt: string, favorites: string[], ref = 
       const hero=document.querySelector('#detailBody .hero');if(hero)hero.append(button);
     };
     const remaining=document.createElement('div');remaining.style.marginTop='6px';bar.append(remaining);
-    function clock(){const minutes=Math.ceil((Date.parse(expires)-Date.now())/60000);remaining.textContent=Math.max(0,minutes)+' minutes left in your visit'+(ref?'. Visit code '+ref+' (show your bartender for an extra hour)':'');if(minutes<=0)location.replace('/vault?gate=visit-expired')};clock();setInterval(clock,30000);
+    function clock(){
+      const minutes=Math.ceil((Date.parse(expires)-Date.now())/60000);
+      remaining.hidden=minutes>30;
+      remaining.textContent=Math.max(0,minutes)+' minutes left.'+(ref?' Still here? Ask your bartender for another hour (code '+ref+').':'');
+      if(minutes<=0)location.replace('/vault?gate=visit-expired');
+    }
+    let checking=false;
+    async function refreshClock(){
+      if(checking)return;checking=true;
+      try{
+        const response=await fetch('/vault/visit/activity',{cache:'no-store'});
+        if(response.ok){const data=await response.json();if(Number.isFinite(Date.parse(data.expiresAt)))expires=data.expiresAt;}
+        else if(response.status===403){location.replace('/vault?gate=visit-expired');return;}
+      }catch{}finally{checking=false;}
+      clock();
+    }
+    clock();setInterval(()=>{if(Date.parse(expires)<=Date.now())refreshClock();else clock()},30000);
+    window.addEventListener('focus',refreshClock);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClock()});
   })();</script>`;
 }

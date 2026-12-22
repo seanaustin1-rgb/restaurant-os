@@ -16,7 +16,31 @@ async function identity() {
   return { restaurantId, userId, email: email.emailAddress };
 }
 
-export async function saveVisitAccount(input: { enroll?: boolean; displayName?: string; showNameOnFlights?: boolean } = {}) {
+const CONSENT_VERSION = "venue-email-v2";
+
+async function setEmailConsent(
+  tx: Prisma.TransactionClient,
+  scope: { restaurantId: string; guestId: string },
+  email: string,
+  optIn: boolean,
+) {
+  const now = new Date();
+  await tx.vaultGuestEmailConsent.updateMany({
+    where: { ...scope, withdrawnAt: null, ...(optIn ? { email: { not: email } } : {}) },
+    data: { withdrawnAt: now },
+  });
+  if (!optIn) return;
+  const address = { ...scope, email };
+  const where = { restaurantId_guestId_email: address };
+  const consent = await tx.vaultGuestEmailConsent.findUnique({ where, select: { withdrawnAt: true } });
+  if (!consent) {
+    await tx.vaultGuestEmailConsent.create({ data: { ...address, consentAt: now, consentVersion: CONSENT_VERSION } });
+  } else if (consent.withdrawnAt) {
+    await tx.vaultGuestEmailConsent.update({ where, data: { consentAt: now, withdrawnAt: null, consentVersion: CONSENT_VERSION } });
+  }
+}
+
+export async function saveVisitAccount(input: { enroll?: boolean; consentEmail?: string; displayName?: string; showNameOnFlights?: boolean } = {}) {
   try {
     const who = await identity();
     const visit = await currentVisit(who.restaurantId, false, who.userId);
@@ -26,14 +50,21 @@ export async function saveVisitAccount(input: { enroll?: boolean; displayName?: 
     await prisma.$transaction(async tx => {
       const existing = await tx.guestProfile.findUnique({ where: { clerkUserId: who.userId },
         include: { vaultPreferences: { where: { restaurantId: who.restaurantId } } } });
-      if (!existing?.vaultPreferences.length && input.enroll !== true) throw new Error("Please confirm email-club enrollment to create your free account.");
+      const registered = !!existing?.vaultPreferences.length;
+      if (!registered && (input.enroll !== true || input.consentEmail !== who.email))
+        throw new Error("Please confirm email-club enrollment for your current verified address.");
       const guest = await tx.guestProfile.upsert({ where: { clerkUserId: who.userId },
         create: { clerkUserId: who.userId, email: who.email, displayName: displayName || null },
         update: { email: who.email, ...(displayName !== undefined ? { displayName: displayName || null } : {}) } });
-      if (!existing?.vaultPreferences.length) await tx.vaultGuestPreference.create({ data: {
-        restaurantId: who.restaurantId, guestId: guest.id, marketingOptIn: true, consentAt: new Date(),
-        consentVersion: "echo-email-v1", showNameOnFlights: input.showNameOnFlights === true,
+      const scope = { restaurantId: who.restaurantId, guestId: guest.id };
+      if (!registered) await tx.vaultGuestPreference.create({ data: {
+        ...scope, showNameOnFlights: input.showNameOnFlights === true,
       } });
+      if (!registered) await setEmailConsent(tx, scope, who.email, true);
+      else await tx.vaultGuestEmailConsent.updateMany({
+        where: { ...scope, email: { not: who.email }, withdrawnAt: null },
+        data: { withdrawnAt: new Date() },
+      });
       if (visit) {
         const owned = await tx.vaultVisit.updateMany({ where: { id: visit.id, restaurantId: who.restaurantId,
           revokedAt: null, OR: [{ guestId: null }, { guestId: guest.id }] }, data: { guestId: guest.id, claimedAt: new Date() } });
@@ -47,21 +78,22 @@ export async function saveVisitAccount(input: { enroll?: boolean; displayName?: 
   }
 }
 
-export async function updateVisitPreferences(input: { marketingOptIn: boolean; showNameOnFlights: boolean; displayName: string }) {
+export async function updateVisitPreferences(input: { marketingOptIn: boolean; consentEmail?: string; showNameOnFlights: boolean; displayName: string }) {
   try {
     const who = await identity();
     if (typeof input.marketingOptIn !== "boolean" || typeof input.showNameOnFlights !== "boolean" || typeof input.displayName !== "string" || input.displayName.trim().length > 60)
       return { error: "Please check your preferences." };
+    if (input.marketingOptIn && input.consentEmail !== who.email)
+      return { error: "Your verified email changed. Reload before opting in." };
     await prisma.$transaction(async tx => {
       const guest = await tx.guestProfile.findUnique({ where: { clerkUserId: who.userId }, select: { id: true } });
       if (!guest) throw new Error("Account not found");
-      const changed = await tx.vaultGuestPreference.updateMany({ where: { guestId: guest.id, restaurantId: who.restaurantId }, data: {
-        marketingOptIn: input.marketingOptIn, showNameOnFlights: input.showNameOnFlights,
-        ...(input.marketingOptIn ? { consentAt: new Date(), withdrawnAt: null } : { withdrawnAt: new Date() }),
-      } });
+      const scope = { guestId: guest.id, restaurantId: who.restaurantId };
+      const changed = await tx.vaultGuestPreference.updateMany({ where: scope, data: { showNameOnFlights: input.showNameOnFlights } });
       if (!changed.count) throw new Error("Account not found");
+      await setEmailConsent(tx, scope, who.email, input.marketingOptIn);
       await tx.guestProfile.update({ where: { id: guest.id }, data: { displayName: input.displayName.replace(/[\u0000-\u001f\u007f]/g, " ").trim() || null } });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     revalidatePath("/vault/account"); return {};
   } catch { return { error: "Could not update your preferences. Please try again." }; }
 }

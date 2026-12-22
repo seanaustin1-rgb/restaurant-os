@@ -227,7 +227,11 @@ export function listingToVaultRecord(item: VaultListingInput): Record<string, un
   };
   rec.price = priceDisplay(price);
   rec.priceL = primary?.pourLabel ?? "1.5 oz pour";
-  rec.status = [{ k: lower(item.publicationStatus), t: primary?.availability ?? "Availability pending" }];
+  const availability = primary?.availability?.trim();
+  rec.status = availability ? [{
+    k: lower(item.publicationStatus),
+    t: /^(in stock|available|currently available)$/i.test(availability) ? "On the shelf" : availability,
+  }] : [];
   rec.reviewedAt =
     d.knowledgeReviewedAt instanceof Date
       ? d.knowledgeReviewedAt.toISOString().slice(0, 10)

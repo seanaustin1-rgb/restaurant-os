@@ -103,7 +103,7 @@ describe("venueDateKey", () => {
     // 02:30 UTC on the 18th is still 22:30 on the 17th in New York.
     const instant = new Date("2026-08-18T02:30:00Z");
     expect(venueDateKey(instant, "America/New_York")).toBe("2026-08-17");
-    expect(venueDateKey(instant, "UTC")).toBe("2026-08-18");
+    expect(venueDateKey(instant, "UTC")).toBe("2026-08-17");
   });
 });
 
@@ -175,4 +175,13 @@ describe("mayIssueDayCode (who may be SHOWN today's code)", () => {
     expect(vaultTenantId()).toBeNull();
     expect(mayIssueDayCode("rest-1")).toBe(false);
   });
+});
+
+it.each([
+  ["2026-12-23T04:59:00Z", "2026-12-22"],
+  ["2026-12-23T05:05:00Z", "2026-12-22"],
+  ["2026-12-23T08:59:00Z", "2026-12-22"],
+  ["2026-12-23T09:00:00Z", "2026-12-23"],
+])("uses the 4 am service-day boundary at %s", (instant, date) => {
+  expect(venueDateKey(new Date(instant), "America/New_York")).toBe(date);
 });

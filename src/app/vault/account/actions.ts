@@ -106,12 +106,14 @@ export async function forgetVisit(id: string) {
       const visit = await tx.vaultVisit.findFirst({ where: { id, restaurantId: who.restaurantId, guest: { clerkUserId: who.userId } }, select: { id: true } });
       if (!visit) throw new Error("Visit not found");
       // Keep the restaurant's operational ticket, remove its optional guest name.
-      const flights = await tx.guestFlightRequest.findMany({ where: { restaurantId: who.restaurantId, visitId: visit.id }, select: { id: true, reference: true, snapshot: true, updatedAt: true } });
-      for (const flight of flights) {
-        const snapshot = { ...(flight.snapshot as Record<string, unknown>) }; delete snapshot.guestName; snapshot.name = `Flight ${flight.reference}`;
-        // Removing personal linkage is not a new operational handling event.
-        await tx.guestFlightRequest.update({ where: { id: flight.id }, data: { visitId: null, updatedAt: flight.updatedAt, snapshot: snapshot as Prisma.InputJsonValue } });
-      }
+      // Update only the guest linkage and name; leave staff handling timestamps intact.
+      await tx.$executeRaw`
+        UPDATE "GuestFlightRequest"
+        SET "visitId" = NULL,
+            "snapshot" = ("snapshot" - 'guestName') ||
+              jsonb_build_object('name', 'Flight ' || "reference")
+        WHERE "restaurantId" = ${who.restaurantId} AND "visitId" = ${visit.id}
+      `;
       await tx.vaultVisit.update({ where: { id: visit.id }, data: { guestId: null, claimedAt: null, activity: {} } });
     });
     revalidatePath("/vault/account"); return {};

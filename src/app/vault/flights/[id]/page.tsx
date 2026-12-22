@@ -1,12 +1,10 @@
 import {ozLabel} from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { loadFlightView } from "@/lib/spirit-vault/flight-view";
 import { FlavorBars } from "@/components/spirit-vault/FlavorBars";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
-import { VaultGate } from "@/components/spirit-vault/VaultGate";
-import { visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 
 // Guest-facing digital flight view (QR / discovery). Public, single-tenant via
 // SPIRIT_VAULT_RESTAURANT_ID, PUBLISHED only. One flight price, no per-pour price.
@@ -31,7 +29,7 @@ export default async function GuestFlightPage({
   // Physical-presence gate: on-site (today's code) or a future paid member.
   const { userId } = await auth();
   if (!(await resolveVaultAccess({ restaurantId: TENANT, clerkUserId: userId })).allowed) {
-    return <VaultGate expired={!!searchParams?.gate} visitMode={visitAccountsEnabled()} visitExpired={searchParams?.gate === "visit-expired"} />;
+    redirect(searchParams?.gate === "visit-expired" || searchParams?.gate === "expired" ? `/vault?gate=${searchParams.gate}` : "/vault");
   }
 
   const flight = await loadFlightView(TENANT, params.id, { publishedOnly: true });

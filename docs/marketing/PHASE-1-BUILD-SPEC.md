@@ -97,14 +97,18 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   `bourbon-fan`, `rye-fan` from Vault activity (favorites or flights in that category,
   threshold 2+), `regular` and `lapsed-60` only from sources with a visit date
   (check-ins, tickets, Vault visits). Toast gives no dine-in identity; do not infer.
+- Vault-derived tags count only activity at the contact's own restaurant (`GuestProfile`
+  is global; filter favorites, flights and visits by `restaurantId`).
 - Nightly Inngest job recomputes derived tags. Deterministic, no AI.
 
 ## 4. Slow-night flag
 
 - Card on `/marketing`: the next 14 days. Data: daily earned sales from the existing
   ledger/Toast read (ledger first, legacy fallback, per CLAUDE.md).
-  - **Forecast** for a day = median earned sales of the last 8 same-weekdays (closed
-    days excluded). No other model in this phase.
+  - **Forecast** for a day = median earned sales of the open same-weekdays inside the
+    same 8-week lookback as the baseline (closed days excluded, no reaching back further).
+    **Built and merged in PR #218** (`src/lib/modules/slow-nights.ts`, page
+    `/modules/slow-nights`); phase 1 reuses it on `/marketing`.
   - **Baseline** = mean daily earned sales over the same 8 weeks (open days only).
   - Flag a day when forecast is 15%+ and $750+ below baseline. Label it "forecast from
     the last 8 [weekday]s" so the manager sees the basis.
@@ -160,6 +164,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   subscribed rows import; an unknown unsubscribed address is suppressed and a later
   subscribed row for it is skipped; conflicting rows in one file resolve to unsubscribed.
 - A check-in by an unsubscribed contact records nothing and adds no tags.
+- Vault activity at restaurant B never tags the same guest's contact at restaurant A.
 - A `MarketingCheckIn` whose contact belongs to another restaurant is rejected by the
   composite key.
 - Guestbook import: the same email in two restaurants stays two contacts; an

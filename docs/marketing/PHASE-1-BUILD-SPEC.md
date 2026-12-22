@@ -198,8 +198,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - A check-in by an unconfirmed contact adds no tags and isn't counted as a visit.
 - Contact with no confirmed email: never subscribed in Mailchimp, no tags, check-ins not counted, not in CSV export.
 - A public submission for an existing contact changes nothing until confirmed.
-- A Guestbook import that verifies an address does not activate a pending QR submission
-  for it; only that submission's own link does.
+- A verified Vault sign-up for the same address does not activate a pending QR
+  submission; only that submission's own link does. A Guestbook import (unverified)
+  can't activate it either.
 - Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.
 - Audience ID change: sync blocked until the owner re-confirms; name/web_id mismatch
   aborts that restaurant's sync.

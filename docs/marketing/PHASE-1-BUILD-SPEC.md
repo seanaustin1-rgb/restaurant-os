@@ -89,7 +89,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   is verified start confirmed. Add `emailVerifiedAt DateTime?` to `MarketingContact`.
 - A public submission for an email that already exists never changes that contact
   directly. It is held as a pending change and applied (interests, night tag, check-in)
-  only when the guest clicks the confirmation link sent to that address.
+  only when the guest clicks the confirmation link sent to that address. A pending
+  public submission is applied only by redeeming its own link; verification from another
+  source (Guestbook import, Vault) never activates it.
 - Night keys come from a restaurant-owned list in `ModuleConfig.settings`
   (`marketing.nights`), not free text from the URL. Unknown key: page works, no tag.
 - Printable table card with the QR at `/marketing/checkin-card` (MARKETING or owner).
@@ -189,6 +191,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Guestbook-subscribed rows import as verified with source `guestbook-csv`.
 - Contact with no confirmed email: never subscribed in Mailchimp, no tags, check-ins not counted, not in CSV export.
 - A public submission for an existing contact changes nothing until confirmed.
+- A Guestbook import that verifies an address does not activate a pending QR submission
+  for it; only that submission's own link does.
 - Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.
 - Audience ID change: sync blocked until the owner re-confirms; name/web_id mismatch
   aborts that restaurant's sync.

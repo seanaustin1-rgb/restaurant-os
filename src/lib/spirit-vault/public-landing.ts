@@ -30,7 +30,7 @@ const EXPERIENCES = [
   },
   {
     title: "Find your next pour",
-    teaser: "Say what you usually drink and what you’re in the mood for. The Vault suggests a few bottles to try.",
+    teaser: "On each bottle page, see one that's a little lighter, one that's similar and one that's more adventurous.",
     detail: "Start from a bottle you already like and see what’s close to it, a step lighter, or a step further out.",
   },
   {

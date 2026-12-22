@@ -79,8 +79,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   opt-in checkbox with plain wording ("Email me about events and new bottles. Unsubscribe
   anytime."). Without the opt-in ticked, no row is created.
 - Server action: rate-limited per IP, honeypot field, upsert by (restaurant, email).
-  Each submission writes a `MarketingCheckIn` and applies tags only when the contact is
-  `marketingOptIn && unsubscribedAt == null`. Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
+  Each submission writes a `MarketingCheckIn` and applies tags or counts the visit only when the
+  contact is `marketingOptIn && unsubscribedAt == null && emailVerifiedAt != null`. Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
   and never lowers consent silently.
 - **Email must be confirmed.** A public form can't prove the address is the guest's. Each
   new contact gets `emailVerifiedAt = null` and a one-time confirmation link (signed,
@@ -171,10 +171,11 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   lookup and write is scoped to that restaurant. It applies the export's unsubscribed rows first: matching contacts get `unsubscribedAt`, and
   unmatched addresses are stored as suppressed (an unsubscribed contact row with no
   opt-in) so they can never import as subscribed. If the same address is both
-  unsubscribed and subscribed in one file, unsubscribed wins. Subscribed rows come from
-  Toast's own opt-in (receipt, online order, loyalty), so they import with
-  `emailVerifiedAt` set to the import time and `optInSource = "guestbook-csv"` (default;
-  Sean may instead require a confirmation email for imports). Then it imports only rows
+  unsubscribed and subscribed in one file, unsubscribed wins. Subscribed rows import
+  with `optInSource = "guestbook-csv"` and `emailVerifiedAt = null`, and each gets one
+  confirmation email; only confirmed rows sync. **Open for Sean:** treat Toast's own opt-in
+  (receipt, online order, loyalty) as verified instead, which keeps the whole list but
+  skips proof of email ownership. Then it imports only rows
   marked subscribed.
 
 ## Tests (Vitest, colocated)
@@ -188,7 +189,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Subscribe/upsert payload never includes a contact with `emailVerifiedAt == null`.
 - Suppression pushes are separate: unsubscribed or suppressed addresses are sent as
   `unsubscribed` whether or not they were ever verified.
-- Guestbook-subscribed rows import as verified with source `guestbook-csv`.
+- Guestbook-subscribed rows import unverified and get a confirmation email.
+- A check-in by an unconfirmed contact adds no tags and isn't counted as a visit.
 - Contact with no confirmed email: never subscribed in Mailchimp, no tags, check-ins not counted, not in CSV export.
 - A public submission for an existing contact changes nothing until confirmed.
 - A Guestbook import that verifies an address does not activate a pending QR submission

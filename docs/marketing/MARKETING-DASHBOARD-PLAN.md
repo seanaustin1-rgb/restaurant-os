@@ -139,4 +139,6 @@ Build this only after phases 1–3 are running.
 
 ## Open decisions (Sean)
 
-1. Which Mailchimp plan, given the automation and texting features it includes? Settle before flows are turned on.
+1. Toast Guestbook imports: require each guest to confirm by email (current default), or
+   trust Toast's opt-in as verified?
+2. Which Mailchimp plan, given the automation and texting features it includes? Settle before flows are turned on.

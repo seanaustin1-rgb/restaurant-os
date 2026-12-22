@@ -206,7 +206,11 @@ async function main() {
     if (cId < 0 || cGuid < 0 || cOk < 0) await fail("That file isn't a links CSV from --links.");
     const eligible = new Set(needsLink.map((o) => o.id));
     const toastGuids = new Set(plan.toastWithoutOffer.map((t) => t.guid));
-    const approved = rows.filter((r) => r[cId] && /^y(es)?$/i.test((r[cOk] ?? "").trim()));
+    const allApproved = rows.filter((r) => r[cId] && /^y(es)?$/i.test((r[cOk] ?? "").trim()));
+    // Rows already linked to exactly this Toast item (an earlier run) are done; skip them.
+    const current = new Map(offers.map((o) => [o.id, o.toastItemGuid]));
+    const done = allApproved.filter((r) => current.get(r[cId]) === (r[cGuid] ?? "").trim());
+    const approved = allApproved.filter((r) => !done.includes(r));
     const problems: string[] = [];
     const seen = new Set<string>();
     const seenOffer = new Set<string>();
@@ -215,17 +219,23 @@ async function main() {
       if (seenOffer.has(r[cId])) problems.push(`${r[cBottle]}: approved twice`);
       seenOffer.add(r[cId]);
       const guid = (r[cGuid] ?? "").trim();
-      if (!eligible.has(r[cId])) problems.push(`${r[cBottle]}: already linked or not in this restaurant`);
+      if (!current.has(r[cId])) problems.push(`${r[cBottle]}: not a pour in this restaurant`);
+      else if (!eligible.has(r[cId])) problems.push(`${r[cBottle]}: already linked to a different Toast item (${current.get(r[cId])})`);
       else if (!guid) problems.push(`${r[cBottle]}: approved but no toast_guid`);
       else if (!toastGuids.has(guid)) problems.push(`${r[cBottle]}: ${guid} isn't a free Toast spirit item right now`);
       else if (seen.has(guid)) problems.push(`${r[cBottle]}: ${guid} is approved for two pours`);
       seen.add(guid);
     }
-    console.log(`Approved links in file: ${approved.length}`);
+    console.log(`Approved in file: ${allApproved.length} (already linked: ${done.length}, new: ${approved.length})`);
+    if (!approved.length) {
+      console.log("Nothing new to link.");
+      await prisma.$disconnect();
+      return;
+    }
     if (problems.length) await fail(`Fix these rows first, nothing was written:\n  • ${problems.join("\n  • ")}`);
     await prodGuards();
     const expectLinks = Number(arg("expect"));
-    if (expectLinks !== approved.length) await fail(`--expect must equal the ${approved.length} approved rows.`);
+    if (expectLinks !== approved.length) await fail(`--expect must equal the ${approved.length} new links.`);
     await prisma.$transaction(async (tx) => {
       for (const r of approved) {
         const res = await tx.spiritPour.updateMany({

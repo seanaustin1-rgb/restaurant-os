@@ -2,7 +2,7 @@
  * Bring Vault pour prices in line with Toast (Toast is the price source of truth).
  * Design: docs/spirit-vault/AUDIT-FIX-DESIGN-2026-12-22.md, A4.
  *
- * It only changes SpiritPour.priceUsd (plus its provenance, sync time and one
+ * It only changes SpiritPour.priceUsd (plus its provenance and one
  * SpiritPriceObservation per change) on offers whose Toast GUID matches and whose
  * pour size agrees. Availability, publication, knowledge fields and flights are
  * never touched. Everything it won't change is listed for you to look at.
@@ -65,7 +65,7 @@ function printPlan(p: PriceSyncPlan) {
   list("offers with no Toast item", p.noGuid.map((o) => `${o.bottle} (${o.pourLabel ?? "?"})`));
   list("Toast item no longer on the menu", p.guidNotInToast.map((o) => `${o.bottle} (${o.pourLabel ?? "?"})`));
   list("Toast item has no price", p.toastPriceMissing.map((o) => `${o.bottle} (${o.pourLabel ?? "?"})`));
-  console.log(`\nToast spirit items not linked to any Vault pour: ${p.toastWithoutOffer.length}`);
+  list("Toast spirit items not linked to any Vault pour", p.toastWithoutOffer.map((t) => `${t.name} (${t.guid})`));
   console.log("────────────────────────────────────────────\n");
 }
 
@@ -141,9 +141,6 @@ async function main() {
         data: {
           priceUsd: c.toastPrice,
           priceProvenance: provenance,
-          priceIsTemporary: false,
-          commerceSource: "TOAST",
-          syncedAt: now,
         },
       });
       if (res.count !== 1) throw new Error(`${c.bottle} (${c.pour}) changed since the check; nothing was written. Re-run the dry run.`);

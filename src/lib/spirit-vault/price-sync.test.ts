@@ -101,3 +101,30 @@ describe("planLinks", () => {
     expect(p).toMatchObject({ confidence: "unsure", note: "no similar Toast item" });
   });
 });
+
+describe("planLinks on real Echo naming", () => {
+  const t = (name: string, guid: string) => ({ name, guid, priceUsd: 12, category: "" });
+  const o = (bottle: string) => ({ id: bottle, toastItemGuid: null, pourSizeOz: 1.5, pourLabel: "1.5 oz pour", priceUsd: 10, bottle });
+
+  it("ignores accents and typos (Añejo, Jepthra)", () => {
+    const ps = planLinks([o("Casamigos Añejo"), o("Jeptha Creed 6 Year Wheated Bourbon")], [
+      t("Casamigos Anejo", "ca"),
+      t("Jepthra Creed Wheated", "jc"),
+    ]);
+    expect(ps.map((p) => p.toastGuid)).toEqual(["ca", "jc"]);
+  });
+
+  it("won't pair a reposado with an añejo or a rye with a bourbon", () => {
+    const ps = planLinks([o("Herradura Reposado"), o("Old Forester Rye 100 Proof")], [
+      t("Herradura, Anejo", "ha"),
+      t("Old Forester 100 proof", "of"),
+    ]);
+    expect(ps[0].toastGuid).toBeNull();
+    expect(ps[1].confidence).not.toBe("exact");
+  });
+
+  it("won't pair different ages", () => {
+    const [p] = planLinks([o("Widow Jane 12 Year")], [t("Widow Jane 10 yr Bourbon", "wj")]);
+    expect(p.toastGuid).toBeNull();
+  });
+});

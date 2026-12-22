@@ -891,8 +891,6 @@ document.addEventListener('error',function(event){
 function frontImage(b,cls){
  if(!b.photoVersion || !/^[a-z0-9-]+$/.test(b.id)) return '';
  const q=new URLSearchParams({slug:b.id,v:b.photoVersion,size:cls==='vcard-bottle'?'thumb':'full'});
- const code=new URLSearchParams(location.search).get('k');
- if(code)q.set('k',code);
  return '<img data-front-silo="'+encodeURIComponent(b.silo)+'" loading="lazy" alt="" class="'+cls+'" style="border-radius:6px;object-fit:contain" src="/vault/photo?'+q.toString()+'">';
 }
 function bottleSVG(silo, h){

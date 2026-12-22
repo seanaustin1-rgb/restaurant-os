@@ -124,9 +124,12 @@ Build this only after phases 1–3 are running.
 - One Mailchimp audience per venue. The module is tenant-scoped like the rest of
   OutFront.
 
+## Decisions (Sean, Dec 22)
+
+1. **First job:** the dashboard opens with a goal pick (slow night, win-back, list growth). Slow nights is built first. Phase 1 (clean list, check-in QR, tags) still comes before it.
+2. **Manager user:** Sean or another manager, each on their own Clerk login with the `MARKETING` role. Only that role drafts and approves sends.
+3. **Birthdays:** collected. Optional month and day field on the Vault sign-up (no year); feeds the yearly birthday flow.
+
 ## Open decisions (Sean)
 
-1. The first job: fill slow nights, bring back lapsed guests, or grow the list?
-2. Which Mailchimp plan, given the automation and texting features it includes?
-3. Who is the manager user?
-4. Do birthdays get collected (a Vault sign-up field), or skipped?
+1. Which Mailchimp plan, given the automation and texting features it includes? Settle before flows are turned on.

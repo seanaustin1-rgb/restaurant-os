@@ -2,6 +2,20 @@ import { auth } from "@clerk/nextjs/server";
 import { currentVisit, recordVisitActivity } from "@/lib/spirit-vault/visit.server";
 import { visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 export const dynamic = "force-dynamic";
+export async function GET() {
+  const headers = { "cache-control": "private, no-store" };
+  const restaurantId = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
+  if (!visitAccountsEnabled() || !restaurantId) return new Response(null, { status: 404, headers });
+  try {
+    const { userId } = await auth();
+    const visit = await currentVisit(restaurantId, true, userId);
+    if (!visit) return new Response(null, { status: 403, headers });
+    return Response.json({ expiresAt: visit.expiresAt.toISOString() }, { headers });
+  } catch {
+    return new Response(null, { status: 503, headers });
+  }
+}
+
 export async function POST(request: Request) {
   if (!visitAccountsEnabled()) return new Response("Not available", { status: 404 });
   if (request.headers.get("origin") !== new URL(request.url).origin) return new Response("Forbidden", { status: 403 });

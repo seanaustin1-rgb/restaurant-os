@@ -42,6 +42,7 @@ model MarketingContact {
   optInAt         DateTime?
   optInSource     String?           // "checkin-qr" | "vault" | "ticket" | "guestbook-csv"
   unsubscribedAt  DateTime?         // never cleared by any import or sync
+  suppressionSyncedAt DateTime?     // set when Mailchimp confirms the unsubscribe
   guestProfileId  String?           // link when the guest also has a Vault account
   interests       String[]          // group keys the guest chose
   tags            String[]          // keys we apply (see §3)

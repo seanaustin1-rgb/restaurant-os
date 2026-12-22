@@ -3,9 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bottleFromListing, type GuestBottle } from "./flight-bottle";
 import { FLIGHT_PRICING_FORMULA_VERSION, menuFlight } from "./flight-pricing";
-import { venueTimeZone } from "./day-code";
-import { localDayBounds } from "@/lib/financial-ledger/clean-day";
-import { venueDateKey } from "./day-code";
+import { venueDateKey, venueServiceDayStart, venueTimeZone } from "./day-code";
 
 export type QueueSnapshot = { version: 1; name: string; venueName: string; total: number; formulaVersion: string; pours: GuestBottle[]; guestName?: string };
 export class QueueError extends Error {
@@ -96,7 +94,7 @@ function queueEntry(row: QueueRow, today: Date) {
 }
 
 export async function loadFlightQueue(restaurantId: string, now = new Date()) {
-  const today = localDayBounds(now, venueTimeZone()).start;
+  const today = venueServiceDayStart(venueDateKey(now));
   const [pending, rows, completed] = await Promise.all([
     prisma.guestFlightRequest.count({ where: { restaurantId, status: "PENDING" } }),
     prisma.guestFlightRequest.findMany({ where: { restaurantId, status: "PENDING" }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 100, select: queueFields }),
@@ -118,20 +116,16 @@ export async function loadFlightHistory(restaurantId: string, input: { code?: st
   let start = since;
   let end = now;
   if (date) {
-    const guess = new Date(date + "T12:00:00Z");
-    const local = localDayBounds(guess, venueTimeZone());
-    // Reuse the existing DST-safe calendar helper, correcting noon's date in
-    // timezones where UTC noon lands on the following local day.
-    guess.setTime(guess.getTime() + Date.parse(date) - Date.parse(local.date));
-    start = localDayBounds(guess, venueTimeZone()).start;
-    end = localDayBounds(new Date(start.getTime() + 36 * 3600000), venueTimeZone()).start;
+    start = venueServiceDayStart(date);
+    const next = new Date(Date.parse(date + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+    end = venueServiceDayStart(next);
     if (start < since) start = since;
     if (end > now) end = now;
   }
   const rows = await prisma.guestFlightRequest.findMany({ where: { restaurantId, status: { in: ["PRINTED", "CANCELLED"] },
     updatedAt: { gte: start, lt: end }, ...(code ? { reference: { contains: code } } : {}) },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }], skip: page * 50, take: 51, select: queueFields });
-  return { entries: rows.slice(0, 50).map(row => queueEntry(row, localDayBounds(now, venueTimeZone()).start)),
+  return { entries: rows.slice(0, 50).map(row => queueEntry(row, venueServiceDayStart(venueDateKey(now)))),
     page, hasMore: rows.length > 50 };
 }
 

@@ -65,8 +65,8 @@ model MarketingCheckIn {            // visit history for `regular` / `lapsed-60`
 }
 ```
 
-Every check-in, Vault visit and ticket by a guest who has an opted-in
-`MarketingContact` writes a `MarketingCheckIn` row (tenant-scoped, timestamped). Guests
+Every check-in, Vault visit and ticket by a guest whose `MarketingContact` is
+`marketingOptIn && unsubscribedAt == null && emailVerifiedAt != null` writes a `MarketingCheckIn` row (tenant-scoped, timestamped). Guests
 without an opted-in contact get no marketing history at all. Visit-based tags are computed only from these rows.
 
 Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ever.
@@ -171,9 +171,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   lookup and write is scoped to that restaurant. It applies the export's unsubscribed rows first: matching contacts get `unsubscribedAt`, and
   unmatched addresses are stored as suppressed (an unsubscribed contact row with no
   opt-in) so they can never import as subscribed. If the same address is both
-  unsubscribed and subscribed in one file, unsubscribed wins. Subscribed rows import
-  with `optInSource = "guestbook-csv"` and `emailVerifiedAt = null`, and each gets one
-  confirmation email; only confirmed rows sync. **Open for Sean:** treat Toast's own opt-in
+  unsubscribed and subscribed in one file, unsubscribed wins. Subscribed rows that are new
+  import with `optInSource = "guestbook-csv"` and `emailVerifiedAt = null`, and each gets
+  one confirmation email (never resent on re-import). Existing contacts keep their
+  verification. Re-importing the same file changes nothing; only confirmed rows sync. **Open for Sean:** treat Toast's own opt-in
   (receipt, online order, loyalty) as verified instead, which keeps the whole list but
   skips proof of email ownership. Then it imports only rows
   marked subscribed.
@@ -189,7 +190,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Subscribe/upsert payload never includes a contact with `emailVerifiedAt == null`.
 - Suppression pushes are separate: unsubscribed or suppressed addresses are sent as
   `unsubscribed` whether or not they were ever verified.
-- Guestbook-subscribed rows import unverified and get a confirmation email.
+- Guestbook-subscribed rows import unverified and get one confirmation email; re-import
+  never clears an existing `emailVerifiedAt` or resends.
 - A check-in by an unconfirmed contact adds no tags and isn't counted as a visit.
 - Contact with no confirmed email: never subscribed in Mailchimp, no tags, check-ins not counted, not in CSV export.
 - A public submission for an existing contact changes nothing until confirmed.

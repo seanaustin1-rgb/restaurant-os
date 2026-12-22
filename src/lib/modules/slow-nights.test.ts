@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastSlowNights, median, type SalesDay } from "./slow-nights";
+import { forecastSlowNights, median, venueDate, type SalesDay } from "./slow-nights";
 
 // 2026-12-21 is a Monday.
 const TODAY = "2026-12-21";
@@ -68,5 +68,13 @@ describe("forecastSlowNights", () => {
     expect(f.days).toHaveLength(14);
     expect(f.baseline).toBeNull();
     expect(f.days.some((d) => d.flagged)).toBe(false);
+  });
+});
+
+describe("venueDate", () => {
+  it("uses the venue calendar day, not UTC", () => {
+    // 03:00 UTC on Dec 22 is still Dec 21 in New York.
+    expect(venueDate(new Date("2026-12-22T03:00:00Z"), "America/New_York")).toBe("2026-12-21");
+    expect(venueDate(new Date("2026-12-22T03:00:00Z"), "UTC")).toBe("2026-12-22");
   });
 });

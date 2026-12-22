@@ -26,6 +26,7 @@ export default async function SlowNightsPage() {
 
   const f = await loadSlowNights(role.restaurantId);
   const flagged = f.days.filter((d) => d.flagged).length;
+  const forecastable = f.days.filter((d) => d.status !== "not-enough-history").length;
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
@@ -47,7 +48,13 @@ export default async function SlowNightsPage() {
         <>
           <p className="text-sm text-ink-text">
             Average day {money(f.baseline)} ({f.historyFrom} to {f.historyTo}).{" "}
-            {flagged ? `${flagged} soft ${flagged === 1 ? "day" : "days"} ahead.` : "No soft days ahead."}
+            {forecastable === 0
+              ? `Not enough history yet to forecast any of these days (needs ${MIN_POINTS} weeks of each weekday).`
+              : flagged
+                ? `${flagged} soft ${flagged === 1 ? "day" : "days"} ahead.`
+                : forecastable < f.days.length
+                  ? "No soft days ahead among the days with enough history."
+                  : "No soft days ahead."}
           </p>
           <table className="w-full text-sm">
             <thead>

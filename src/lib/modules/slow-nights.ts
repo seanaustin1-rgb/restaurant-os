@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 //   forecast(day) = median earned net sales of the last 8 same-weekdays (open days only)
 //   baseline      = mean earned net sales over the same 8 weeks (open days only)
 //   flag          = forecast is ≥15% AND ≥$750 below baseline
-// Earned basis = DailySales.netSales from Toast, the same basis allocation uses.
+// Earned basis = DailySales.netSales with source "toast", the same basis allocation uses.
 // Fewer than MIN_POINTS same-weekday samples: "not enough history", never a flag.
 
 export const WEEKS = 8;
@@ -92,11 +92,17 @@ export function forecastSlowNights(history: SalesDay[], today: string): SlowNigh
   return { baseline, historyFrom: open.length ? historyFrom : null, historyTo: open.length ? historyTo : null, days };
 }
 
+/** Calendar date (YYYY-MM-DD) of `now` in the venue's timezone. */
+export function venueDate(now: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 export async function loadSlowNights(restaurantId: string, now = new Date()): Promise<SlowNightForecast> {
-  const today = isoDate(now);
+  const r = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { timezone: true } });
+  const today = venueDate(now, r?.timezone ?? "America/New_York");
   const from = new Date(`${addDays(today, -WEEKS * 7)}T00:00:00Z`);
   const rows = await prisma.dailySales.findMany({
-    where: { restaurantId, date: { gte: from, lt: new Date(`${today}T00:00:00Z`) } },
+    where: { restaurantId, source: "toast", date: { gte: from, lt: new Date(`${today}T00:00:00Z`) } },
     select: { date: true, netSales: true },
     orderBy: { date: "asc" },
   });

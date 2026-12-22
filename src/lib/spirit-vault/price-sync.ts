@@ -17,6 +17,8 @@ export interface OfferRow {
 
 export interface PriceChange {
   offerId: string;
+  toastItemGuid: string;
+  pourSizeOz: number | null;
   bottle: string;
   pour: string;
   vaultPrice: number | null;
@@ -95,6 +97,8 @@ export function planPriceSync(offers: OfferRow[], toast: ToastBottle[]): PriceSy
     }
     plan.changes.push({
       offerId: o.id,
+      toastItemGuid: t.guid,
+      pourSizeOz: o.pourSizeOz,
       bottle: o.bottle,
       pour: o.pourLabel ?? (o.pourSizeOz != null ? `${o.pourSizeOz} oz` : "—"),
       vaultPrice: o.priceUsd,

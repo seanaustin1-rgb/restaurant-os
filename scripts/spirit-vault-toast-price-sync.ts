@@ -131,7 +131,13 @@ async function main() {
     for (const c of plan.changes) {
       // Only if the row is still what the dry run saw; otherwise roll everything back.
       const res = await tx.spiritPour.updateMany({
-        where: { id: c.offerId, restaurantId: restaurantId!, priceUsd: c.vaultPrice },
+        where: {
+          id: c.offerId,
+          restaurantId: restaurantId!,
+          toastItemGuid: c.toastItemGuid,
+          pourSizeOz: c.pourSizeOz,
+          priceUsd: c.vaultPrice,
+        },
         data: {
           priceUsd: c.toastPrice,
           priceProvenance: provenance,

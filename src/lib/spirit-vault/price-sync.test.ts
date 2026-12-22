@@ -23,7 +23,7 @@ describe("planPriceSync", () => {
   it("proposes the Toast price when the GUID matches", () => {
     const p = planPriceSync([offer({})], [toast({})]);
     expect(p.changes).toEqual([
-      { offerId: "o1", bottle: "Blanton's", pour: "2 oz", vaultPrice: 14, toastPrice: 16, diff: 2 },
+      { offerId: "o1", toastItemGuid: "g1", pourSizeOz: 2, bottle: "Blanton's", pour: "2 oz", vaultPrice: 14, toastPrice: 16, diff: 2 },
     ]);
   });
 

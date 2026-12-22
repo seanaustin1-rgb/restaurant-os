@@ -6,11 +6,10 @@ import {
 } from "@/lib/spirit-vault/availability";
 import { hasCurrentFlightPrice, ozLabel } from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
-import { VaultGate } from "@/components/spirit-vault/VaultGate";
 import { VisitNotice } from "@/components/spirit-vault/VisitNotice";
 import { currentVisit } from "@/lib/spirit-vault/visit.server";
 import { visitAccountsEnabled, readVisitActivity } from "@/lib/spirit-vault/visit";
@@ -48,7 +47,7 @@ export default async function GuestFlightsIndexPage({
       })
     ).allowed
   ) {
-    return <VaultGate expired={!!searchParams?.gate} visitMode={visitAccountsEnabled()} visitExpired={searchParams?.gate === "visit-expired"} />;
+    redirect(searchParams?.gate === "visit-expired" || searchParams?.gate === "expired" ? `/vault?gate=${searchParams.gate}` : "/vault");
   }
 
   const listings = await prisma.venueSpirit.findMany({

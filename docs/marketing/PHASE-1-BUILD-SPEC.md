@@ -43,6 +43,7 @@ model MarketingContact {
   optInSource     String?           // "checkin-qr" | "vault" | "ticket" | "guestbook-csv"
   unsubscribedAt  DateTime?         // never cleared by any import or sync
   suppressionSyncedAt DateTime?     // set when Mailchimp confirms the unsubscribe
+  suppressionAudienceId String?     // audience that acknowledgment belongs to
   guestProfileId  String?           // link when the guest also has a Vault account
   interests       String[]          // group keys the guest chose
   tags            String[]          // keys we apply (see §3)
@@ -150,8 +151,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - **First sync to a newly confirmed audience replays every suppression**: all contacts
   with `unsubscribedAt` set, regardless of date, are pushed as `unsubscribed` before any
   upsert. Later syncs push every contact whose suppression isn't yet acknowledged: each
-  contact carries `suppressionSyncedAt`, set only after Mailchimp confirms that member is
-  `unsubscribed`, and cleared whenever `unsubscribedAt` is set. No timestamp watermark, so
+  contact carries `suppressionSyncedAt` plus `suppressionAudienceId`, set only after that
+  audience confirms the member is `unsubscribed`, and cleared whenever `unsubscribedAt` is
+  set. An acknowledgment for a different audience counts as not acknowledged. No
+  subscriber upsert runs for an audience until every suppression is acknowledged for it. No timestamp watermark, so
   an opt-out committed mid-run is simply picked up next run. Pushes are idempotent.
 - **Unsubscribes go out first.** Before any upsert, every contact with `unsubscribedAt`
   set since the last sync (including Guestbook CSV opt-outs and suppressed addresses) is
@@ -220,6 +223,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   subscribed row for it is skipped; conflicting rows in one file resolve to unsubscribed.
 - A check-in by an unsubscribed contact records nothing and adds no tags.
 - Switching to a new audience replays all historical unsubscribes before the first upsert.
+- After switching audiences, a partly failed suppression replay is retried next run and
+  no upsert runs until it completes.
 - An opt-out committed while a sync is running is sent by the next run; a failed push
   leaves `suppressionSyncedAt` empty so it retries.
 - Sync: a Guestbook CSV opt-out marks the existing Mailchimp member unsubscribed before

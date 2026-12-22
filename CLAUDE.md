@@ -156,6 +156,7 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   error in Build is a known flake; rerun.
 - **Workflow (Sean, Dec 22):** Claude designs, Codex builds, then a fresh Claude audit
   reviews before release. Current design and handoff:
-  `docs/spirit-vault/AUDIT-FIX-DESIGN-2026-12-22.md`.
+  `docs/spirit-vault/AUDIT-FIX-DESIGN-2026-12-22.md` (fixes in #207) and
+  `docs/spirit-vault/FOLLOW-UP-2026-12-22.md` (guest experience and later work).
 - `AGENTS.md` holds Codex reviewer conventions; `docs/SESSION-HANDOFF.md`
   RESUME HERE blocks hold session state. Update the handoff when you stop.

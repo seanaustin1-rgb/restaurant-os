@@ -216,7 +216,12 @@ email setup. Without them, the preview runs day-code mode (all-day access).
 
 ---
 
-## Part E: Guest experience (Sean approved, Dec 22)
+## Part E: Guest experience (Sean approved, Dec 22): SEPARATE FOLLOW-UP PR
+
+**Not part of PR #207** (Sean, Dec 22). Build Part E only after #207 merges, on
+a new branch `codex/guest-experience` off `main`, as its own PR into `main`.
+This keeps the security and audit fixes from waiting on new design work.
+It gets its own fresh Claude review before release.
 
 Reference mockups, interactive (press Play): the Claude design canvas "Spirit
 Vault bookcase reveal", and source copies in
@@ -354,7 +359,7 @@ Vercel, Supabase, Clerk dashboards) come back as a short checklist for him.
 `codex/echo-consolidated` (PR #207 head `ed14354`). Open a PR into
 `codex/echo-consolidated` so the review diff shows only this work.
 
-**Scope.** Part A (A1–A5) and Part B (B1–B8) first, then Part E (E1–E4) as separate commits. Part C is out of scope.
+**Scope.** Part A (A1–A5) and Part B (B1–B8) only. Part E is a separate follow-up PR after #207 merges (see Part E). Part C is out of scope.
 
 **Rules.**
 - Follow `CLAUDE.md` and `AGENTS.md`.
@@ -373,7 +378,7 @@ Vercel, Supabase, Clerk dashboards) come back as a short checklist for him.
   instead of improvising.
 
 **Done means.**
-- Every A, B and E item has a commit.
+- Every A and B item has a commit.
 - The tests listed above exist and pass.
 - The PR description lists:
   - the migration run line

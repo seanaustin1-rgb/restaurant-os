@@ -244,7 +244,7 @@ async function main() {
         });
         if (res.count !== 1) throw new Error(`${r[cBottle]} changed since the check; nothing was written.`);
       }
-    });
+    }, { maxWait: 20_000, timeout: 180_000 }); // hundreds of rows over the network
     console.log(`✓ Linked ${approved.length} pours to Toast. Next: run the check again (no flags) to see the price changes.`);
     await prisma.$disconnect();
     return;
@@ -298,7 +298,7 @@ async function main() {
         },
       });
     }
-  });
+  }, { maxWait: 20_000, timeout: 180_000 });
   console.log(`✓ Updated ${plan.changes.length} prices from Toast (${provenance}).`);
   console.log("Next: rebuild the house flights in admin, then reprint the spirits menu.");
   await prisma.$disconnect();

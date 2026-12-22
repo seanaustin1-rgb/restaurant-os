@@ -46,6 +46,12 @@ const baseListing: VaultListingInput = {
 };
 
 describe("listingToVaultRecord", () => {
+  it("omits the availability chip unless the venue has a recorded value", () => {
+    const input = { ...baseListing, offers: [{ ...baseListing.offers[0], availability: null }] };
+    expect(listingToVaultRecord(input).status).toEqual([]);
+    expect(listingToVaultRecord(baseListing).status).toEqual([{ k: "published", t: "On the shelf" }]);
+  });
+
   it("composes canonical rows into the guest engine contract", () => {
     const record = listingToVaultRecord(baseListing);
 

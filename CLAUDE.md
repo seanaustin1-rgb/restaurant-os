@@ -123,7 +123,8 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   `/modules/slow-nights`). Mailchimp stays off until Sean sets it up fully.
 - It lives in OutFront (`/marketing`), not on the restaurant website. It uses a
   per-person `MARKETING` role. Mailchimp keys stay server-side only.
-- Only opted-in guests are synced. A person approves every send. No AI draft
+- Only opted-in, email-confirmed guests are subscribed in Mailchimp; unsubscribes and
+  suppressions are always pushed, for any address. A person approves every send. No AI draft
   goes out unreviewed.
 - It replaces `bbdash.html` and its Cloudflare Workers, which exposed an admin
   secret on Dec 22.

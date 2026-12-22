@@ -129,8 +129,9 @@ async function main() {
   const provenance = `Toast ${now.toISOString().slice(0, 10)}`;
   await prisma.$transaction(async (tx) => {
     for (const c of plan.changes) {
-      await tx.spiritPour.update({
-        where: { id: c.offerId },
+      // Only if the row is still what the dry run saw; otherwise roll everything back.
+      const res = await tx.spiritPour.updateMany({
+        where: { id: c.offerId, restaurantId: restaurantId!, priceUsd: c.vaultPrice },
         data: {
           priceUsd: c.toastPrice,
           priceProvenance: provenance,
@@ -139,6 +140,7 @@ async function main() {
           syncedAt: now,
         },
       });
+      if (res.count !== 1) throw new Error(`${c.bottle} (${c.pour}) changed since the check; nothing was written. Re-run the dry run.`);
       await tx.spiritPriceObservation.create({
         data: {
           restaurantId: restaurantId!,

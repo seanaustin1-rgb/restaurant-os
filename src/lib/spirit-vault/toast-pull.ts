@@ -12,7 +12,7 @@
  */
 import { toastFetch } from "@/lib/integrations/toast/client";
 
-const TARGET_GROUP = /spir(?:it|t)s\s*\*\*/i; // groups named "<Category> Spirits**" (tolerates the "Spirts**" typo)
+const TARGET_GROUP = /spir(?:it|t)s\s*\*\*|\becho[’']?s?\b/i; // "<Category> Spirits**" groups (tolerates "Spirts**") and the "Echo(s) Reserve Spirits" / "Echos Spirits" group
 
 interface MenuItem {
   name?: string;
@@ -35,8 +35,12 @@ export interface ToastBottle {
   category: string;
 }
 
+const ECHO_GROUP = /\becho[’']?s?\b/i;
+
 function categoryOf(trail: string[]): string {
-  const seg = trail.find((s) => TARGET_GROUP.test(s)) ?? trail[trail.length - 1] ?? "";
+  const i = trail.findIndex((s) => TARGET_GROUP.test(s));
+  // Inside "Echo's Reserve Spirits", the sub-group (Bourbon, Rye…) is the category.
+  const seg = i >= 0 && ECHO_GROUP.test(trail[i]) && trail[i + 1] ? trail[i + 1] : (trail[i] ?? trail[trail.length - 1] ?? "");
   return seg.replace(/\s*\*\*\s*$/, "").replace(/\s*Spir(?:it|t)s$/i, "").trim() || seg;
 }
 

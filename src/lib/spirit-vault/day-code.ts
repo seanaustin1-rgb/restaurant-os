@@ -29,16 +29,37 @@ export function dayGateEnabled(): boolean {
   return daySecret() !== null;
 }
 
-/** YYYY-MM-DD for the given instant in the venue's local time. */
-export function venueDateKey(now: Date = new Date(), tz: string = venueTimeZone()): string {
+function rolloverHour(): number {
+  const value = process.env.SPIRIT_VAULT_DAY_ROLLOVER_HOUR?.trim();
+  return value && /^(?:[0-9]|1[0-9]|2[0-3])$/.test(value) ? Number(value) : 4;
+}
+
+function wallTime(now: Date, tz: string): number {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
   }).formatToParts(now);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
+  const get = (type: string) => Number(parts.find(p => p.type === type)?.value);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+}
+
+/** Venue service date, including the hours after midnight before rollover. */
+export function venueDateKey(now: Date = new Date(), tz: string = venueTimeZone()): string {
+  return new Date(wallTime(now, tz) - rolloverHour() * 3600000).toISOString().slice(0, 10);
+}
+
+/** First instant of this service date, including DST offset at the cutoff. */
+export function venueServiceDayStart(date: string, tz: string = venueTimeZone()): Date {
+  const local = Date.parse(date + "T00:00:00Z") + rolloverHour() * 3600000;
+  let instant = local;
+  for (let i = 0; i < 4; i++) {
+    const delta = local - wallTime(new Date(instant), tz);
+    if (!delta) break;
+    const next = instant + delta;
+    if (i === 3 && next < instant) break;
+    instant = next;
+  }
+  return new Date(instant);
 }
 
 /**
@@ -95,27 +116,10 @@ export function isValidDayCode(provided: string | null | undefined, now: Date = 
   return timingSafeEqual(a, b);
 }
 
-/**
- * Seconds until the next venue-local midnight — the access cookie's lifetime.
- * Note: on the two DST-transition days this can be off by ~1h (the local day isn't
- * 86400s). That's cosmetic, not a security hole: resolveVaultAccess re-derives and
- * compares today's code on every request, so a cookie that outlives midnight is
- * still rejected once the date rolls. Precise handling would need a TZ-aware date
- * library; not worth the dependency for a cookie lifetime.
- */
+/** Legacy export name; daily cookies now expire at the venue's service cutoff. */
 export function secondsUntilVenueMidnight(now: Date = new Date(), tz: string = venueTimeZone()): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(now);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  let h = get("hour");
-  if (h === 24) h = 0; // some ICU builds report 24 at midnight
-  const secondsSinceMidnight = h * 3600 + get("minute") * 60 + get("second");
-  return Math.max(60, 86400 - secondsSinceMidnight);
+  const next = new Date(Date.parse(venueDateKey(now, tz) + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+  return Math.max(1, Math.ceil((venueServiceDayStart(next, tz).getTime() - now.getTime()) / 1000));
 }
 
 const CANONICAL_BASE_URL = "https://www.outfrontdata.com";

@@ -86,7 +86,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 ## 3. Tags and interests
 
 - Interest group keys (guest chooses): `whiskey-dinners`, `burger-night`,
-  `flight-nights`, `new-bottles`, `wine`, `events`. Stored in settings so Sean can rename
+  `flight-nights`, `new-bottles`, `wine`, `events`, plus brand groups `auger-brewing`,
+  `echos-reserve`, `makers-house` (one restaurant; brands are groups, not tenants). Stored in settings so Sean can rename
   labels without a deploy.
 - Tag keys (we apply): night tags from check-in, `flight-taker`, `vault-member`,
   `bourbon-fan`, `rye-fan` from Vault activity (favorites or flights in that category,

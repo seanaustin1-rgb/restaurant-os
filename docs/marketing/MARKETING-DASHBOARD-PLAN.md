@@ -131,6 +131,11 @@ Build this only after phases 1–3 are running.
 2. **Manager user:** Sean or another manager, each on their own Clerk login with the `MARKETING` role. Only that role drafts and approves sends.
 3. **Birthdays and anniversaries:** collected. Two optional month-and-day fields on the Vault sign-up (no year); each feeds its own yearly flow. The anniversary email is a booking nudge about a week out. No open "other dates" field.
 
+4. **Brands:** one restaurant, one Mailchimp audience. Auger Brewing, Echo's Reserve and
+   Maker's House / Stone Grille are interest groups the guest picks (one building, one
+   Toast, shared guests and sales). Split a brand into its own restaurant only if it gets
+   its own location, POS or guest base (e.g. Auger distribution or a separate taproom).
+
 ## Open decisions (Sean)
 
 1. Which Mailchimp plan, given the automation and texting features it includes? Settle before flows are turned on.

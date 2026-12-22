@@ -216,6 +216,87 @@ email setup. Without them, the preview runs day-code mode (all-day access).
 
 ---
 
+## Part E: Guest experience (Sean approved, Dec 22)
+
+Reference mockups, interactive (press Play): the Claude design canvas "Spirit
+Vault bookcase reveal", and source copies in
+`docs/spirit-vault/design-2026-12-22/` (`bookcase-reveal.dc.html`,
+`find-your-pour.dc.html`). Match the look: black bar (`#0E0D0C`), brass
+(`#C9A46A`), Libre Caslon Display for headings and Libre Caslon Text for body,
+left-aligned, no rounded card kit, no gradients. Build in the guest engine and
+`public-landing.ts`, not as a separate app.
+
+### E1. Bookcase reveal after a valid QR scan
+- **When it shows.** The first time a guest lands on the guest home in a visit,
+  right after `/v/<code>` succeeds. It never shows on the public page, and
+  never to someone without access.
+- **What's on screen.** Four shelves of drawn bottles, each with a cap, neck,
+  body and cream label carrying a real published bottle name. Twelve to
+  sixteen bottles is enough; they come from the guest payload, names only.
+  One "key" bottle glows softly.
+- **The key bottle.** This week's feature if the operator set one, otherwise a
+  random published allocated pour, otherwise any published bottle. Add a
+  `featuredSlug` setting under `ModuleConfig.settings.spiritVault` (no
+  migration) with a picker on `/admin/spirit-vault`.
+- **Copy.** "One of these bottles opens the Vault. Tap the one that's glowing."
+- **The tap.** The key bottle is a real `<button>` with the aria-label "Tip
+  <name> forward to open the Vault". Tapping it:
+  1. tips the bottle forward
+  2. splits the shelf down the middle, and the two halves swing open (about
+     1.5 seconds in all)
+  3. reveals "Welcome to the Vault" with a "Step inside" button, which goes to
+     the guest home
+- **Skip.** Always visible, 44 px or larger. Store the reveal as seen in the
+  visit's `activity` (server-side), or `sessionStorage` in day-code mode, so it
+  shows once per visit.
+- **Reduce motion.** With `prefers-reduced-motion`, the reveal opens instantly
+  with no swing.
+- **No hand animation** (Sean, Dec 22).
+
+### E2. Find your pour (one to three flavors)
+- **Where it lives.** A screen in the guest engine. The home gets a "Find your
+  pour" button next to the flight buttons.
+- **The picker.**
+  - Guests pick one, two or three of the seven `FLAVOR_AXES`: Sweet, Oak,
+    Spice, Fruit, Smoke, Earth, Herbal.
+  - Each chip carries a one-line hint, as in the mockup.
+  - A fourth pick shows "Three is the most. Tap one to swap it out."
+- **The results.**
+  - Rank published, available bottles by the sum of their scores on the
+    chosen axes. Break ties by name.
+  - Show the top three, each with its name, category and a bar for each
+    chosen flavor (score out of 10).
+- **Actions.**
+  - "Make these my flight" opens the flight builder pre-filled with those
+    three.
+  - "Change my flavors" goes back to the picker.
+- **Rules.** Flavored and dessert whiskeys are already out of the Vault. The
+  guide must never surface an unpublished or unavailable bottle.
+- **Public page copy.** Make B3's public-page teaser describe this feature
+  ("Pick up to three flavors you like and we'll suggest three bottles"), now
+  that it exists. This replaces B3's interim wording.
+- **Tests.**
+  - The ranking is correct.
+  - It never returns unpublished bottles.
+  - A three-pick limit applies.
+
+### E3. Bar painting on the public page
+- Use the existing artwork from the website,
+  `https://stonegrilleandtaphouse.com/assets/images/echo/echo-reserve-artwork.png`,
+  as the hero backdrop on `/vault` (public page).
+- Darken it enough that text keeps 4.5:1 contrast. Copy it into `public/`, so
+  there's no hotlink to Bluehost.
+- The three flight lineup photos on the Echo page (`/assets/images/flights/*.jpg`)
+  can illustrate the flight teaser.
+- Keep the page fast: serve modern formats, set width/height, and lazy-load
+  anything below the hero.
+
+### E4. "At the bar? Scan to unlock," always visible on the public page
+- Add a slim bar pinned to the bottom of the screen on phones: "At the bar?
+  Scan the code on your table". Tapping it scrolls to the QR instructions.
+- It must not cover content (add bottom padding) and must not show on desktop
+  if the instructions are already in view.
+
 ## Part D: Release security gate, end to end (Sean, Dec 22)
 
 Before the Vault is linked from the restaurant website or released, a fresh Claude
@@ -273,7 +354,7 @@ Vercel, Supabase, Clerk dashboards) come back as a short checklist for him.
 `codex/echo-consolidated` (PR #207 head `ed14354`). Open a PR into
 `codex/echo-consolidated` so the review diff shows only this work.
 
-**Scope.** Part A (A1–A5) and Part B (B1–B8). Part C is out of scope.
+**Scope.** Part A (A1–A5) and Part B (B1–B8) first, then Part E (E1–E4) as separate commits. Part C is out of scope.
 
 **Rules.**
 - Follow `CLAUDE.md` and `AGENTS.md`.
@@ -292,7 +373,7 @@ Vercel, Supabase, Clerk dashboards) come back as a short checklist for him.
   instead of improvising.
 
 **Done means.**
-- Every A and B item has a commit.
+- Every A, B and E item has a commit.
 - The tests listed above exist and pass.
 - The PR description lists:
   - the migration run line

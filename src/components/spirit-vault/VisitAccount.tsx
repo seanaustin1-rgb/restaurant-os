@@ -6,8 +6,8 @@ import { flightShareText } from "@/lib/spirit-vault/flight-share";
 import type { QueueSnapshot } from "@/lib/spirit-vault/flight-queue.server";
 import type { VisitActivity } from "@/lib/spirit-vault/visit";
 export type AccountVisit = { id: string; date: string; activity: VisitActivity; flights: { reference: string; status: string; snapshot: QueueSnapshot }[] };
-export function VisitAccount({ registered, displayName, marketingOptIn, showNameOnFlights, visits, hasCurrentVisit }: {
-  registered: boolean; displayName: string; marketingOptIn: boolean; showNameOnFlights: boolean; visits: AccountVisit[]; hasCurrentVisit: boolean;
+export function VisitAccount({ registered, displayName, marketingOptIn, showNameOnFlights, visits, hasCurrentVisit, verifiedEmail }: {
+  registered: boolean; displayName: string; marketingOptIn: boolean; showNameOnFlights: boolean; visits: AccountVisit[]; hasCurrentVisit: boolean; verifiedEmail: string;
 }) {
   const router = useRouter(); const [name, setName] = useState(displayName); const [marketing, setMarketing] = useState(marketingOptIn);
   const [printName, setPrintName] = useState(showNameOnFlights); const [includeName, setIncludeName] = useState(false);
@@ -27,13 +27,13 @@ export function VisitAccount({ registered, displayName, marketingOptIn, showName
   return <div className="space-y-6">
     {message && <p role="status" className="rounded border border-line p-3">{message}</p>}
     <form className="space-y-4 rounded-xl border border-line bg-surface p-4" onSubmit={e => {
-      e.preventDefault(); void run(() => registered ? updateVisitPreferences({ displayName: name, marketingOptIn: marketing, showNameOnFlights: printName })
-        : saveVisitAccount({ enroll: marketing, displayName: name, showNameOnFlights: printName }));
+      e.preventDefault(); void run(() => registered ? updateVisitPreferences({ displayName: name, marketingOptIn: marketing, consentEmail: verifiedEmail, showNameOnFlights: printName })
+        : saveVisitAccount({ enroll: marketing, consentEmail: verifiedEmail, displayName: name, showNameOnFlights: printName }));
     }}>
       <h2 className="font-display text-2xl">{registered ? "Your preferences" : "Save your visit"}</h2>
       <label className="block text-sm">Display name (optional)<input maxLength={60} value={name} onChange={e => setName(e.target.value)} className="mt-2 w-full rounded border border-line bg-ink p-3" /></label>
       <label className="flex gap-3 text-sm"><input type="checkbox" checked={marketing} required={!registered} onChange={e => setMarketing(e.target.checked)} />
-        <span>{registered ? "Email me news, events and offers from this restaurant." : "I agree to join this restaurant's email club as part of my free account, including news, events and offers."} I can unsubscribe at any time without losing my saved visits.</span></label>
+        <span>{registered ? "Email me news, events and offers from this restaurant." : "I agree to join this restaurant's email club as part of my free account, including news, events and offers."} Email: {verifiedEmail}. I can unsubscribe at any time without losing my saved visits.</span></label>
       <label className="flex gap-3 text-sm"><input type="checkbox" checked={printName} onChange={e => setPrintName(e.target.checked)} />Show my display name on future tasting placemats.</label>
       <p className="text-xs text-muted">Verification and account messages are separate from marketing. Your account saves history; full Vault browsing still requires an active four-hour visit or membership.</p>
       <button disabled={busy} className={button}>{registered ? "Save preferences" : "Create free account & save visit"}</button>

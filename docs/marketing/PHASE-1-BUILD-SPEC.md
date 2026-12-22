@@ -138,7 +138,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 
 ## 6. Mailchimp sync (built, off)
 
-- Inngest job upserts opted-in, not-unsubscribed contacts to the Mailchimp audience
+- Inngest job upserts only contacts that are `marketingOptIn && unsubscribedAt == null &&
+  emailVerifiedAt != null` to the Mailchimp audience
   with merge fields (FNAME, BIRTHDAY MM/DD, ANNIV MM/DD), interests as groups, tags as
   tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
 - **First sync to a newly confirmed audience replays every suppression**: all contacts
@@ -168,7 +169,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   lookup and write is scoped to that restaurant. It applies the export's unsubscribed rows first: matching contacts get `unsubscribedAt`, and
   unmatched addresses are stored as suppressed (an unsubscribed contact row with no
   opt-in) so they can never import as subscribed. If the same address is both
-  unsubscribed and subscribed in one file, unsubscribed wins. Then it imports only rows
+  unsubscribed and subscribed in one file, unsubscribed wins. Subscribed rows come from
+  Toast's own opt-in (receipt, online order, loyalty), so they import with
+  `emailVerifiedAt` set to the import time and `optInSource = "guestbook-csv"` (default;
+  Sean may instead require a confirmation email for imports). Then it imports only rows
   marked subscribed.
 
 ## Tests (Vitest, colocated)
@@ -179,6 +183,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Unknown night key adds no tag; known key adds it once.
 - MARKETING role is denied every non-marketing route.
 - Slow-night flag: thresholds, thin-history degradation.
+- Sync payload never includes a contact with `emailVerifiedAt == null`.
+- Guestbook-subscribed rows import as verified with source `guestbook-csv`.
 - Contact with no confirmed email: no sync, no tags, check-ins not counted, not in CSV export.
 - A public submission for an existing contact changes nothing until confirmed.
 - Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.

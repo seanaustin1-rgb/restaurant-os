@@ -209,6 +209,57 @@ email setup. Without them, the preview runs day-code mode (all-day access).
 
 ---
 
+## Part D: Release security gate, end to end (Sean, Dec 22)
+
+Before the Vault is linked from the restaurant website or released, a fresh Claude
+review (strongest model, read-only, no access to this build's history) checks the
+whole path a guest or an attacker can touch, not just this PR:
+
+1. **Restaurant website (Bluehost, stonegrilleandtaphouse.com).**
+   - Public files and folders: backups (`*.bak*`, `index.backup-*`), the static
+     Vault copy and its `?review=1` drafts, `spirits.json`, PHP pages, admin
+     tooling, and directory listings.
+   - Security headers, HTTPS and redirects.
+   - What the new Vault link and intro (Codex, `docs/vault-website-integration.md`)
+     expose.
+   - cPanel account hygiene (Sean checks: 2FA, FTP accounts, old users).
+2. **The link from the website into the Vault.** Nothing in a URL, referrer or
+   embed carries access. No open redirects.
+3. **Spirit Vault on outfrontdata.com.**
+   - Everything in Part A.
+   - Guest payload contents.
+   - The engine's raw-HTML fields (C2).
+   - Rate limits on `/v/<code>`, member join and visit activity.
+   - Photo access.
+   - Cookie flags.
+   - Caching headers.
+4. **OutFront Data app.**
+   - Clerk roles and middleware, including the new `BARTENDER` fence and what a
+     role-less guest account can reach.
+   - Every API route and server action checks auth and tenant.
+   - The investor read-only redirect.
+   - The demo database isolation.
+5. **Data and secrets.**
+   - Supabase: row-level security or service-role use, public keys, storage
+     buckets (bottle photos).
+   - Toast, Plaid and QBO tokens encrypted at rest (`ENCRYPTION_KEY`).
+   - Vercel environment variables: which values reach the browser
+     (`NEXT_PUBLIC_*`), and whether preview deployments share production data.
+   - Inngest endpoint signing.
+   - Logs that could hold codes or personal data.
+   - The guest email export.
+6. **Dependencies.** `npm audit` and known CVEs in Next, Clerk and Prisma at the
+   versions in `package.json`.
+
+Output follows the same format as the Dec 21 audit:
+- must fix, ranked
+- should fix
+- checked and sound
+
+Claude verifies each finding before it goes to Codex. Nothing ships until the
+must-fix list is empty and Sean approves. Items that need Sean's own access (cPanel,
+Vercel, Supabase, Clerk dashboards) come back as a short checklist for him.
+
 ## Codex handoff
 
 **Branch.** Work on a new branch `codex/audit-fixes-2026-12-22` off
@@ -240,5 +291,5 @@ email setup. Without them, the preview runs day-code mode (all-day access).
   - the migration run line
   - the script run lines (dry run and apply)
   - anything left for Sean
-- Then hand back. A fresh Claude audit reviews the PR before Sean decides on
-  release.
+- Then hand back. A fresh Claude audit reviews the PR, then the Part D security
+  gate runs before Sean decides on release.

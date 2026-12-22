@@ -48,7 +48,20 @@ model MarketingContact {
   @@unique([restaurantId, email])
   @@index([restaurantId])
 }
+
+model MarketingCheckIn {            // visit history for `regular` / `lapsed-60`
+  id           String   @id @default(cuid())
+  restaurantId String
+  contactId    String
+  source       String             // "checkin-qr" | "vault-visit" | "ticket"
+  nightKey     String?
+  occurredAt   DateTime @default(now())
+  @@index([restaurantId, contactId, occurredAt])
+}
 ```
+
+Every check-in, Vault visit and ticket writes a `MarketingCheckIn` row (tenant-scoped,
+timestamped). Visit-based tags are computed only from these rows.
 
 Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ever.
 
@@ -60,7 +73,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   opt-in checkbox with plain wording ("Email me about events and new bottles. Unsubscribe
   anytime."). Without the opt-in ticked, no row is created.
 - Server action: rate-limited per IP, honeypot field, upsert by (restaurant, email).
-  Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
+  Each submission writes a `MarketingCheckIn`. Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
   and never lowers consent silently.
 - Night keys come from a restaurant-owned list in `ModuleConfig.settings`
   (`marketing.nights`), not free text from the URL. Unknown key: page works, no tag.
@@ -82,9 +95,14 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 
 ## 4. Slow-night flag
 
-- Card on `/marketing`: next 14 days, each day's expected earned sales vs the trailing
-  8-week same-weekday median, from the existing ledger/Toast earned-sales read (ledger
-  first, legacy fallback, per CLAUDE.md). Flag a day 15%+ and $750+ below its median.
+- Card on `/marketing`: the next 14 days. Data: daily earned sales from the existing
+  ledger/Toast read (ledger first, legacy fallback, per CLAUDE.md).
+  - **Forecast** for a day = median earned sales of the last 8 same-weekdays (closed
+    days excluded). No other model in this phase.
+  - **Baseline** = mean daily earned sales over the same 8 weeks (open days only).
+  - Flag a day when forecast is 15%+ and $750+ below baseline. Label it "forecast from
+    the last 8 [weekday]s" so the manager sees the basis.
+  - Fewer than 4 same-weekday data points: show "not enough history", no flag.
   Reuse `src/lib/dashboard/signals.ts` patterns; honest degradation when history is thin.
 - Show the flagged day plus how many opted-in contacts match each interest group.
   No drafting, no send button in this phase.
@@ -94,7 +112,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Add `MARKETING` to `UserRole`; it can open `/marketing` only (no financials, settings,
   Vault admin). OPERATOR keeps full access. Register the module in `src/lib/modules.ts`.
 - `/marketing` pages: dashboard (slow-night card, contact counts by group and tag),
-  contacts list (search, export CSV of opted-in only), check-in card.
+  contacts list (search, CSV export of `marketingOptIn && unsubscribedAt == null` only),
+  check-in card.
 - Guest emails render only on server pages for signed-in MARKETING/OPERATOR users.
 
 ## 6. Mailchimp sync (built, off)
@@ -102,8 +121,11 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Inngest job upserts opted-in, not-unsubscribed contacts to the Mailchimp audience
   with merge fields (FNAME, BIRTHDAY MM/DD, ANNIV MM/DD), interests as groups, tags as
   tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
-- Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus API key and
-  audience ID env vars. When off, the job logs what it would send (counts only) and exits.
+- **One audience per restaurant.** The audience ID lives in that restaurant's
+  `ModuleConfig.settings` (`marketing.mailchimpAudienceId`), never a global env var. A
+  restaurant with no audience ID is skipped (fail closed); no request mixes tenants.
+- Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus the API key env var and the
+  per-restaurant audience ID. When off, the job logs what it would send (counts only) and exits.
 - Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts`, dry run by
   default, Sean runs it; imports only rows marked subscribed.
 
@@ -115,7 +137,11 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Unknown night key adds no tag; known key adds it once.
 - MARKETING role is denied every non-marketing route.
 - Slow-night flag: thresholds, thin-history degradation.
-- Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed.
+- Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed;
+  a restaurant without an audience ID is skipped; no request carries two restaurants.
+- CSV export excludes unsubscribed contacts even when `marketingOptIn` is true.
+- `regular` / `lapsed-60` come only from `MarketingCheckIn` rows.
+- Forecast: median of 8 same-weekdays; under 4 points gives no flag.
 
 ## Done when
 

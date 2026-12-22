@@ -1,0 +1,123 @@
+# Marketing phase 1: build spec (2026-12-22)
+
+For Codex, after PR #207 merges. Branch `codex/marketing-phase-1` off `main`, its own PR
+into `main`, then a fresh Claude review before release. Plan and decisions:
+`docs/marketing/MARKETING-DASHBOARD-PLAN.md`.
+
+**Sean, Dec 22:** Mailchimp stays OFF until it is set up fully. This phase builds
+everything that does not need Mailchimp, plus the Mailchimp sync behind a flag that
+defaults to off. Nothing sends to a guest in this phase.
+
+## Scope
+
+1. Guest contact list inside OutFront (per restaurant, consent recorded).
+2. Night-of check-in QR sign-up page, with optional birthday and anniversary.
+3. Tags and interest groups stored in OutFront.
+4. Slow-night flag on the marketing dashboard (read-only, no drafting yet).
+5. `MARKETING` role and the `/marketing` module shell.
+6. Mailchimp sync job, built and tested, disabled by `MARKETING_MAILCHIMP_SYNC_ENABLED`
+   (default false).
+
+Out of scope: Claude-drafted campaigns, flows, sending, texting, holdout results,
+Echo's Passport.
+
+## 1. Data model (one migration; Sean runs it)
+
+`GuestProfile` is global (Clerk-keyed, no restaurant). Marketing contacts are per
+restaurant, so add:
+
+```
+model MarketingContact {
+  id              String   @id @default(cuid())
+  restaurantId    String
+  email           String            // lowercased, trimmed
+  firstName       String?
+  birthdayMonth   Int?              // 1-12, no year collected
+  birthdayDay     Int?              // 1-31
+  anniversaryMonth Int?
+  anniversaryDay   Int?
+  marketingOptIn  Boolean  @default(false)
+  optInAt         DateTime?
+  optInSource     String?           // "checkin-qr" | "vault" | "ticket" | "guestbook-csv"
+  unsubscribedAt  DateTime?         // never cleared by any import or sync
+  guestProfileId  String?           // link when the guest also has a Vault account
+  interests       String[]          // group keys the guest chose
+  tags            String[]          // keys we apply (see §3)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@unique([restaurantId, email])
+  @@index([restaurantId])
+}
+```
+
+Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ever.
+
+## 2. Check-in QR sign-up
+
+- Public page `/join/[restaurantSlug]?night=<key>` (e.g. `burger-night`). Mobile-first,
+  no login. Fields: email (required), first name, interests (checkboxes), birthday
+  (optional month + day), anniversary (optional month + day), and an **unticked**
+  opt-in checkbox with plain wording ("Email me about events and new bottles. Unsubscribe
+  anytime."). Without the opt-in ticked, no row is created.
+- Server action: rate-limited per IP, honeypot field, upsert by (restaurant, email).
+  Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
+  and never lowers consent silently.
+- Night keys come from a restaurant-owned list in `ModuleConfig.settings`
+  (`marketing.nights`), not free text from the URL. Unknown key: page works, no tag.
+- Printable table card with the QR at `/marketing/checkin-card` (MARKETING or owner).
+- Vault sign-up (visit accounts, #207 A1 pattern): add the same optional birthday and
+  anniversary fields and the opt-in checkbox; on opt-in, upsert a `MarketingContact`
+  with `optInSource = "vault"` and `guestProfileId` set.
+
+## 3. Tags and interests
+
+- Interest group keys (guest chooses): `whiskey-dinners`, `burger-night`,
+  `flight-nights`, `new-bottles`, `wine`, `events`. Stored in settings so Sean can rename
+  labels without a deploy.
+- Tag keys (we apply): night tags from check-in, `flight-taker`, `vault-member`,
+  `bourbon-fan`, `rye-fan` from Vault activity (favorites or flights in that category,
+  threshold 2+), `regular` and `lapsed-60` only from sources with a visit date
+  (check-ins, tickets, Vault visits). Toast gives no dine-in identity; do not infer.
+- Nightly Inngest job recomputes derived tags. Deterministic, no AI.
+
+## 4. Slow-night flag
+
+- Card on `/marketing`: next 14 days, each day's expected earned sales vs the trailing
+  8-week same-weekday median, from the existing ledger/Toast earned-sales read (ledger
+  first, legacy fallback, per CLAUDE.md). Flag a day 15%+ and $750+ below its median.
+  Reuse `src/lib/dashboard/signals.ts` patterns; honest degradation when history is thin.
+- Show the flagged day plus how many opted-in contacts match each interest group.
+  No drafting, no send button in this phase.
+
+## 5. Role and module
+
+- Add `MARKETING` to `UserRole`; it can open `/marketing` only (no financials, settings,
+  Vault admin). OPERATOR keeps full access. Register the module in `src/lib/modules.ts`.
+- `/marketing` pages: dashboard (slow-night card, contact counts by group and tag),
+  contacts list (search, export CSV of opted-in only), check-in card.
+- Guest emails render only on server pages for signed-in MARKETING/OPERATOR users.
+
+## 6. Mailchimp sync (built, off)
+
+- Inngest job upserts opted-in, not-unsubscribed contacts to the Mailchimp audience
+  with merge fields (FNAME, BIRTHDAY MM/DD, ANNIV MM/DD), interests as groups, tags as
+  tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
+- Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus API key and
+  audience ID env vars. When off, the job logs what it would send (counts only) and exits.
+- Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts`, dry run by
+  default, Sean runs it; imports only rows marked subscribed.
+
+## Tests (Vitest, colocated)
+
+- Opt-in unchecked creates nothing; unsubscribed contact is never re-subscribed by
+  check-in, Vault or CSV import.
+- Month/day validation (pairs, ranges, Feb 29).
+- Unknown night key adds no tag; known key adds it once.
+- MARKETING role is denied every non-marketing route.
+- Slow-night flag: thresholds, thin-history degradation.
+- Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed.
+
+## Done when
+
+CI green, migration documented with Sean's run line, check-in page works on a phone,
+slow-night card shows on `/marketing`, and the sync is proven off.

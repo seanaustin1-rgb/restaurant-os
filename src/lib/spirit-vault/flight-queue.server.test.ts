@@ -101,17 +101,17 @@ it("links only an active server-derived venue visit and honors the separate plac
   expect(h.create.mock.calls[1][0].data.snapshot).not.toHaveProperty("guestName");
 });
 
-it("keeps unfinished requests across midnight while moving earlier completed requests into history", async () => {
+it("keeps unfinished requests across service-day rollover while moving earlier completed requests into history", async () => {
   h.rows.mockResolvedValueOnce([{ id: "old", reference: "ABC", status: "PENDING", createdAt: new Date("2026-12-13T12:00:00Z"), snapshot }]).mockResolvedValueOnce([]);
   const result = await loadFlightQueue("echo", new Date("2026-12-14T16:00:00Z"));
   expect(result.entries[0].carriedOver).toBe(true);
-  expect(h.rows.mock.calls[1][0].where).toMatchObject({ restaurantId: "echo", status: { in: ["PRINTED", "CANCELLED"] }, updatedAt: { gte: new Date("2026-12-14T05:00:00Z") } });
+  expect(h.rows.mock.calls[1][0].where).toMatchObject({ restaurantId: "echo", status: { in: ["PRINTED", "CANCELLED"] }, updatedAt: { gte: new Date("2026-12-14T09:00:00Z") } });
 });
 it("filters history by venue, code and a DST-safe venue date", async () => {
   h.rows.mockResolvedValue([]);
   await loadFlightHistory("echo", { code: "ab12", date: "2026-03-08", page: "1" }, new Date("2026-12-14T16:00:00Z"));
   expect(h.rows.mock.calls[0][0]).toMatchObject({ where: { restaurantId: "echo", status: { in: ["PRINTED", "CANCELLED"] },
-    reference: { contains: "AB12" }, updatedAt: { gte: new Date("2026-03-08T05:00:00Z"), lt: new Date("2026-03-09T04:00:00Z") } }, skip: 50, take: 51 });
+    reference: { contains: "AB12" }, updatedAt: { gte: new Date("2026-03-08T08:00:00Z"), lt: new Date("2026-03-09T08:00:00Z") } }, skip: 50, take: 51 });
 });
 it("bounds history to twelve months and rejects invalid filters without reading", async () => {
   h.rows.mockResolvedValue([]);

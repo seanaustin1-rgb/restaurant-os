@@ -33,3 +33,13 @@ it("a table QR lands on the clean guest home with no second code entry", async (
   expect(response.headers.get("location")).toBe("https://echo.test/vault");
   expect(response.headers.get("location")).not.toContain("TODAY");
 });
+
+it("redirects to a clean guest page with no referrer or caching", async () => {
+  const url = new URL("https://echo.test/v/TODAY");
+  url.searchParams.set("to", "/vault/flights/flight-1?k=OLD&count=3");
+  const response = await GET(new NextRequest(url), { params: { code: "TODAY" } });
+  expect(response.status).toBe(303);
+  expect(response.headers.get("location")).toBe("https://echo.test/vault/flights/flight-1?count=3");
+  expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  expect(response.headers.get("cache-control")).toContain("no-store");
+});

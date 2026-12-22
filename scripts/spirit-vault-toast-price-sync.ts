@@ -39,7 +39,7 @@
  */
 import { prisma } from "../src/lib/prisma";
 import { classifySupabaseTarget } from "../src/lib/spirit-vault/prod-target";
-import { pullToastBottles } from "../src/lib/spirit-vault/toast-pull";
+import { pullEchoSpiritBottles } from "../src/lib/spirit-vault/toast-pull";
 import { toastFetch } from "../src/lib/integrations/toast/client";
 import { writeFileSync, readFileSync } from "node:fs";
 import { planPriceSync, planLinks, type OfferRow, type PriceSyncPlan } from "../src/lib/spirit-vault/price-sync";
@@ -165,7 +165,7 @@ async function main() {
     bottle: r.venueSpirit.definition.displayName ?? r.venueSpirit.slug,
   }));
 
-  const toast = await pullToastBottles();
+  const toast = await pullEchoSpiritBottles(); // Echos Spirits menu only (Sean, Dec 22)
   const plan = planPriceSync(offers, toast);
   printPlan(plan);
 

@@ -6,7 +6,7 @@ The working release is codex/echo-consolidated. It combines production photo wor
 - Guest Vault /vault
 - Guest flights /vault/flights
 - Staff dashboard /admin/spirit-vault
-- Staff flight queue /admin/spirit-vault/flights
+- Staff flight queue /admin/spirit-vault/queue
 - Staff photos /admin/spirit-vault/photos
 - Bottle360 live pilot https://bottle360-pilot.vercel.app
 

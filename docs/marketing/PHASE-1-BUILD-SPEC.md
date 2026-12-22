@@ -131,6 +131,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Inngest job upserts opted-in, not-unsubscribed contacts to the Mailchimp audience
   with merge fields (FNAME, BIRTHDAY MM/DD, ANNIV MM/DD), interests as groups, tags as
   tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
+- **Unsubscribes go out first.** Before any upsert, every contact with `unsubscribedAt`
+  set since the last sync (including Guestbook CSV opt-outs and suppressed addresses) is
+  set to `unsubscribed` in Mailchimp. Upserts never resubscribe a Mailchimp
+  `unsubscribed` member.
 - **One audience per restaurant.** The audience ID lives in that restaurant's
   `ModuleConfig.settings` (`marketing.mailchimpAudienceId`), never a global env var. A
   restaurant with no audience ID is skipped (fail closed); no request mixes tenants.
@@ -164,6 +168,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   subscribed rows import; an unknown unsubscribed address is suppressed and a later
   subscribed row for it is skipped; conflicting rows in one file resolve to unsubscribed.
 - A check-in by an unsubscribed contact records nothing and adds no tags.
+- Sync: a Guestbook CSV opt-out marks the existing Mailchimp member unsubscribed before
+  any upsert runs.
 - Vault activity at restaurant B never tags the same guest's contact at restaurant A.
 - A `MarketingCheckIn` whose contact belongs to another restaurant is rejected by the
   composite key.

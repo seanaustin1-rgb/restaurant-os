@@ -117,8 +117,10 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 
 ## Marketing dashboard (planned, Dec 22)
 
-- Plan: `docs/marketing/MARKETING-DASHBOARD-PLAN.md`. Status: design only, with
-  decisions open. Don't build until Sean answers them.
+- Plan: `docs/marketing/MARKETING-DASHBOARD-PLAN.md`; decisions settled Dec 22 (only the
+  Mailchimp plan is open). Build spec for Codex after #207:
+  `docs/marketing/PHASE-1-BUILD-SPEC.md`. Slow-night forecast already merged (#218,
+  `/modules/slow-nights`). Mailchimp stays off until Sean sets it up fully.
 - It lives in OutFront (`/marketing`), not on the restaurant website. It uses a
   per-person `MARKETING` role. Mailchimp keys stay server-side only.
 - Only opted-in guests are synced. A person approves every send. No AI draft

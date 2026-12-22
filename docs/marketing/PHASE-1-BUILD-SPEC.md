@@ -171,6 +171,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - **Switching audiences pulls the old one first.** Before a new audience is activated,
   OutFront pulls every unsubscribe from the outgoing audience and records it. If that pull
   fails, the switch is blocked.
+  Disconnecting is a switch too: an audience can't be disconnected until its final
+  unsubscribe pull succeeds, so disconnect-then-reconnect can't skip the pull.
 - **An audience is bound to one restaurant for good.** The first restaurant to confirm
   an audience ID owns it (`MarketingAudienceBinding`, unique on audience ID, never
   deleted). Disconnecting doesn't free it; another restaurant can't connect it.
@@ -216,6 +218,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   submission; only that submission's own link does. A Guestbook import (unverified)
   can't activate it either.
 - An audience switch is blocked when the final unsubscribe pull from the old audience fails.
+- Disconnect then connect a new audience: the disconnect is blocked until the old audience's unsubscribes are pulled.
 - An audience once confirmed by restaurant A is rejected for restaurant B, even after A
   disconnects.
 - Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.

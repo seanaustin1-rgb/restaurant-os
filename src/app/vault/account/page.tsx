@@ -17,6 +17,11 @@ export default async function AccountPage({ searchParams }: { searchParams?: { p
   const restaurantId = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim(); if (!restaurantId) return <p>Vault unavailable.</p>;
   const guest = await prisma.guestProfile.findUnique({ where: { clerkUserId: userId }, include: { vaultPreferences: { where: { restaurantId } } } });
   const preference = guest?.vaultPreferences[0];
+  const verifiedEmail = user.primaryEmailAddress.emailAddress;
+  const activeConsent = preference && await prisma.vaultGuestEmailConsent.findFirst({
+    where: { restaurantId, guestId: preference.guestId, email: verifiedEmail, withdrawnAt: null },
+    select: { email: true },
+  });
   const requestedPage = Number(searchParams?.page || 0);
   const page = Number.isInteger(requestedPage) && requestedPage >= 0 && requestedPage <= 10000 ? requestedPage : 0;
   const rows = guest ? await prisma.vaultVisit.findMany({ where: { restaurantId, guestId: guest.id }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], skip: page * 50, take: 51,
@@ -25,7 +30,7 @@ export default async function AccountPage({ searchParams }: { searchParams?: { p
   return <main className="mx-auto max-w-2xl space-y-5 px-5 py-8">
     <p className="text-sm uppercase tracking-widest text-copper-soft">Spirit Vault</p><h1 className="font-display text-3xl">Your tasting history</h1>
     <p className="text-sm text-muted">Saved visits remain available after your four-hour restaurant access ends. Signing up never restarts that timer.</p>
-    <VisitAccount registered={!!preference} displayName={guest?.displayName || ""} marketingOptIn={preference?.marketingOptIn || false}
+    <VisitAccount key={verifiedEmail} registered={!!preference} displayName={guest?.displayName || ""} marketingOptIn={!!activeConsent} verifiedEmail={verifiedEmail}
       showNameOnFlights={preference?.showNameOnFlights || false} hasCurrentVisit={!!visit}
       visits={rows.slice(0, 50).map(row => ({ id: row.id, date: venueDateKey(row.startedAt), activity: readVisitActivity(row.activity),
         flights: row.flights.map(flight => ({ reference: flight.reference, status: flight.status, snapshot: readQueueSnapshot(flight.snapshot) })) }))} />

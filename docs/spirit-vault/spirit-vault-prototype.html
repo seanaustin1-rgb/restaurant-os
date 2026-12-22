@@ -1048,7 +1048,7 @@ function renderDetail(i){
       : '';
   updateBackBtn();
 
-  const chips = b.status.map(s=>`<span class="chip ${s.k}"><span class="dot"></span>${s.t}</span>`).join('');
+  const chips = b.status.filter(s=>s.t?.trim()).map(s=>`<span class="chip ${esc(s.k)}"><span class="dot"></span>${esc(s.t)}</span>`).join('');
 
   /* ── drawer bodies ── */
   const tn = b.tasting || {};

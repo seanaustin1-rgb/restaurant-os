@@ -87,9 +87,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   single-use, 7-day expiry). Until it is clicked: no Mailchimp sync, no tags, and its
   check-ins don't count toward `regular` / `lapsed-60`. Vault contacts whose Clerk email
   is verified start confirmed. Add `emailVerifiedAt DateTime?` to `MarketingContact`.
-- A public submission for an email that already exists never changes that contact
-  directly. It is held as a pending change and applied (interests, night tag, check-in)
-  only when the guest clicks the confirmation link sent to that address. A pending
+- No public QR submission, first or repeat, changes a contact directly. Its interests,
+  night tag and check-in are held as a pending change and applied only when the guest
+  clicks the confirmation link sent to that address. A pending
   public submission is applied only by redeeming its own link; verification from another
   source (Guestbook import, Vault) never activates it.
 - Night keys come from a restaurant-owned list in `ModuleConfig.settings`

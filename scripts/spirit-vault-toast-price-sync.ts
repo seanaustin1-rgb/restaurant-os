@@ -204,17 +204,21 @@ async function main() {
     const col = (n: string) => head.indexOf(n);
     const [cId, cGuid, cOk, cBottle] = [col("offer_id"), col("toast_guid"), col("approve"), col("vault_bottle")];
     if (cId < 0 || cGuid < 0 || cOk < 0) await fail("That file isn't a links CSV from --links.");
-    const eligible = new Set(needsLink.map((o) => o.id));
-    const toastGuids = new Set(plan.toastWithoutOffer.map((t) => t.guid));
+    // --relink: the file is the full truth for its approved rows, even over existing links
+    // (used to repair links written from a mis-sorted file). Any pour currently holding one
+    // of these Toast items, or listed in the file, is cleared first, then set from the file.
+    const relink = flag("relink");
+    const eligible = new Set(relink ? offers.map((o) => o.id) : needsLink.map((o) => o.id));
+    const toastGuids = new Set(relink ? toast.map((t) => t.guid) : plan.toastWithoutOffer.map((t) => t.guid));
     const allApproved = rows.filter((r) => r[cId] && /^y(es)?$/i.test((r[cOk] ?? "").trim()));
     // Rows already linked to exactly this Toast item (an earlier run) are done; skip them.
     const current = new Map(offers.map((o) => [o.id, o.toastItemGuid]));
-    const done = allApproved.filter((r) => current.get(r[cId]) === (r[cGuid] ?? "").trim());
+    const done = relink ? [] : allApproved.filter((r) => current.get(r[cId]) === (r[cGuid] ?? "").trim());
     const approved = allApproved.filter((r) => !done.includes(r));
     const problems: string[] = [];
     const seen = new Set<string>();
     const seenOffer = new Set<string>();
-    const oldGuid = new Map(needsLink.map((o) => [o.id, o.toastItemGuid]));
+    const oldGuid = new Map<string, string | null>(offers.map((o) => [o.id, o.toastItemGuid]));
     for (const r of approved) {
       if (seenOffer.has(r[cId])) problems.push(`${r[cBottle]}: approved twice`);
       seenOffer.add(r[cId]);
@@ -237,6 +241,17 @@ async function main() {
     const expectLinks = Number(arg("expect"));
     if (expectLinks !== approved.length) await fail(`--expect must equal the ${approved.length} new links.`);
     await prisma.$transaction(async (tx) => {
+      if (relink) {
+        const guids = approved.map((r) => r[cGuid].trim());
+        await tx.spiritPour.updateMany({
+          where: {
+            restaurantId: restaurantId!,
+            OR: [{ id: { in: approved.map((r) => r[cId]) } }, { toastItemGuid: { in: guids } }],
+          },
+          data: { toastItemGuid: null },
+        });
+        for (const r of approved) oldGuid.set(r[cId], null);
+      }
       for (const r of approved) {
         const res = await tx.spiritPour.updateMany({
           where: { id: r[cId], restaurantId: restaurantId!, toastItemGuid: oldGuid.get(r[cId]) ?? null },

@@ -80,6 +80,11 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   Each submission writes a `MarketingCheckIn` and applies tags only when the contact is
   `marketingOptIn && unsubscribedAt == null`. Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
   and never lowers consent silently.
+- **Email must be confirmed.** A public form can't prove the address is the guest's. Each
+  new contact gets `emailVerifiedAt = null` and a one-time confirmation link (signed,
+  single-use, 7-day expiry). Until it is clicked: no Mailchimp sync, no tags, and its
+  check-ins don't count toward `regular` / `lapsed-60`. Vault contacts whose Clerk email
+  is verified start confirmed. Add `emailVerifiedAt DateTime?` to `MarketingContact`.
 - Night keys come from a restaurant-owned list in `ModuleConfig.settings`
   (`marketing.nights`), not free text from the URL. Unknown key: page works, no tag.
 - Printable table card with the QR at `/marketing/checkin-card` (MARKETING or owner).
@@ -140,6 +145,11 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   restaurant with no audience ID is skipped (fail closed); no request mixes tenants.
   The audience ID is unique across restaurants: saving one already assigned to another
   restaurant is rejected, and the sync re-checks and skips any duplicate before sending.
+- **Ownership is verified, not assumed.** Only OPERATOR can set the audience ID. On save,
+  OutFront reads the audience from Mailchimp and shows its name and member count; the
+  owner confirms it. OutFront stores the confirmed audience name and `web_id`, and the
+  sync aborts for that restaurant if either no longer matches. Changing the audience ID
+  clears the confirmation and needs a fresh owner confirm before any sync.
 - Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus the API key env var and the
   per-restaurant audience ID. When off, the job logs what it would send (counts only) and exits.
 - Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts --restaurant=<id>`
@@ -158,6 +168,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Unknown night key adds no tag; known key adds it once.
 - MARKETING role is denied every non-marketing route.
 - Slow-night flag: thresholds, thin-history degradation.
+- Contact with no confirmed email: no sync, no tags, check-ins not counted.
+- Audience ID change: sync blocked until the owner re-confirms; name/web_id mismatch
+  aborts that restaurant's sync.
 - Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed;
   a restaurant without an audience ID is skipped; no request carries two restaurants.
 - CSV export excludes unsubscribed contacts even when `marketingOptIn` is true.

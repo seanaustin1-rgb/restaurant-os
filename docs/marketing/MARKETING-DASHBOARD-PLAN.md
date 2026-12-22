@@ -81,9 +81,10 @@ Two Mailchimp features, used together:
    or the events list.
 4. **Weekly content kit.** New arrivals, the feature bottle, events and flight
    nights become a draft newsletter the manager reviews.
-5. **Results in dollars.** For each send, compare earned sales from tagged
-   guests over the next 7 and 14 days against a holdout group. Show the result
-   on the dashboard.
+5. **Results in dollars.** Toast can't tie dine-in sales to a guest, so start at the
+   venue level: for each slow-night send, compare that night's earned sales with its
+   forecast (#218). Guest-level holdout results wait until there's a reliable identity
+   link (Vault visits, tickets, or Toast `guest.pi:read` for takeout).
 6. **Text messages (later).** For same-day offers. Needs separate texting
    consent (TCPA) and Mailchimp's texting add-on.
 

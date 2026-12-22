@@ -72,6 +72,7 @@ Two Mailchimp features, used together:
    - welcome after a first visit
    - "we miss you" at 60 days
    - birthday, if collected
+   - anniversary, if collected (booking nudge a week out)
    - "a bottle you favorited is back," and "a new arrival in your style"
 3. **Slow-night assist.** The dashboard flags a soft night ahead, using OutFront
    sales by day of week plus events. It drafts a targeted campaign with Claude,
@@ -128,7 +129,7 @@ Build this only after phases 1–3 are running.
 
 1. **First job:** the dashboard opens with a goal pick (slow night, win-back, list growth). Slow nights is built first. Phase 1 (clean list, check-in QR, tags) still comes before it.
 2. **Manager user:** Sean or another manager, each on their own Clerk login with the `MARKETING` role. Only that role drafts and approves sends.
-3. **Birthdays:** collected. Optional month and day field on the Vault sign-up (no year); feeds the yearly birthday flow.
+3. **Birthdays and anniversaries:** collected. Two optional month-and-day fields on the Vault sign-up (no year); each feeds its own yearly flow. The anniversary email is a booking nudge about a week out. No open "other dates" field.
 
 ## Open decisions (Sean)
 

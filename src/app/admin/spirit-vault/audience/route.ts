@@ -19,12 +19,12 @@ export async function GET(request: Request) {
       { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
   }
   const withdrawn = url.searchParams.get("list") === "withdrawn";
-  const rows = await prisma.vaultGuestPreference.findMany({ where: { restaurantId: staff.restaurantId,
-    marketingOptIn: !withdrawn, ...(withdrawn ? { withdrawnAt: { not: null } } : {}), guest: { email: { not: null } } },
-    orderBy: { updatedAt: "asc" }, select: { consentAt: true, withdrawnAt: true, consentVersion: true,
-      guest: { select: { email: true, displayName: true } } } });
+  const rows = await prisma.vaultGuestEmailConsent.findMany({ where: { restaurantId: staff.restaurantId,
+    withdrawnAt: withdrawn ? { not: null } : null },
+    orderBy: [{ consentAt: "asc" }, { email: "asc" }], select: { email: true, consentAt: true, withdrawnAt: true, consentVersion: true,
+      preference: { select: { guest: { select: { displayName: true } } } } } });
   const lines = ["email,name,marketing_opt_in,consent_at,withdrawn_at,consent_version,source",
-    ...rows.map(row => [row.guest.email || "", row.guest.displayName || "", withdrawn ? "no" : "yes",
+    ...rows.map(row => [row.email, row.preference.guest.displayName || "", withdrawn ? "no" : "yes",
       row.consentAt?.toISOString() || "", row.withdrawnAt?.toISOString() || "", row.consentVersion, "Spirit Vault"].map(cell).join(","))];
   return new Response(lines.join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8",
     "content-disposition": `attachment; filename="spirit-vault-${withdrawn ? "withdrawn" : "subscribers"}.csv"`, "cache-control": "private, no-store" } });

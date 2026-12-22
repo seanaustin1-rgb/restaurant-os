@@ -64,3 +64,40 @@ describe("toastPourOz", () => {
     expect(toastPourOz("Weller 12")).toBeNull();
   });
 });
+
+import { planLinks } from "./price-sync";
+
+describe("planLinks", () => {
+  const t = (name: string, guid: string, priceUsd = 12) => ({ name, guid, priceUsd, category: "Bourbon" });
+  const o = (bottle: string, id = bottle) => ({
+    id, toastItemGuid: null, pourSizeOz: 1.5, pourLabel: "1.5 oz pour", priceUsd: 10, bottle,
+  });
+
+  it("links an exact name match", () => {
+    const [p] = planLinks([o("Eagle Rare 10 Year")], [t("Eagle Rare 10", "g1")]);
+    expect(p).toMatchObject({ toastGuid: "g1", confidence: "exact" });
+  });
+
+  it("picks the Toast button for the pour's size", () => {
+    const [p] = planLinks([o("Blanton's Original Single Barrel")], [
+      t("Blantons Single Barrel 2oz", "big"),
+      t("Blantons Single Barrel 1.5oz", "std"),
+    ]);
+    expect(p.toastGuid).toBe("std");
+  });
+
+  it("marks ties and size ambiguity as unsure, never guessing", () => {
+    const [p] = planLinks([o("Herradura Reposado")], [t("Herradura Reposado", "a"), t("Herradura Reposado ", "b")]);
+    expect(p).toMatchObject({ toastGuid: null, confidence: "unsure" });
+  });
+
+  it("never gives one Toast item to two pours", () => {
+    const ps = planLinks([o("Tito's Handmade Vodka", "x"), o("Titos Vodka", "y")], [t("Titos Vodka", "g")]);
+    expect(ps.filter((p) => p.toastGuid === "g")).toHaveLength(1);
+  });
+
+  it("reports no match when nothing is similar", () => {
+    const [p] = planLinks([o("Haavaldsen Aquavit")], [t("Patron Silver", "g")]);
+    expect(p).toMatchObject({ confidence: "unsure", note: "no similar Toast item" });
+  });
+});

@@ -17,6 +17,21 @@
  *   SPIRIT_VAULT_PROD_TARGET=<prod-ref> \
  *   npx dotenv -e .env.local -o -- bash -c 'DATABASE_URL="$DIRECT_URL" npx tsx scripts/spirit-vault-toast-price-sync.ts --restaurant=<restaurantId> --apply --production --expect=<changes> --confirm-target=<prod-ref>'
  *
+ * LINKING (run first if many pours show "no Toast item" or "no longer on the menu"):
+ *
+ *   Propose links — writes spirit-vault-links.csv in this folder, changes nothing:
+ *   ... spirit-vault-toast-price-sync.ts --restaurant=<restaurantId> --links
+ *
+ *   Open the CSV (Excel is fine). Rows marked "exact" come pre-approved (Y); check
+ *   "likely" rows and type Y to accept; for "unsure" rows paste the right Toast GUID
+ *   into toast_guid and type Y, or leave approve blank to skip. Save as CSV.
+ *
+ *   Save approved links (same production guards as --apply; --expect = number of Y rows):
+ *   ... --restaurant=<restaurantId> --apply-links=spirit-vault-links.csv --production --expect=<Y rows> --confirm-target=<prod-ref>
+ *
+ *   It only sets each approved pour's Toast item. Prices change only in the normal
+ *   --apply step afterwards, which you check again first.
+ *
  * Guards: --apply needs --production, SPIRIT_VAULT_PROD_TARGET (typed by you),
  * --confirm-target equal to it, a DATABASE_URL that is that project's direct or
  * session-pooler connection, and --expect equal to the changes it would make now.
@@ -25,7 +40,8 @@
 import { prisma } from "../src/lib/prisma";
 import { classifySupabaseTarget } from "../src/lib/spirit-vault/prod-target";
 import { pullToastBottles } from "../src/lib/spirit-vault/toast-pull";
-import { planPriceSync, type OfferRow, type PriceSyncPlan } from "../src/lib/spirit-vault/price-sync";
+import { writeFileSync, readFileSync } from "node:fs";
+import { planPriceSync, planLinks, type OfferRow, type PriceSyncPlan } from "../src/lib/spirit-vault/price-sync";
 
 function arg(name: string): string | undefined {
   const hit = process.argv.find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
@@ -69,6 +85,39 @@ function printPlan(p: PriceSyncPlan) {
   console.log("────────────────────────────────────────────\n");
 }
 
+async function prodGuards() {
+  if (process.env.NODE_ENV === "production") await fail("Refusing to apply with NODE_ENV=production.");
+  if (!flag("production")) await fail("--apply needs --production (this tool only fixes the live Vault).");
+  const prodRef = (process.env.SPIRIT_VAULT_PROD_TARGET ?? "").trim().toLowerCase();
+  if (!prodRef) await fail("Set SPIRIT_VAULT_PROD_TARGET to the production Supabase ref (typed by you).");
+  if ((arg("confirm-target") ?? "").trim().toLowerCase() !== prodRef)
+    await fail("--confirm-target must equal SPIRIT_VAULT_PROD_TARGET.");
+  const kind = classifySupabaseTarget(process.env.DATABASE_URL, prodRef);
+  if (kind !== "direct" && kind !== "session-pooler")
+    await fail(`DATABASE_URL is ${kind}; use the direct or session-pooler (5432) connection for ${prodRef}.`);
+}
+
+const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = ""; if (row.some((c) => c !== "")) rows.push(row); row = [];
+    } else cell += ch;
+  }
+  row.push(cell); if (row.some((c) => c !== "")) rows.push(row);
+  return rows;
+}
+
 async function main() {
   const restaurantId = arg("restaurant");
   if (!restaurantId) await fail("Missing --restaurant=<restaurantId>. The tenant is never guessed.");
@@ -99,6 +148,67 @@ async function main() {
   const plan = planPriceSync(offers, toast);
   printPlan(plan);
 
+  const needsLink = [...plan.noGuid, ...plan.guidNotInToast];
+
+  if (flag("links")) {
+    const proposals = planLinks(needsLink, plan.toastWithoutOffer);
+    const header = ["offer_id", "vault_bottle", "pour", "vault_price", "toast_guid", "toast_name", "toast_price", "confidence", "note", "approve"];
+    const pourOf = new Map(needsLink.map((o) => [o.id, o]));
+    const lines = [header.join(",")];
+    for (const p of proposals) {
+      const o = pourOf.get(p.offerId)!;
+      lines.push([p.offerId, p.bottle, o.pourLabel, o.priceUsd, p.toastGuid, p.toastName, p.toastPrice, p.confidence, p.note, p.confidence === "exact" ? "Y" : ""].map(csvCell).join(","));
+    }
+    lines.push("");
+    lines.push(csvCell("--- Toast items not linked to any Vault pour (copy a GUID from here into an unsure row) ---"));
+    for (const t of plan.toastWithoutOffer) lines.push(["", "", "", "", t.guid, t.name, t.priceUsd, "", "", ""].map(csvCell).join(","));
+    writeFileSync("spirit-vault-links.csv", lines.join("\r\n"), "utf8");
+    const count = (c: string) => proposals.filter((p) => p.confidence === c).length;
+    console.log(`Link proposals for ${proposals.length} pours: exact ${count("exact")}, likely ${count("likely")}, unsure ${count("unsure")}.`);
+    console.log("Wrote spirit-vault-links.csv — review it, then run --apply-links. Nothing was written to the database.");
+    await prisma.$disconnect();
+    return;
+  }
+
+  const linkFile = arg("apply-links");
+  if (linkFile) {
+    const rows = parseCsv(readFileSync(linkFile, "utf8"));
+    const head = rows.shift() ?? [];
+    const col = (n: string) => head.indexOf(n);
+    const [cId, cGuid, cOk, cBottle] = [col("offer_id"), col("toast_guid"), col("approve"), col("vault_bottle")];
+    if (cId < 0 || cGuid < 0 || cOk < 0) await fail("That file isn't a links CSV from --links.");
+    const eligible = new Set(needsLink.map((o) => o.id));
+    const toastGuids = new Set(plan.toastWithoutOffer.map((t) => t.guid));
+    const approved = rows.filter((r) => r[cId] && /^y(es)?$/i.test((r[cOk] ?? "").trim()));
+    const problems: string[] = [];
+    const seen = new Set<string>();
+    for (const r of approved) {
+      const guid = (r[cGuid] ?? "").trim();
+      if (!eligible.has(r[cId])) problems.push(`${r[cBottle]}: already linked or not in this restaurant`);
+      else if (!guid) problems.push(`${r[cBottle]}: approved but no toast_guid`);
+      else if (!toastGuids.has(guid)) problems.push(`${r[cBottle]}: ${guid} isn't a free Toast spirit item right now`);
+      else if (seen.has(guid)) problems.push(`${r[cBottle]}: ${guid} is approved for two pours`);
+      seen.add(guid);
+    }
+    console.log(`Approved links in file: ${approved.length}`);
+    if (problems.length) await fail(`Fix these rows first, nothing was written:\n  • ${problems.join("\n  • ")}`);
+    await prodGuards();
+    const expectLinks = Number(arg("expect"));
+    if (expectLinks !== approved.length) await fail(`--expect must equal the ${approved.length} approved rows.`);
+    await prisma.$transaction(async (tx) => {
+      for (const r of approved) {
+        const res = await tx.spiritPour.updateMany({
+          where: { id: r[cId], restaurantId: restaurantId! },
+          data: { toastItemGuid: r[cGuid].trim() },
+        });
+        if (res.count !== 1) throw new Error(`${r[cBottle]} changed since the check; nothing was written.`);
+      }
+    });
+    console.log(`✓ Linked ${approved.length} pours to Toast. Next: run the check again (no flags) to see the price changes.`);
+    await prisma.$disconnect();
+    return;
+  }
+
   if (!flag("apply")) {
     console.log("DRY RUN — nothing written. To apply, use the run line in this script's header");
     console.log(`with --expect=${plan.changes.length}.`);
@@ -107,15 +217,7 @@ async function main() {
   }
 
   // ── APPLY guards ──
-  if (process.env.NODE_ENV === "production") await fail("Refusing to apply with NODE_ENV=production.");
-  if (!flag("production")) await fail("--apply needs --production (this tool only fixes the live Vault).");
-  const prodRef = (process.env.SPIRIT_VAULT_PROD_TARGET ?? "").trim().toLowerCase();
-  if (!prodRef) await fail("Set SPIRIT_VAULT_PROD_TARGET to the production Supabase ref (typed by you).");
-  if ((arg("confirm-target") ?? "").trim().toLowerCase() !== prodRef)
-    await fail("--confirm-target must equal SPIRIT_VAULT_PROD_TARGET.");
-  const kind = classifySupabaseTarget(process.env.DATABASE_URL, prodRef);
-  if (kind !== "direct" && kind !== "session-pooler")
-    await fail(`DATABASE_URL is ${kind}; use the direct or session-pooler (5432) connection for ${prodRef}.`);
+  await prodGuards();
   const expect = Number(arg("expect"));
   if (!Number.isInteger(expect) || expect !== plan.changes.length)
     await fail(`--expect must equal the ${plan.changes.length} changes found now (got "${arg("expect") ?? ""}").`);

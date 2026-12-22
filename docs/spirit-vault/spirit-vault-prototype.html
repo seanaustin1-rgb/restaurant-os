@@ -701,7 +701,7 @@ function pushMissing(errors, spirit, field){
   errors.push(`${spirit.id || '(missing id)'}: missing required field "${field}"`);
 }
 
-function validateSpiritRecords(records){
+function validateSpiritRecords(records, hosted = false){
   const errors = [];
   const seen = new Set();
   const ids = new Set(records.map(spirit => spirit.id).filter(Boolean));
@@ -709,6 +709,7 @@ function validateSpiritRecords(records){
   records.forEach((spirit, index)=>{
     const isDraft = spirit.recordStatus === 'draft';
     REQUIRED_SPIRIT_FIELDS.forEach(field=>{
+      if(hosted && field === 'verificationStatus') return;
       const value = spirit[field];
       if((isBlank(value) && !(isDraft && field === 'reviewedAt')) || (Array.isArray(value) && value.length === 0 && !isDraft)) pushMissing(errors, spirit, field);
     });
@@ -724,7 +725,7 @@ function validateSpiritRecords(records){
     if(!PUBLICATION_STATUSES.includes(spirit.publicationStatus)){
       errors.push(`${spirit.id}: invalid publicationStatus "${spirit.publicationStatus}"`);
     }
-    if(!VERIFICATION_STATUSES.includes(spirit.verificationStatus)){
+    if(!hosted && !VERIFICATION_STATUSES.includes(spirit.verificationStatus)){
       errors.push(`${spirit.id}: invalid verificationStatus "${spirit.verificationStatus}"`);
     }
     // Invariant: publicationStatus must never exceed recordStatus in the
@@ -802,7 +803,7 @@ function validateSpiritRecords(records){
     if(spirit.commerce.pourPriceUsd !== null && (typeof spirit.commerce.pourPriceUsd !== 'number' || !Number.isFinite(spirit.commerce.pourPriceUsd))){
       errors.push(`${spirit.id}: commerce.pourPriceUsd must be numeric or null`);
     }
-    if(spirit.commerce.pourPriceUsd !== null && isBlank(spirit.commerce.priceProvenance)){
+    if(!hosted && spirit.commerce.pourPriceUsd !== null && isBlank(spirit.commerce.priceProvenance)){
       errors.push(`${spirit.id}: temporary price requires priceProvenance`);
     }
     if(spirit.provenance?.sources?.some(source=>isBlank(source.url))){
@@ -825,7 +826,7 @@ if(typeof window.SPIRIT_VAULT_DATA !== 'function'){
 }
 const RAW_RECORDS = window.SPIRIT_VAULT_DATA({ makeBatchSpirit });
 const ALL_BOTTLES = normalizeSpiritRecords(RAW_RECORDS);
-validateSpiritRecords(ALL_BOTTLES);
+validateSpiritRecords(ALL_BOTTLES, window.SPIRIT_VAULT_HOSTED_PAYLOAD === true);
 // A record reaches guests only when BOTH the lifecycle (recordStatus) and the
 // publication flag agree it is published. This is the runtime guard behind the
 // validation invariant, since validation only throws in dev — in production it

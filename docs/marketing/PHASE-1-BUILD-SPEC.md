@@ -148,7 +148,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
 - **First sync to a newly confirmed audience replays every suppression**: all contacts
   with `unsubscribedAt` set, regardless of date, are pushed as `unsubscribed` before any
-  upsert. Later syncs push only those changed since the last sync.
+  upsert. Later syncs push only those changed since a per-audience watermark: the run
+  captures its start time first, pushes everything with `unsubscribedAt` at or after the
+  stored watermark, and saves the start time as the new watermark only after the run
+  succeeds (a failed run re-sends; pushes are idempotent).
 - **Unsubscribes go out first.** Before any upsert, every contact with `unsubscribedAt`
   set since the last sync (including Guestbook CSV opt-outs and suppressed addresses) is
   set to `unsubscribed` in Mailchimp. Upserts never resubscribe a Mailchimp
@@ -215,6 +218,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   subscribed row for it is skipped; conflicting rows in one file resolve to unsubscribed.
 - A check-in by an unsubscribed contact records nothing and adds no tags.
 - Switching to a new audience replays all historical unsubscribes before the first upsert.
+- An opt-out recorded while a sync is running is sent by the next run; a failed run
+  doesn't advance the watermark.
 - Sync: a Guestbook CSV opt-out marks the existing Mailchimp member unsubscribed before
   any upsert runs.
 - Vault activity at restaurant B never tags the same guest's contact at restaurant A.

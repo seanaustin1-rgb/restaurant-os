@@ -85,6 +85,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   single-use, 7-day expiry). Until it is clicked: no Mailchimp sync, no tags, and its
   check-ins don't count toward `regular` / `lapsed-60`. Vault contacts whose Clerk email
   is verified start confirmed. Add `emailVerifiedAt DateTime?` to `MarketingContact`.
+- A public submission for an email that already exists never changes that contact
+  directly. It is held as a pending change and applied (interests, night tag, check-in)
+  only when the guest clicks the confirmation link sent to that address.
 - Night keys come from a restaurant-owned list in `ModuleConfig.settings`
   (`marketing.nights`), not free text from the URL. Unknown key: page works, no tag.
 - Printable table card with the QR at `/marketing/checkin-card` (MARKETING or owner).
@@ -127,7 +130,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Add `MARKETING` to `UserRole`; it can open `/marketing` only (no financials, settings,
   Vault admin). OPERATOR keeps full access. Register the module in `src/lib/modules.ts`.
 - `/marketing` pages: dashboard (slow-night card, contact counts by group and tag),
-  contacts list (search, CSV export of `marketingOptIn && unsubscribedAt == null` only),
+  contacts list (search, CSV export of `marketingOptIn && unsubscribedAt == null && emailVerifiedAt != null` only),
   check-in card.
 - Guest emails render only on server pages for signed-in MARKETING/OPERATOR users.
 
@@ -145,13 +148,16 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   restaurant with no audience ID is skipped (fail closed); no request mixes tenants.
   The audience ID is unique across restaurants: saving one already assigned to another
   restaurant is rejected, and the sync re-checks and skips any duplicate before sending.
+- **Each restaurant brings its own Mailchimp account.** The Mailchimp API key is stored
+  per restaurant (encrypted with `ENCRYPTION_KEY`, OPERATOR-only to set), not one global
+  key, so a restaurant can only ever see and sync to audiences in its own account.
 - **Ownership is verified, not assumed.** Only OPERATOR can set the audience ID. On save,
   OutFront reads the audience from Mailchimp and shows its name and member count; the
   owner confirms it. OutFront stores the confirmed audience name and `web_id`, and the
   sync aborts for that restaurant if either no longer matches. Changing the audience ID
   clears the confirmation and needs a fresh owner confirm before any sync.
-- Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus the API key env var and the
-  per-restaurant audience ID. When off, the job logs what it would send (counts only) and exits.
+- Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus the restaurant's own API key and
+  audience ID. When off, the job logs what it would send (counts only) and exits.
 - Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts --restaurant=<id>`
   (required, validated against the database), dry run by default, Sean runs it. Every
   lookup and write is scoped to that restaurant. It applies the export's unsubscribed rows first: matching contacts get `unsubscribedAt`, and
@@ -168,7 +174,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Unknown night key adds no tag; known key adds it once.
 - MARKETING role is denied every non-marketing route.
 - Slow-night flag: thresholds, thin-history degradation.
-- Contact with no confirmed email: no sync, no tags, check-ins not counted.
+- Contact with no confirmed email: no sync, no tags, check-ins not counted, not in CSV export.
+- A public submission for an existing contact changes nothing until confirmed.
+- Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.
 - Audience ID change: sync blocked until the owner re-confirms; name/web_id mismatch
   aborts that restaurant's sync.
 - Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed;

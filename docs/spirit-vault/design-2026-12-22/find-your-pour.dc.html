@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find your pour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0D0C}
+a{color:#C9A46A}a:hover{color:#E2C48F}
+.chip:focus-visible,.act:focus-visible{outline:2px solid #F2D9A8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 28px 22px 24px; background: #0E0D0C; color: #EDE6D8; font-family: 'Libre Caslon Text', Georgia, serif; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<p style="margin: 0; font-style: italic; color: #A59C8C; font-size: 15px">Echo’s Reserve · The Vault</p>
+<h1 style="margin: 0; font: 400 38px/1.05 'Libre Caslon Display', Georgia, serif">Find your pour</h1>
+
+<sc-if value="{{ picking }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #CFC5B3">Pick one, two or three flavors you enjoy. We’ll find bottles on our shelf that lead with them.</p>
+<div role="group" aria-label="Flavors" style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ flavors }}" as="f" hint-placeholder-count="7">
+<button type="button" class="chip" onClick="{{ f.toggle }}" aria-pressed="{{ f.on }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 8px 16px; text-align: left; cursor: pointer; background: {{ f.bg }}; color: {{ f.fg }}; border: 1px solid {{ f.border }}; font-family: inherit">
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 18px; font-weight: 700">{{ f.name }}</span>
+<span style="font-size: 13px; opacity: .85">{{ f.desc }}</span>
+</span>
+<span style="font-size: 20px; width: 22px; text-align: center">{{ f.mark }}</span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; min-height: 20px; font-size: 14px; font-style: italic; color: #D8B07A">{{ note }}</p>
+<button type="button" class="act" onClick="{{ show }}" style="min-height: 52px; background: {{ goBg }}; color: #14110D; border: 0; font: 700 17px 'Libre Caslon Text', Georgia, serif; cursor: pointer">{{ goLabel }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ showing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #CFC5B3">You picked <strong style="color: #EDE6D8">{{ pickedText }}</strong>. Three from our shelf that lead with it:</p>
+<sc-for list="{{ results }}" as="r" hint-placeholder-count="3">
+<article style="padding: 14px 16px; background: #1A1714; border: 1px solid #3B3630; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+<h2 style="margin: 0; font-size: 18px; line-height: 1.25">{{ r.n }}</h2>
+<span style="font-size: 13px; font-style: italic; color: #A59C8C; white-space: nowrap">{{ r.c }}</span>
+</div>
+<sc-for list="{{ r.bars }}" as="bar" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+<span style="width: 52px; color: #CFC5B3">{{ bar.label }}</span>
+<span style="flex: 1; height: 8px; background: #2C2723"><span style="display: block; height: 8px; width: {{ bar.pct }}; background: #C9A46A"></span></span>
+<span style="width: 34px; text-align: right; color: #CFC5B3">{{ bar.v }}/10</span>
+</div>
+</sc-for>
+</article>
+</sc-for>
+<button type="button" class="act" style="min-height: 52px; background: #C9A46A; color: #14110D; border: 0; font: 700 17px 'Libre Caslon Text', Georgia, serif; cursor: pointer">Make these my flight</button>
+<button type="button" class="act" onClick="{{ again }}" style="min-height: 48px; background: transparent; color: #EDE6D8; border: 1px solid #5A4A38; font: 15px 'Libre Caslon Text', Georgia, serif; cursor: pointer">Change my flavors</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { picked: [], showing: false, note: '' }; }
+  renderVals() {
+    const AX = ['Sweet','Oak','Spice','Fruit','Smoke','Earth','Herbal'];
+    const DESC = { Sweet: 'Caramel, vanilla, honey', Oak: 'Toasted barrel, char, cedar', Spice: 'Rye, pepper, cinnamon', Fruit: 'Orchard, citrus, dried fruit', Smoke: 'Peat, campfire, roasted agave', Earth: 'Leather, tobacco, mineral', Herbal: 'Botanicals, mint, tea' };
+    // Real Vault flavor scores (0–10), Sweet..Herbal.
+    const B = [["Diplomático Reserva Exclusiva","Rum",[9,5,3,6,1,2,1]],["Old Forester 1920 Prohibition Style","Bourbon",[8,7,7,6,2,4,1]],["Woodford Reserve Double Oaked","Bourbon",[8,9,5,6,2,2,1]],["Chicken Cock Double Oak","Bourbon",[7,9,6,5,3,3,1]],["Knob Creek Single Barrel 9 Year","Bourbon",[6,8,6,4,2,4,1]],["Booker’s Small Batch Bourbon","Bourbon",[7,8,6,4,2,4,2]],["WhistlePig PiggyBack 6 Year Rye","Rye",[5,5,9,4,1,4,4]],["Old Forester Single Barrel Barrel Strength Rye","Rye",[6,6,8,5,1,4,4]],["New Riff Single Barrel Bourbon","Bourbon",[6,6,8,5,1,4,6]],["Planteray Stiggins’ Fancy Pineapple","Rum",[7,3,3,9,0,1,2]],["Middle West 2XBBL Bourbon Solera","Bourbon",[7,7,6,8,2,5,2]],["The Glenlivet 12 Year Old","Scotch",[7,4,2,8,0,1,3]],["Basil Hayden Dark Rye","Rye",[7,5,5,8,0,2,1]],["Fósforo Ensamble","Agave",[3,0,4,5,7,7,6]],["Granja Nómada Espadín","Agave",[3,0,4,4,6,7,6]],["Johnnie Walker Green Label 15 Year","Scotch",[5,5,4,5,4,4,5]],["Don Fulano Blanco Fuerte","Agave",[4,0,5,5,1,6,7]],["El Luchador Blanco","Agave",[3,0,8,4,0,6,6]],["St. George Valley Gin","Gin",[2,0,3,3,0,6,9]],["Monkey 47 Schwarzwald Dry Gin","Gin",[3,0,5,5,0,4,9]]];
+    const picked = this.state.picked;
+    const toggle = (a) => () => {
+      if (picked.includes(a)) return this.setState({ picked: picked.filter(x => x !== a), note: '' });
+      if (picked.length >= 3) return this.setState({ note: 'Three is the most. Tap one to swap it out.' });
+      this.setState({ picked: [...picked, a], note: '' });
+    };
+    const flavors = AX.map(a => { const on = picked.includes(a); return { name: a, desc: DESC[a], on, mark: on ? '✓' : '', toggle: toggle(a),
+      bg: on ? '#C9A46A' : '#1A1714', fg: on ? '#14110D' : '#EDE6D8', border: on ? '#C9A46A' : '#3B3630' }; });
+    const idx = picked.map(a => AX.indexOf(a));
+    const results = B.map(([n, c, f]) => ({ n, c, f, score: idx.reduce((s, i) => s + f[i], 0) - (idx.length ? 0 : 0) }))
+      .sort((x, y) => y.score - x.score || x.n.localeCompare(y.n)).slice(0, 3)
+      .map(r => ({ n: r.n, c: r.c, bars: idx.map(i => ({ label: AX[i], v: r.f[i], pct: (r.f[i] * 10) + '%' })) }));
+    const pickedText = picked.length === 1 ? picked[0] : picked.slice(0, -1).join(', ') + ' and ' + picked[picked.length - 1];
+    return {
+      picking: !this.state.showing, showing: this.state.showing, flavors, results, pickedText, note: this.state.note,
+      goBg: picked.length ? '#C9A46A' : '#5A4A38',
+      goLabel: picked.length ? 'Show my pours' : 'Pick at least one flavor',
+      show: () => { if (picked.length) this.setState({ showing: true }); },
+      again: () => this.setState({ showing: false }),
+    };
+  }
+}
+</script>
+</body>
+</html>

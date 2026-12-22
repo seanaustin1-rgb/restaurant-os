@@ -1654,7 +1654,21 @@ model VaultGuestPreference {
   restaurant         Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   guest              GuestProfile @relation(fields: [guestId], references: [id], onDelete: Cascade)
 
+  emailConsents      VaultGuestEmailConsent[]
+
   @@unique([restaurantId, guestId])
+}
+
+model VaultGuestEmailConsent {
+  restaurantId   String
+  guestId        String
+  email          String
+  consentAt      DateTime
+  withdrawnAt    DateTime?
+  consentVersion String
+  preference     VaultGuestPreference @relation(fields: [restaurantId, guestId], references: [restaurantId, guestId], onDelete: Cascade)
+
+  @@id([restaurantId, guestId, email])
 }
 
 model SpiritFlightItem {

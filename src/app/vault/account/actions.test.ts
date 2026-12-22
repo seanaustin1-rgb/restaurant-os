@@ -7,7 +7,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: async (fn: (tx: unknown
   guestProfile: { findUnique: h.profile, upsert: h.upsert, update: h.updateProfile },
   vaultGuestPreference: { create: h.preference, updateMany: h.updatePreference }, vaultVisit: { updateMany: h.claim, findFirst: h.ownedVisit, update: h.clearVisit },
   vaultGuestEmailConsent: { findUnique: h.emailFind, create: h.emailCreate, updateMany: h.emailWithdraw, update: h.emailRenew },
-  guestFlightRequest: { findMany: h.flights, update: h.updateFlight },
+  $executeRaw: h.updateFlight,
 }) } }));
 import { saveVisitAccount, updateVisitPreferences, forgetVisit } from "./actions";
 beforeEach(() => {
@@ -43,14 +43,14 @@ it("records a venue-specific withdrawal while preserving the account and saved h
 });
 it("removes only the authenticated owner's visit and prevents removed tickets reappearing on a later claim", async () => {
   h.ownedVisit.mockResolvedValueOnce(null);
-  expect(await forgetVisit("other-visit")).toHaveProperty("error"); expect(h.flights).not.toHaveBeenCalled();
+  expect(await forgetVisit("other-visit")).toHaveProperty("error"); expect(h.updateFlight).not.toHaveBeenCalled();
   h.ownedVisit.mockResolvedValue({ id: "own-visit" });
-  const handledAt = new Date("2026-12-13T20:00:00Z");
-  h.flights.mockResolvedValue([{ id: "ticket", reference: "ABC12345", updatedAt: handledAt, snapshot: { guestName: "Sean", name: "Sean's flight", pours: ["rye"] } }]);
   expect(await forgetVisit("own-visit")).toEqual({});
   expect(h.ownedVisit.mock.calls[1][0].where).toEqual({ id: "own-visit", restaurantId: "echo", guest: { clerkUserId: "user" } });
-  expect(h.updateFlight.mock.calls[0][0]).toMatchObject({ where: { id: "ticket" }, data: { visitId: null, updatedAt: handledAt, snapshot: { name: "Flight ABC12345", pours: ["rye"] } } });
-  expect(h.updateFlight.mock.calls[0][0].data.snapshot).not.toHaveProperty("guestName");
+  const [sql, restaurantId, visitId] = h.updateFlight.mock.calls[0];
+  expect([restaurantId, visitId]).toEqual(["echo", "own-visit"]);
+  expect(sql.join("?")).toContain('"snapshot" - \'guestName\'');
+  expect(sql.join("?")).not.toMatch(/updatedAt|printedAt|status/);
   expect(h.clearVisit.mock.calls[0][0].data).toEqual({ guestId: null, claimedAt: null, activity: {} });
 });
 

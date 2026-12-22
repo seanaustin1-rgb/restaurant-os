@@ -45,7 +45,9 @@ model MarketingContact {
   tags            String[]          // keys we apply (see §3)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  checkIns        MarketingCheckIn[]
   @@unique([restaurantId, email])
+  @@unique([restaurantId, id])      // target of the check-in composite key
   @@index([restaurantId])
 }
 
@@ -56,6 +58,7 @@ model MarketingCheckIn {            // visit history for `regular` / `lapsed-60`
   source       String             // "checkin-qr" | "vault-visit" | "ticket"
   nightKey     String?
   occurredAt   DateTime @default(now())
+  contact      MarketingContact @relation(fields: [restaurantId, contactId], references: [restaurantId, id])
   @@index([restaurantId, contactId, occurredAt])
 }
 ```
@@ -131,8 +134,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   restaurant is rejected, and the sync re-checks and skips any duplicate before sending.
 - Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus the API key env var and the
   per-restaurant audience ID. When off, the job logs what it would send (counts only) and exits.
-- Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts`, dry run by
-  default, Sean runs it; applies the export's unsubscribed rows first: matching contacts get `unsubscribedAt`, and
+- Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts --restaurant=<id>`
+  (required, validated against the database), dry run by default, Sean runs it. Every
+  lookup and write is scoped to that restaurant. It applies the export's unsubscribed rows first: matching contacts get `unsubscribedAt`, and
   unmatched addresses are stored as suppressed (an unsubscribed contact row with no
   opt-in) so they can never import as subscribed. If the same address is both
   unsubscribed and subscribed in one file, unsubscribed wins. Then it imports only rows
@@ -156,6 +160,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   subscribed rows import; an unknown unsubscribed address is suppressed and a later
   subscribed row for it is skipped; conflicting rows in one file resolve to unsubscribed.
 - A check-in by an unsubscribed contact records nothing and adds no tags.
+- A `MarketingCheckIn` whose contact belongs to another restaurant is rejected by the
+  composite key.
+- Guestbook import: the same email in two restaurants stays two contacts; an
+  unsubscribe in one restaurant's file never touches the other.
 - Forecast: median of 8 same-weekdays; under 4 points gives no flag.
 
 ## Done when

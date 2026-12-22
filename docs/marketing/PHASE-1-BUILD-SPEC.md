@@ -183,14 +183,16 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Unknown night key adds no tag; known key adds it once.
 - MARKETING role is denied every non-marketing route.
 - Slow-night flag: thresholds, thin-history degradation.
-- Sync payload never includes a contact with `emailVerifiedAt == null`.
+- Subscribe/upsert payload never includes a contact with `emailVerifiedAt == null`.
+- Suppression pushes are separate: unsubscribed or suppressed addresses are sent as
+  `unsubscribed` whether or not they were ever verified.
 - Guestbook-subscribed rows import as verified with source `guestbook-csv`.
-- Contact with no confirmed email: no sync, no tags, check-ins not counted, not in CSV export.
+- Contact with no confirmed email: never subscribed in Mailchimp, no tags, check-ins not counted, not in CSV export.
 - A public submission for an existing contact changes nothing until confirmed.
 - Restaurant A's key can't reach restaurant B's audience; no global Mailchimp key is read.
 - Audience ID change: sync blocked until the owner re-confirms; name/web_id mismatch
   aborts that restaurant's sync.
-- Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed;
+- Sync: disabled flag sends nothing; subscribe payload excludes non-opted-in and unsubscribed;
   a restaurant without an audience ID is skipped; no request carries two restaurants.
 - CSV export excludes unsubscribed contacts even when `marketingOptIn` is true.
 - `regular` / `lapsed-60` come only from `MarketingCheckIn` rows; a visit by a guest with

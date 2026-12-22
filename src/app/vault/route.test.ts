@@ -70,7 +70,7 @@ describe("GET /vault", () => {
     expect(html).not.toContain('id="vaultShare"');
   });
 
-  it("unlocks with a valid ?k code even when the gate is on", async () => {
+  it("redirects legacy ?k links to the QR entry before serving any data", async () => {
     vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
     const { todayCode } = await import("@/lib/spirit-vault/day-code");
     const { GET } = await import("./route");

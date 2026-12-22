@@ -182,7 +182,11 @@ async function main() {
     const approved = rows.filter((r) => r[cId] && /^y(es)?$/i.test((r[cOk] ?? "").trim()));
     const problems: string[] = [];
     const seen = new Set<string>();
+    const seenOffer = new Set<string>();
+    const oldGuid = new Map(needsLink.map((o) => [o.id, o.toastItemGuid]));
     for (const r of approved) {
+      if (seenOffer.has(r[cId])) problems.push(`${r[cBottle]}: approved twice`);
+      seenOffer.add(r[cId]);
       const guid = (r[cGuid] ?? "").trim();
       if (!eligible.has(r[cId])) problems.push(`${r[cBottle]}: already linked or not in this restaurant`);
       else if (!guid) problems.push(`${r[cBottle]}: approved but no toast_guid`);
@@ -198,7 +202,7 @@ async function main() {
     await prisma.$transaction(async (tx) => {
       for (const r of approved) {
         const res = await tx.spiritPour.updateMany({
-          where: { id: r[cId], restaurantId: restaurantId! },
+          where: { id: r[cId], restaurantId: restaurantId!, toastItemGuid: oldGuid.get(r[cId]) ?? null },
           data: { toastItemGuid: r[cGuid].trim() },
         });
         if (res.count !== 1) throw new Error(`${r[cBottle]} changed since the check; nothing was written.`);

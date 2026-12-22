@@ -40,6 +40,7 @@
 import { prisma } from "../src/lib/prisma";
 import { classifySupabaseTarget } from "../src/lib/spirit-vault/prod-target";
 import { pullToastBottles } from "../src/lib/spirit-vault/toast-pull";
+import { toastFetch } from "../src/lib/integrations/toast/client";
 import { writeFileSync, readFileSync } from "node:fs";
 import { planPriceSync, planLinks, type OfferRow, type PriceSyncPlan } from "../src/lib/spirit-vault/price-sync";
 
@@ -118,6 +119,26 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
+type Grp = { name?: string; menuItems?: { name?: string; guid?: string }[]; menuGroups?: Grp[] };
+
+/** --groups: list every Toast menu section with its item count and a few names (read-only). */
+async function printGroups(findGuids: Set<string>) {
+  const data = await toastFetch<{ menus?: { name?: string; menuGroups?: Grp[] }[] }>("/menus/v2/menus");
+  const found = new Map<string, string>();
+  const walk = (g: Grp, trail: string[]) => {
+    const here = [...trail, g.name ?? "(unnamed)"];
+    const items = g.menuItems ?? [];
+    if (items.length)
+      console.log(`  ${here.join(" › ")}  (${items.length})  e.g. ${items.slice(0, 3).map((i) => i.name).join(", ")}`);
+    for (const i of items) if (i.guid && findGuids.has(i.guid)) found.set(i.guid, here.join(" › "));
+    for (const sub of g.menuGroups ?? []) walk(sub, here);
+  };
+  console.log("\n──────── Toast menu sections ────────");
+  for (const m of data.menus ?? []) for (const g of m.menuGroups ?? []) walk(g, [m.name ?? "(menu)"]);
+  console.log(`\nOf the ${findGuids.size} Vault links marked "no longer on the menu", ${found.size} were found anywhere in Toast:`);
+  for (const where of new Set(found.values())) console.log(`  • ${where}`);
+}
+
 async function main() {
   const restaurantId = arg("restaurant");
   if (!restaurantId) await fail("Missing --restaurant=<restaurantId>. The tenant is never guessed.");
@@ -147,6 +168,12 @@ async function main() {
   const toast = await pullToastBottles();
   const plan = planPriceSync(offers, toast);
   printPlan(plan);
+
+  if (flag("groups")) {
+    await printGroups(new Set(plan.guidNotInToast.map((o) => o.toastItemGuid!).filter(Boolean)));
+    await prisma.$disconnect();
+    return;
+  }
 
   const needsLink = [...plan.noGuid, ...plan.guidNotInToast];
 

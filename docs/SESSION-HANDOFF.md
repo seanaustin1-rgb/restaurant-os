@@ -41,6 +41,15 @@
 > Label checks for Sean: `docs/spirit-vault/TASTING-ACCOLADES-DRAFTS-2026-12-12.md`. Scripts: `/home/claude/vault/apply_drafts.py` + `notes_drafts.py` (session-local).
 > Follow-up: Sean supplied tasting notes for the last six drafts (Rey Supremo Rosa, Rupes, Hidden Still Spiced, Market Alley, Mate Gin Rosa, Håvaldsen Triple Cask), sourced as "Provided by Sean". All 165 drafts now have a tasting note.
 
+> **🥃 2026-12-20 — Vault copy (IP) review (PR #212, stacked on #210, neither merged):**
+> #210 strips invoice cost from `spirit-vault-data.js` and adds `guest-data-privacy.test.ts`. #212
+> rewrites 133 tasting notes and 11 why/history passages that copied source wording. Method and
+> limits are in `docs/spirit-vault/ip-review-2026-12-20.md`. Merge #210 first. After both merge,
+> the Bluehost static Vault needs a rebuild and upload (Sean's yes). outfrontdata.com/vault keeps
+> the old text until a second import, whose re-import rules are still open.
+> Not checked: distiller.com and part of wine.com (bot walls), and ~170 retailer pages. The
+> working scripts were in session-local `/home/claude/ipcheck/`.
+
 ## Resume a session
 
 **Paste this into a fresh session to resume (laptop / next session):**

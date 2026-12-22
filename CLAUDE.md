@@ -140,6 +140,9 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   stored as curated content (`curatedText()`).
 - Flavored and dessert whiskeys stay out of the Vault. Venue prices and operator
   notes never go in shared definition fields.
+- **No purchasing details in `spirit-vault-data.js`** (invoice cost, discounts, tax,
+  distributor terms). The file ships inside the public Bluehost page, drafts included.
+  Costs live in Liquor Pricing.xlsx. Guarded by `guest-data-privacy.test.ts`.
 - Verification log: claude.ai project doc `claude/vault-verification-log.md`.
 
 ## Conventions

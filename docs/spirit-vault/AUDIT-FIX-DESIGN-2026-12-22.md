@@ -47,9 +47,16 @@ So a shared bar iPad would carry all of that.
   `OPERATOR_ROLES` and any place that checks "has any role at this restaurant"
   must exclude `BARTENDER`. Grep for `userRestaurantRole.findFirst` calls that do
   not filter by role, and for "any membership" checks in onboarding.
-- **How the bar account is created.** The operator invites a bar login (a
-  shared email such as `echobar@…`) through the existing team invite, with role
-  `BARTENDER`. **(Sean confirms: one shared bar login on the iPad.)**
+- **Logins are per person (Sean decided, Dec 22).** Every bartender and every
+  admin gets their own login, and Sean assigns each one and its role through the
+  existing team invite (`BARTENDER`, `MANAGER` or `OPERATOR`). There are no
+  shared accounts. The bar iPad is signed in by whoever is working, so queue
+  prints, confirmations and extra hours record who did them.
+  - Store the acting `userId` on print confirm, cancel and visit extension
+    (existing fields where present; otherwise note any migration the design
+    needs in the PR for Sean).
+  - The team page lets Sean remove a person's access the same day they leave.
+  - Make "Sign out" easy to reach on the queue page for shift change.
 - **Tests.**
   - `BARTENDER` can read, print and confirm the queue, see today's code and
     extend a visit.

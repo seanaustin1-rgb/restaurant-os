@@ -24,13 +24,13 @@ export default async function GuestFlightPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams?: { k?: string; gate?: string };
+  searchParams?: { gate?: string };
 }) {
   if (!TENANT) notFound();
 
   // Physical-presence gate: on-site (today's code) or a future paid member.
   const { userId } = await auth();
-  if (!(await resolveVaultAccess({ restaurantId: TENANT, providedCode: searchParams?.k, clerkUserId: userId })).allowed) {
+  if (!(await resolveVaultAccess({ restaurantId: TENANT, clerkUserId: userId })).allowed) {
     return <VaultGate expired={!!searchParams?.gate} visitMode={visitAccountsEnabled()} visitExpired={searchParams?.gate === "visit-expired"} />;
   }
 

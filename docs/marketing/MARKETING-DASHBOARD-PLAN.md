@@ -26,7 +26,7 @@ Status: **planning only.** No code is in this PR. Open decisions are listed at t
 
 | Source | What it gives | Limits found Dec 22 |
 |---|---|---|
-| Toast Orders API (already connected) | Guest name and email on orders, when available; visit dates, spend, items | Toast has no webhook or feed for new guests. Guest info only comes through orders, with the right scopes. |
+| Toast Orders API (already connected, `orders:read` only) | Sales, items and timing; no guest identity | Guest contact info needs the `guest.pi:read` scope, which requires Toast legal approval. Even with it, the customer object is empty for in-store orders; it is filled mainly for takeout and online orders. Toast has no new-guest feed. **So Toast cannot tell us which dine-in guests came on a given night.** |
 | Toast Guestbook / Email Marketing | Subscription status, CSV export of guests and lists | Exports are manual CSVs. Opt-in is captured on digital receipts, online ordering, loyalty and kiosk. |
 | Spirit Vault (once visit accounts are on) | Verified-email guests, with views, favorites and flights | Only guests who save a visit. |
 | OutFront ledger | Sales by day; promo results in dollars | Earned sales from Toast are the measure (CLAUDE.md). |
@@ -35,10 +35,36 @@ Status: **planning only.** No code is in this PR. Open decisions are listed at t
 Mailchimp. An order email is not consent. Every send carries an unsubscribe,
 and Mailchimp's unsubscribes are never re-added.
 
+## Tagging and interests (Sean, Dec 22)
+
+Two Mailchimp features, used together:
+
+- **Groups: what the guest asks to hear about.** The guest picks these on a
+  signup form, a preferences page, or the Vault guest account ("Keep me posted
+  on"): whiskey dinners, burger night, flight nights, new bottle arrivals, wine,
+  events. Guests can change them anytime. This is the main way to target.
+- **Tags: what we know they did.** We apply these, never the guest. Because
+  Toast gives no dine-in identity, attendance tags come from sources that do
+  capture an email with consent:
+  - **Event tickets and reservations** (whiskey dinners, pairing dinners): the
+    ticket or reservation email gets tagged `whiskey-dinner-2026-01`, and so on.
+  - **Night-of check-in QR** on table cards for themed nights, such as "Burger
+    night: scan for the next one." The guest enters their email, opts in, and is
+    tagged `burger-night`. Use a small next-visit perk only if Sean wants one.
+  - **Spirit Vault visits and flights** (verified email, saved visit): tags like
+    `flight-taker` and `rye-fan`, plus favorites.
+  - **Takeout and online orders**, only if Toast grants `guest.pi:read` and the
+    guest opted in. This is optional and needs Sean to request the scope from Toast.
+  - **Toast Guestbook CSV exports**, filtered by visit behavior, imported by
+    Sean: a manual supplement.
+- A burger special then goes to (group `burger-night`) OR (tag `burger-night`),
+  opted in only.
+
 ## Phases
 
-1. **Clean list and tags.** A nightly Inngest job builds the guest list from
-   opted-in sources and upserts it to Mailchimp with tags: `bourbon-fan`,
+1. **Clean list, groups and tags.** Set up Mailchimp groups and the check-in QR flow.
+   A nightly Inngest job builds the guest list from
+   opted-in sources (Vault, check-in QR, event tickets, Guestbook imports) and upserts it to Mailchimp with tags: `bourbon-fan`,
    `rye-fan`, `flight-taker`, `regular`, `lapsed-60`, `friday-regular`, `vault-member`.
    The first import from Toast Guestbook is a CSV, run by Sean.
 2. **Set-and-forget flows** in Mailchimp's Automation flows (Customer Journeys).

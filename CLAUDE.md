@@ -151,5 +151,8 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 - CI on every PR: Typecheck, Test, Build (required). Codex reviews are advisory;
   verify each finding before acting. A fast Vercel preview failure or a `next/font`
   error in Build is a known flake; rerun.
+- **Workflow (Sean, Dec 22):** Claude designs, Codex builds, then a fresh Claude audit
+  reviews before release. Current design and handoff:
+  `docs/spirit-vault/AUDIT-FIX-DESIGN-2026-12-22.md`.
 - `AGENTS.md` holds Codex reviewer conventions; `docs/SESSION-HANDOFF.md`
   RESUME HERE blocks hold session state. Update the handoff when you stop.

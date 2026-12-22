@@ -1,0 +1,244 @@
+# Spirit Vault: audit fixes, design and Codex handoff (2026-12-22)
+
+Source: independent read-only audit of PR #207 at `ed14354` (Claude Fable 5.2, Dec 21).
+Claude checked the top findings in code. Workflow Sean set on Dec 22: **Claude designs,
+Codex builds, then a fresh Claude audit reviews before release.** Nothing here is
+merged, deployed, migrated or written to production without Sean's explicit yes.
+
+Defaults marked **(Sean confirms)** are Claude's recommendation. Codex builds to the
+default unless Sean has changed it in the PR thread.
+
+---
+
+## Part A: Must fix before the floor test
+
+### A1. Bar-only staff login (security, highest priority)
+
+**Problem.** The queue, today's code and the extra hour only open for `OPERATOR` /
+`MANAGER` (`src/lib/access/roles.ts:4`, `menuStaff()` in
+`src/lib/spirit-vault/printed-menu.server.ts`). Those roles also open the
+financial dashboard, imports, bank sources, settings and the guest email export.
+So a shared bar iPad would carry all of that.
+
+**Design.**
+- Add `BARTENDER` to `enum UserRole` (prisma migration; **Sean runs it**).
+- Split access in `roles.ts`:
+  - `SPIRIT_VAULT_BAR_ROLES = ["OPERATOR","MANAGER","BARTENDER"]` gives the queue
+    (view, print, confirm, cancel, reprint, history), today's code page and the
+    extra-hour form.
+  - `SPIRIT_VAULT_STAFF_ROLES` stays `["OPERATOR","MANAGER"]` for bottle editing,
+    flights admin, the printed menu, photos, membership and the audience export.
+- `printed-menu.server.ts`: add `barStaff(restaurantId?)`, the same as
+  `menuStaff()` but over `SPIRIT_VAULT_BAR_ROLES`. Use it in:
+  - `src/app/admin/spirit-vault/queue/**` (page, actions, print, status routes)
+  - `src/app/admin/spirit-vault/today/**`
+  - `extendGuestVisit`
+
+  Every other Spirit Vault admin route keeps `menuStaff()`.
+- **Hard fence in middleware.** A signed-in user whose only role is `BARTENDER`
+  may reach `/admin/spirit-vault/queue*`, `/admin/spirit-vault/today*`,
+  `/vault*`, `/v/*` and the sign-in/out pages. Everything else is a redirect to
+  `/admin/spirit-vault/queue` (GET), or a 403 for API and non-GET requests.
+  Follow the `teamOnlyDestination()` pattern: a pure function plus a middleware
+  test. Use a Clerk `publicMetadata.barOnly` claim, set when the bartender role
+  is granted, so the middleware stays free of database lookups. Pages still
+  enforce their own roles, as they do today.
+- **Audit every page that lists roles.** `DASHBOARD_ROLES`, `ADJUSTMENT_ROLES`,
+  `OPERATOR_ROLES` and any place that checks "has any role at this restaurant"
+  must exclude `BARTENDER`. Grep for `userRestaurantRole.findFirst` calls that do
+  not filter by role, and for "any membership" checks in onboarding.
+- **How the bar account is created.** The operator invites a bar login (a
+  shared email such as `echobar@…`) through the existing team invite, with role
+  `BARTENDER`. **(Sean confirms: one shared bar login on the iPad.)**
+- **Tests.**
+  - `BARTENDER` can read, print and confirm the queue, see today's code and
+    extend a visit.
+  - `BARTENDER` gets denied on every OutFront dashboard, settings, sources and
+    import route, and on Vault bottle edit, flights admin, menu, photos,
+    membership and audience.
+  - The middleware fence has a table test.
+
+### A2. "Availability pending" placeholder on guest bottle pages
+
+**Problem.** `vault-payload.ts:239` sets the status chip to `"Availability pending"`
+when an offer has no availability (260 of 265 today). The engine renders the chip
+unfiltered (`spirit-vault-prototype.html:1052`). That breaks the CLAUDE.md
+no-placeholder rule. "Currently Available" also overclaims, because availability
+is the Vault's recorded status, not a bottle count.
+
+**Design.**
+- In `vault-payload.ts`, emit `rec.status = []` when `guestText(primary?.availability)`
+  is empty. Never emit a placeholder string.
+- In the engine, render the chip only when `status[0]?.t` is non-empty.
+- Rename the positive value shown to guests to **"On the shelf"**. Keep the
+  stored value as it is.
+- **Test.** A payload with a null availability has no chip text. The engine
+  renders no chip element for it.
+
+### A3. Access codes in flight and photo URLs (security)
+
+**Problem.** Only `/vault?k=` redirects. These still read `providedCode` from the URL:
+- `src/app/vault/flights/page.tsx:47`
+- `src/app/vault/flights/[id]/page.tsx:33`
+- `src/app/vault/photo/route.ts:28`
+
+The engine also still forwards `k` (`spirit-vault-prototype.html:894`). A shared
+flight link can therefore carry access, and a flight sent from such a page gets a
+403 because no cookie was set.
+
+**Design.**
+- Remove `providedCode` from all three. Access comes only from the cookie
+  (`/v/<code>` sets it) or a member/visit session.
+- If `k` is present on any `/vault*` path, 303 to `/v/<k>?to=<same path without k>`.
+  `/v/[code]` already validates `to` as same-site. Put this in one shared helper,
+  `redirectCodeOutOfUrl(url)`, called by `/vault`, the flights pages and the
+  photo route. The photo route returns 403 without access; it never redirects
+  an image.
+- Delete the `k` forwarding lines in the engine.
+- **Tests.**
+  - Each of the three routes, given `?k=<valid>`: a redirect with no engine/page
+    body, and the code never appears in any response body or `Location` except
+    `/v/<code>`.
+  - With the day gate on, a valid cookie and no `k`, `/vault` serves the
+    engine. This test is missing today, per the audit.
+
+### A4. Fixing the 98 live prices: a safe tool and an order
+
+**Problem.** Production offers were imported Dec 12. Repo prices were aligned
+to Toast Dec 14 (#204), but production was never refreshed. Guest flight quotes
+use production prices, so a guest can be quoted a total Toast won't ring. The only
+bulk tool is the full import, and its second-run rules are unsettled.
+
+**Design: `scripts/spirit-vault-toast-price-sync.ts`** (follow the
+`scripts/run-allocation-ledger.ts` style).
+- **Dry run by default.**
+  - Pull current Toast prices with `pullToastBottles()` (Toast is the source of
+    truth, not the Dec 14 CSV).
+  - Match production `VenueSpiritOffer` rows by `toastItemGuid`, for the
+    configured restaurant only.
+  - Print one table: bottle, pour label, Vault price, Toast price, difference.
+  - Print separate lists for offers with no GUID, GUIDs not found in Toast, and
+    Toast items with no offer.
+  - Flag any match whose Toast pour size is not the offer's pour (the 1.5 oz
+    button), and never change those automatically.
+- **`--apply`** requires all of `--production`, `--expect=<n changed>` and
+  `--confirm-target=<ref>` (same guard pattern as `import-spirit-vault.ts`).
+  - It updates only `price`, plus `priceProvenance = "Toast <ISO date>"` if that
+    field exists, on matched, flagged-clean offers.
+  - It never touches availability, publication, knowledge fields or flights.
+  - It runs in one transaction and prints a before/after summary.
+- **Sean runs both.** The run line goes in the script header.
+- **Order of operations,** written into `CONSOLIDATED-RELEASE.md`:
+  1. Price sync: dry run, then Sean reviews, then apply.
+  2. Build the three house flights in admin (they price from current offers;
+     flights saved before step 1 go stale and block the menu).
+  3. Print the spirits menu and confirm it.
+  4. Floor test.
+- **Tests.** Unit-test the diff and match logic with fixture rows:
+  - a GUID match changes the price
+  - a pour-size mismatch is flagged, not applied
+  - an unmatched row is listed, not changed
+  - `--apply` without the guards exits non-zero
+
+### A5. Say which access mode ships
+
+The four-hour visit and the extra hour exist only with
+`SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED=true`, after the visit migration and Clerk
+email setup. Without them, the preview runs day-code mode (all-day access).
+
+**Design (docs only).** `CONSOLIDATED-RELEASE.md` states:
+- the launch mode
+- which preview environment has the flag on for testing
+- whether preview shares the production database
+
+**(Sean confirms: launch with visit accounts on.)**
+
+---
+
+## Part B: Small fixes, same PR
+
+| # | Fix | Where | Design |
+|---|---|---|---|
+| B1 | Look-alike visit codes | `visit.ts` `visitRef`, `visit.server.ts` `extendVisit` | Keep the cuid suffix. On lookup, normalize input O→0 and I/L→1 (cuids are lowercase base36, so they never mean both). Display the code grouped as `ABC 123`. Test that the normalization matches. |
+| B2 | Midnight cutoff | `day-code.ts` `venueDateKey` | Add `SPIRIT_VAULT_DAY_ROLLOVER_HOUR` (default **4**): the venue day starts at 4 am local time. Use it for day codes, visit `dayKey`, extension, and the queue's "today" view. Test 11:59 pm, 12:05 am and 3:59 am (same day) and 4:00 am (new day). **(Sean confirms 4 am.)** |
+| B3 | Teaser promises a missing feature | `public-landing.ts` "Find your next pour" | Rewrite the copy to match what exists: "On every bottle page, see one that's a little lighter, one that's similar and one that's more adventurous." Building a taste quiz is a later item (C-list). |
+| B4 | Old gate on flight pages | `VaultGate.tsx`; `vault/flights` pages | No-access flight routes 303 to `/vault` (with `?gate=` when relevant), so every no-access guest sees the one public page. Remove the dead-end copy. |
+| B5 | Docs and tests that over-claim | `route.test.ts`, `CONSOLIDATED-RELEASE.md`, `ECHO-CUTOVER.md` | Rename the "unlocks with a valid ?k" test. Fix the queue path (`/admin/spirit-vault/queue`). Reconcile which migrations are applied (Sean reports `prisma migrate status`). Point `ECHO_PAGE_URL` at its final address (`/echo-reserve`, the target of the 301). |
+| B6 | Countdown always on | `visit-engine.ts` | Show the countdown only in the last 30 minutes: "30 minutes left. Still here? Ask your bartender for another hour (code ABC 123)." Re-check the visit on `visibilitychange`/focus so an added hour shows without a refresh. |
+| B7 | Text too small for a dark bar | engine CSS | 12 px minimum for any guest text, 44 px tap targets for chips and buttons. Check at 390×844 and 820×1180. |
+| B8 | Internal fields in the guest page source | `vault-payload.ts:226-232` | Drop `toastItemGuid`, `priceProvenance`, `sourcingLimitations` and `verificationStatus` from the guest payload. Test that they are absent. |
+
+---
+
+## Part C: Stronger product and better experience (after release; not this PR)
+
+1. **Multi-venue.**
+   - Serve `/vault/<venue>`.
+   - Store the tenant, day secret, time zone, public URL, venue page URL, copy and
+     signature in `ModuleConfig`.
+   - Today these are hard-coded: `PUBLIC_VAULT_URL`, `ECHO_PAGE_URL`, the copy,
+     and the "— Sean" signature.
+2. **Separate guest host plus strict CSP;** escape every engine field (audit flagged
+   raw HTML injection at engine lines 1104, 1136–1147, 1163, 1172, 1351). Required
+   before a second operator can write content.
+3. **Clerk separation.** Guests who save a visit must not reach OutFront
+   onboarding. Verify what a role-less user can open.
+4. **Scheduled Toast price check.** Run A4's dry run weekly and send the diff to
+   admin for approval.
+5. **Ringing a flight.**
+   - Add one open-price "Tasting Flight" button in Toast.
+   - Print the flight code and total on the placemat stub.
+6. **Performance.**
+   - Cache versioned photos (`private, max-age=86400, immutable`).
+   - Page the home grid.
+   - Cache the public shelf for 5 minutes.
+   - Poll the queue every 5 s, paused when the tab is hidden.
+7. **Retire the Bluehost static Vault at cutover** (it can show held drafts with
+   `?review=1`).
+8. **Queue alert.**
+   - Play a chime and show a full-width "New flight" banner.
+   - Optionally ask for the guest's first name or seat at send.
+   - Keep house flight names on the ticket and the mat.
+9. **Guest copy and polish.**
+   - Show the saving on the review step: "Three half-pours for $20 instead of
+     three full pours at $35."
+   - Sort bottles A–Z within each category, with one price format.
+   - Hide "Explore flights" when no house flights exist.
+10. **A live QR on the bar iPad** instead of printing daily table cards.
+11. **Taste quiz ("tell us what you like")** if Sean wants the bigger version of B3.
+
+---
+
+## Codex handoff
+
+**Branch.** Work on a new branch `codex/audit-fixes-2026-12-22` off
+`codex/echo-consolidated` (PR #207 head `ed14354`). Open a PR into
+`codex/echo-consolidated` so the review diff shows only this work.
+
+**Scope.** Part A (A1–A5) and Part B (B1–B8). Part C is out of scope.
+
+**Rules.**
+- Follow `CLAUDE.md` and `AGENTS.md`.
+- One commit per item, titled with its ID (`A1: …`, `B3: …`).
+- Tests are required for every A item and for B1, B2, B4 and B8.
+- `npx tsc --noEmit` and `npm test` must be green before each push.
+- Write the A1 migration, but **do not apply it**. Sean runs migrations. Put the
+  run line in the PR description.
+- Write the A4 script, but **do not run it** against production. Sean runs it.
+- No merge, no deploy, no Bluehost upload, no production database writes.
+- Do not change pricing rules, guest content rules or the public landing layout
+  beyond what is specified here.
+- Where this doc says **(Sean confirms)**, build the default. If the PR thread
+  shows Sean changed it, build his choice.
+- If a design here turns out to be wrong in the code, stop and say so in the PR
+  instead of improvising.
+
+**Done means.**
+- Every A and B item has a commit.
+- The tests listed above exist and pass.
+- The PR description lists:
+  - the migration run line
+  - the script run lines (dry run and apply)
+  - anything left for Sean
+- Then hand back. A fresh Claude audit reviews the PR before Sean decides on
+  release.

@@ -16,8 +16,8 @@ Status: **planning only.** No code is in this PR. Open decisions are listed at t
   `/marketing` only. No financials, settings or Vault admin. The owner keeps
   full access. It reuses the per-person role pattern designed for the bar
   (#207, A1).
-- **Server only.** Mailchimp and Toast keys live in Vercel environment
-  variables. No key, guest email or guest list is ever sent to a browser except
+- **Server only.** Toast keys live in Vercel environment variables; each restaurant's
+  Mailchimp key is stored encrypted per restaurant (see the phase 1 spec). No key, guest email or guest list is ever sent to a browser except
   the page the signed-in manager is viewing.
 - Retire the old Cloudflare Workers (`mailchimp-proxy`, `toast-guest-sync`)
   once this replaces them.

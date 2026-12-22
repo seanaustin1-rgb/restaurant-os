@@ -120,7 +120,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   - **Forecast** for a day = median earned sales of the open same-weekdays inside the
     same 8-week lookback as the baseline (closed days excluded, no reaching back further).
     **Built and merged in PR #218** (`src/lib/modules/slow-nights.ts`, page
-    `/modules/slow-nights`); phase 1 reuses it on `/marketing`.
+    `/modules/slow-nights`); phase 1 reuses the
+    calculation on `/marketing` through a restricted projection: MARKETING users see only
+    flagged dates and history status, never dollar amounts (forecast, baseline or gap).
   - **Baseline** = mean daily earned sales over the same 8 weeks (open days only).
   - Flag a day when forecast is 15%+ and $750+ below baseline. Label it "forecast from
     the last 8 [weekday]s" so the manager sees the basis.
@@ -187,6 +189,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Unknown night key adds no tag; known key adds it once.
 - MARKETING role is denied every non-marketing route.
 - Slow-night flag: thresholds, thin-history degradation.
+- The `/marketing` slow-night card never sends a dollar figure to a MARKETING user.
 - Subscribe/upsert payload never includes a contact with `emailVerifiedAt == null`.
 - Suppression pushes are separate: unsubscribed or suppressed addresses are sent as
   `unsubscribed` whether or not they were ever verified.

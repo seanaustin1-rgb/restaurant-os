@@ -35,7 +35,7 @@ function money(
 export default async function GuestFlightsIndexPage({
   searchParams,
 }: {
-  searchParams?: { k?: string; gate?: string; start?: string; lineup?: string; count?: string };
+  searchParams?: { gate?: string; start?: string; lineup?: string; count?: string };
 }) {
   if (!TENANT) notFound();
 
@@ -44,7 +44,6 @@ export default async function GuestFlightsIndexPage({
     !(
       await resolveVaultAccess({
         restaurantId: TENANT,
-        providedCode: searchParams?.k,
         clerkUserId: userId,
       })
     ).allowed

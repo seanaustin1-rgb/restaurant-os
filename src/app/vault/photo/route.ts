@@ -20,17 +20,18 @@ export async function GET(req: Request) {
     version.length > 100
   )
     return missing();
+  const forbidden = () => new Response(null, { status: 403, headers });
+  if (q.has("k")) return forbidden();
   const { userId } = await auth();
   if (
     !(
       await resolveVaultAccess({
         restaurantId,
-        providedCode: q.get("k"),
         clerkUserId: userId,
       })
     ).allowed
   )
-    return missing();
+    return forbidden();
   const small = q.get("size") === "thumb";
   const row = await prisma.vaultFrontPhoto.findFirst({
     where: {

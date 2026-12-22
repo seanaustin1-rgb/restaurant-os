@@ -60,8 +60,9 @@ model MarketingCheckIn {            // visit history for `regular` / `lapsed-60`
 }
 ```
 
-Every check-in, Vault visit and ticket writes a `MarketingCheckIn` row (tenant-scoped,
-timestamped). Visit-based tags are computed only from these rows.
+Every check-in, Vault visit and ticket by a guest who has an opted-in
+`MarketingContact` writes a `MarketingCheckIn` row (tenant-scoped, timestamped). Guests
+without an opted-in contact get no marketing history at all. Visit-based tags are computed only from these rows.
 
 Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ever.
 
@@ -124,10 +125,13 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - **One audience per restaurant.** The audience ID lives in that restaurant's
   `ModuleConfig.settings` (`marketing.mailchimpAudienceId`), never a global env var. A
   restaurant with no audience ID is skipped (fail closed); no request mixes tenants.
+  The audience ID is unique across restaurants: saving one already assigned to another
+  restaurant is rejected, and the sync re-checks and skips any duplicate before sending.
 - Guarded by `MARKETING_MAILCHIMP_SYNC_ENABLED` (default false) plus the API key env var and the
   per-restaurant audience ID. When off, the job logs what it would send (counts only) and exits.
 - Toast Guestbook CSV import: script `scripts/import-guestbook-csv.ts`, dry run by
-  default, Sean runs it; imports only rows marked subscribed.
+  default, Sean runs it; applies the export's unsubscribed rows first (sets `unsubscribedAt` on matching
+  contacts), then imports only rows marked subscribed.
 
 ## Tests (Vitest, colocated)
 
@@ -140,7 +144,11 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Sync: disabled flag sends nothing; payload excludes non-opted-in and unsubscribed;
   a restaurant without an audience ID is skipped; no request carries two restaurants.
 - CSV export excludes unsubscribed contacts even when `marketingOptIn` is true.
-- `regular` / `lapsed-60` come only from `MarketingCheckIn` rows.
+- `regular` / `lapsed-60` come only from `MarketingCheckIn` rows; a visit by a guest with
+  no opted-in contact writes nothing.
+- Duplicate audience ID across restaurants is rejected on save and skipped by the sync.
+- Guestbook import: an unsubscribed row unsubscribes an existing contact before any
+  subscribed rows import.
 - Forecast: median of 8 same-weekdays; under 4 points gives no flag.
 
 ## Done when

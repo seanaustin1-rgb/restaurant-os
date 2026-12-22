@@ -6,7 +6,9 @@ into `main`, then a fresh Claude review before release. Plan and decisions:
 
 **Sean, Dec 22:** Mailchimp stays OFF until it is set up fully. This phase builds
 everything that does not need Mailchimp, plus the Mailchimp sync behind a flag that
-defaults to off. Nothing sends to a guest in this phase.
+defaults to off. No marketing email goes to a guest in this phase. The one exception is the
+transactional email-confirmation link (§2), sent through Resend, which the app already
+uses (`src/lib/email/`). It carries no offer or promotion.
 
 ## Scope
 
@@ -139,6 +141,9 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Inngest job upserts opted-in, not-unsubscribed contacts to the Mailchimp audience
   with merge fields (FNAME, BIRTHDAY MM/DD, ANNIV MM/DD), interests as groups, tags as
   tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
+- **First sync to a newly confirmed audience replays every suppression**: all contacts
+  with `unsubscribedAt` set, regardless of date, are pushed as `unsubscribed` before any
+  upsert. Later syncs push only those changed since the last sync.
 - **Unsubscribes go out first.** Before any upsert, every contact with `unsubscribedAt`
   set since the last sync (including Guestbook CSV opt-outs and suppressed addresses) is
   set to `unsubscribed` in Mailchimp. Upserts never resubscribe a Mailchimp
@@ -189,6 +194,7 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   subscribed rows import; an unknown unsubscribed address is suppressed and a later
   subscribed row for it is skipped; conflicting rows in one file resolve to unsubscribed.
 - A check-in by an unsubscribed contact records nothing and adds no tags.
+- Switching to a new audience replays all historical unsubscribes before the first upsert.
 - Sync: a Guestbook CSV opt-out marks the existing Mailchimp member unsubscribed before
   any upsert runs.
 - Vault activity at restaurant B never tags the same guest's contact at restaurant A.

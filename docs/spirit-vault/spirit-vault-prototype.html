@@ -293,12 +293,15 @@ body::before{
 .filter-block{padding:14px 18px 4px;}
 .filter-label{font-family:'DM Mono',monospace;font-size:7.5px;letter-spacing:0.22em;text-transform:uppercase;color:var(--smoke);margin:10px 0 7px;}
 .filter-row{display:flex;flex-wrap:wrap;gap:7px;}
-.cat-tabs{padding-bottom:0}.cat-tabs .filter-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}.cat-tabs .fchip{flex:0 0 auto}
+/* Every spirit on screen at once: two rows of five, never a sideways scroll. */
+.cat-tabs{padding-bottom:0}.cat-tabs .filter-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-bottom:8px}
 .fchip{
   font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:0.12em;text-transform:uppercase;
   padding:7px 12px;border:1px solid var(--hairline);color:var(--muted);
   background:none;cursor:pointer;transition:all 0.2s;
 }
+.cat-tabs .fchip{min-height:44px;padding:4px 2px;font:500 12px/1.15 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:center;white-space:normal}
+@media(max-width:360px){.cat-tabs .filter-row{gap:4px}.cat-tabs .fchip{font-size:10.5px}}
 .fchip:hover{border-color:var(--gold-border);color:var(--parchment);}
 .fchip.on{border-color:var(--gold);color:var(--gold-light);background:var(--gold-dim);}
 .vault-count{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:var(--smoke);padding:16px 18px 10px;}

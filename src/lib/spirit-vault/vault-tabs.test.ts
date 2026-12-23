@@ -53,4 +53,11 @@ describe("guest Vault category tabs", () => {
     expect(sorted.findIndex(b => b.cat === "Agave")).toBeGreaterThan(Math.max(last("Bourbon"), last("Rye"), last("Scotch")));
     expect(html.indexOf("sortShelf(BOTTLES, CAT_GROUPS);")).toBeGreaterThan(-1);
   });
+
+  it("fits every tab in two rows on a phone", () => {
+    const html = readFileSync(join(process.cwd(), "docs", "spirit-vault", "spirit-vault-prototype.html"), "utf8");
+    const columns = Number(html.match(/\.cat-tabs \.filter-row\{[^}]*repeat\((\d+)/)?.[1]);
+    expect(Math.ceil(Object.keys(groups).length / columns)).toBeLessThanOrEqual(2);
+    expect(html).not.toMatch(/\.cat-tabs \.filter-row\{[^}]*overflow-x/);
+  });
 });

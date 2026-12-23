@@ -15,13 +15,13 @@ beforeEach(() => { vi.clearAllMocks(); h.updateMany.mockResolvedValue({ count: 1
 
 describe("staff visit extension", () => {
   it("shows the last six characters as the visit code", () => {
-    expect(visitRef("cmabc123xyz9k2")).toBe("XYZ9K2");
+    expect(visitRef("cmabc123xyz9k2")).toBe("XYZ 9K2");
   });
 
   it("adds one hour to an active visit, scoped to venue, today and the code", async () => {
     const v = visit(3, 4); // 1 hour left
     h.findMany.mockResolvedValue([v]);
-    const r = await extendVisit("echo", " xyz9k2 ", "bartender", now);
+    const r = await extendVisit("echo", " xyz 9k2 ", "bartender", now);
     expect(h.findMany.mock.calls[0][0].where).toMatchObject({ restaurantId: "echo", revokedAt: null, id: { endsWith: "xyz9k2" } });
     expect(r).toEqual({ expiresAt: new Date(v.expiresAt.getTime() + H) });
     expect(h.updateMany.mock.calls[0][0].data).toEqual({ expiresAt: new Date(v.expiresAt.getTime() + H), extendedBy: "bartender", extendedAt: now });
@@ -46,6 +46,8 @@ describe("staff visit extension", () => {
   it("rejects bad, unknown or ambiguous codes without writing", async () => {
     expect("error" in await extendVisit("echo", "12", "bartender", now)).toBe(true);
     h.findMany.mockResolvedValue([]);
+    expect("error" in await extendVisit("echo", "O01 IL1", "bartender", now)).toBe(true);
+    expect(h.findMany.mock.lastCall?.[0].where.id).toEqual({ endsWith: "o01il1" });
     expect("error" in await extendVisit("echo", "ZZZZZZ", "bartender", now)).toBe(true);
     h.findMany.mockResolvedValue([visit(1, 4), visit(1, 4)]);
     expect("error" in await extendVisit("echo", "XYZ9K2", "bartender", now)).toBe(true);

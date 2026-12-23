@@ -96,7 +96,7 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   flight code shown to the server. Admin and bartender pages poll for waiting prints.
   The server verifies venue access, current offers and the quoted total before storing
   the lineup; retries are idempotent. Staff open the preserved lineup as a placemat
-  and explicitly confirm printing. Price/availability changes block an obsolete print.
+  and explicitly confirm printing (the queue asks "Did it print?" once the placemat is opened). Price/availability changes block an obsolete print.
   This requires migration `20261214090000_guest_flight_queue`; Sean runs migrations.
   After staff confirmation, completed flights remain gray in **Completed today**,
   with their recorded print time and Reprint. **History** filters the last 12 months

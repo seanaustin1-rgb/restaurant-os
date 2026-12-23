@@ -4,7 +4,10 @@ export const VISIT_HOURS = 4;
 /** Staff can add one extra hour to a visit (Sean, Dec 20). */
 export const EXTEND_HOURS = 1;
 /** Short code a guest shows the bartender to extend a visit. Not a credential. */
-export const visitRef = (id: string) => id.slice(-6).toUpperCase();
+export function visitRef(id: string): string {
+  const suffix = id.slice(-6).toUpperCase();
+  return suffix.length === 6 ? suffix.slice(0, 3) + " " + suffix.slice(3) : suffix;
+}
 /** A visit may be extended once: its window is still the original four hours. */
 export function canExtendVisit(v: { startedAt: Date; expiresAt: Date; revokedAt: Date | null }) {
   return !v.revokedAt && v.expiresAt.getTime() - v.startedAt.getTime() <= VISIT_HOURS * 3600000 + 60000;

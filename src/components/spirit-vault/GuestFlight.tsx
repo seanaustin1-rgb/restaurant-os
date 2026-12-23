@@ -2,7 +2,7 @@
 import { menuFlight } from "@/lib/spirit-vault/flight-pricing";
 import { useEffect, useRef, useState } from "react";
 import { scheduleVisitDraft } from "@/lib/spirit-vault/visit-client";
-import { guidedOptions, suggestFlight, tastingOrder, families, flavors } from "@/lib/spirit-vault/flight-guide";
+import { byFamily, guidedOptions, suggestFlight, tastingOrder, families, flavors } from "@/lib/spirit-vault/flight-guide";
 import type { GuestBottle } from "@/lib/spirit-vault/flight-bottle";
 import { FlightGuide } from "./FlightGuide";
 export type Bottle = GuestBottle;
@@ -36,7 +36,7 @@ export function GuestFlight({ bottles, start, initialSlugs, initialCount, trackV
   function changePicks(next: Bottle[]) {
     setPicks(next); setReceipt(null); setError(""); requestKey.current = "";
   }
-  const matches = guidedOptions(bottles, picks, 5, 0, count, budget).filter(b =>
+  const matches = byFamily(guidedOptions(bottles, picks, 5, 0, count, budget)).filter(b =>
     families[family].pattern.test(b.category) &&
     (!flavors[flavor].pattern || b.topNotes.some(n => flavors[flavor].pattern?.test(n))) &&
     [b.name, b.category, b.style, ...b.topNotes].join(" ").toLowerCase().includes(term.trim().toLowerCase()));

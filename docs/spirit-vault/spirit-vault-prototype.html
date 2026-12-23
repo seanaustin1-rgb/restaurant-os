@@ -1405,7 +1405,16 @@ document.getElementById('vaultShare').addEventListener('click', () => {
     .then(() => toast('Link copied'), () => toast(PUBLIC_VAULT_URL));
 });
 
+// Open on whiskey: shelf and swipe order follow the category tabs, then the
+// catalog's own order. Uncategorized bottles go last. (Sean, Dec 23)
+function sortShelf(bottles, groups){
+  const order = Object.values(groups).flatMap(cats => cats || []);
+  const rank = b => { const i = order.indexOf(b.cat); return i < 0 ? order.length : i; };
+  return bottles.sort((a, b) => rank(a) - rank(b));
+}
+
 /* INIT */
+sortShelf(BOTTLES, CAT_GROUPS);
 if(BOTTLES.length) renderDetail(0); // pre-render the first dossier so navigation is instant
 showVault();      // ...but open on the browse landing, not a single bottle
 </script>

@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { guidedOptions, suggestFlight } from "./flight-guide";
+import { byFamily, guidedOptions, suggestFlight } from "./flight-guide";
 const make = (
   slug: string,
   priceUsd: number,
@@ -48,4 +48,10 @@ it("keeps room for remaining pours and respects existing picks", () => {
 it("includes the premium and upward rounding when enforcing a budget", () => {
   expect(suggestFlight(pool, [], 0, 1, 3, 20)).toBeNull();
   expect(guidedOptions(pool, [], 0, 1, 3, 20)).toEqual([]);
+});
+
+it("lists whiskey before agave without dropping or reshuffling anything", () => {
+  const list = ["Agave", "Amaro", "Bourbon", "Unknown", "Gin", "Scotch", "Rum", "Blended"].map(category => ({ category }));
+  expect(byFamily(list).map(b => b.category)).toEqual(["Bourbon", "Scotch", "Blended", "Agave", "Rum", "Gin", "Amaro", "Unknown"]);
+  expect(list[0].category).toBe("Agave");
 });

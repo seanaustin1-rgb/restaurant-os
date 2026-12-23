@@ -17,7 +17,7 @@ export async function currentVisit(restaurantId: string, activeOnly = true, cler
  * code the guest shows. Works on a visit that just ran out (same venue day).
  */
 export async function extendVisit(restaurantId: string, ref: string, actorUserId: string, now = new Date()): Promise<{ expiresAt: Date } | { error: string }> {
-  const code = typeof ref === "string" ? ref.trim().toLowerCase() : "";
+  const code = typeof ref === "string" ? ref.trim().replace(/\s+/g, "").toLowerCase() : "";
   if (!/^[a-z0-9]{6}$/.test(code)) return { error: "Enter the 6-character visit code from the guest's phone." };
   const matches = await prisma.vaultVisit.findMany({
     where: { restaurantId, dayKey: venueDateKey(now), revokedAt: null, id: { endsWith: code } },

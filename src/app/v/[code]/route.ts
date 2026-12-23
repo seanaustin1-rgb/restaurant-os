@@ -3,6 +3,7 @@ import { isRecentExpiredDayCode, isValidDayCode, secondsUntilVenueMidnight, toda
 import { vaultEntryDestination } from "@/lib/spirit-vault/credential-url";
 import { vaultClientAddress, vaultIpHash } from "@/lib/spirit-vault/guest-networks";
 import { recordWrongVaultCode, vaultCodeLocked } from "@/lib/spirit-vault/throttle.server";
+import { REVEAL_COOKIE } from "@/lib/spirit-vault/guest-experience";
 import { DAY_COOKIE } from "@/lib/spirit-vault/vault-access";
 import { VISIT_COOKIE, visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 import { isVaultGuestNetwork, startVisit } from "@/lib/spirit-vault/visit.server";
@@ -47,6 +48,11 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   }
 
   const res = entryRedirect(to);
+  const markReveal = () => {
+    if (to.pathname.replace(/\/$/, "") === "/vault") res.cookies.set(REVEAL_COOKIE, "1", {
+      httpOnly: true, sameSite: "lax", secure: true, path: "/vault", maxAge: 120,
+    });
+  };
   if (visitAccountsEnabled()) {
     try {
       const { userId } = await auth();
@@ -61,6 +67,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
       res.cookies.set(VISIT_DAY_COOKIE, venueDateKey(now), {
         httpOnly: true, sameSite: "lax", secure: true, path: "/v", maxAge: secondsUntilVenueMidnight(now),
       });
+      markReveal();
       return res;
     } catch { return new Response("Could not start your visit. Please try again.", { status: 503 }); }
   }
@@ -73,5 +80,6 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     path: "/vault",
     maxAge: secondsUntilVenueMidnight(now),
   });
+  markReveal();
   return res;
 }

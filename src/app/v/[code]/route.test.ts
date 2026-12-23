@@ -85,3 +85,13 @@ it("bypasses both checking and recording lockouts on guest Wi-Fi", async () => {
   expect(h.locked).not.toHaveBeenCalled();
   expect(h.wrong).not.toHaveBeenCalled();
 });
+
+it("offers the reveal only on successful guest-home entry, including day-code mode", async () => {
+  vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "false");
+  const home = () => new NextRequest("https://echo.test/v/TODAY");
+  expect((await GET(home(), { params: { code: "TODAY" } })).headers.get("set-cookie")).toContain("sv_reveal_entry=1");
+  const flight = new NextRequest("https://echo.test/v/TODAY?to=/vault/flights");
+  expect((await GET(flight, { params: { code: "TODAY" } })).headers.get("set-cookie")).not.toContain("sv_reveal_entry");
+  h.valid.mockReturnValueOnce(false);
+  expect((await GET(home(), { params: { code: "WRONG" } })).headers.get("set-cookie")).toBeNull();
+});

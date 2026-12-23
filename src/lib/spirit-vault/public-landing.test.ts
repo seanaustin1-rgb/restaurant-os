@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_VAULT_URL, publicLandingHtml, shelfGroups } from "./public-landing";
 
@@ -44,4 +46,27 @@ describe("public Vault landing", () => {
     ]);
     expect(groups).toEqual([{ category: "Rye", names: ["Real Rye"] }]);
   });
+});
+
+it("offers flavor discovery and links the mobile scan bar to the instructions", () => {
+  const html = publicLandingHtml();
+  expect(html).toContain("Pick up to three flavors");
+  expect(html).toContain('class="scan-bar" href="#scan-instructions"');
+  expect(html).toContain('id="scan-instructions"');
+  expect(html).toContain(".scan-bar{display:none}");
+  expect(html).toContain("@media(max-width:767px)");
+  expect(html).toContain("env(safe-area-inset-bottom)");
+});
+
+it("uses local artwork only and puts a solid contrast layer behind hero copy", () => {
+  const html = publicLandingHtml({ artwork: true });
+  expect(html).toContain('src="/spirit-vault/echo-reserve-artwork.webp"');
+  expect(html).toContain("rgba(14,13,12,.66)");
+  expect(publicLandingHtml()).not.toContain('class="artwork"');
+});
+
+it("ships the painting the public page points to", () => {
+  // Vercel functions can't see public/, so the page never checks for it at run time.
+  expect(existsSync(join(process.cwd(), "public", "spirit-vault", "echo-reserve-artwork.webp"))).toBe(true);
+  expect(readFileSync(join(process.cwd(), "src", "app", "vault", "route.ts"), "utf8")).toContain("artwork: true");
 });

@@ -82,9 +82,10 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   member code (`/vault/join`); see `src/lib/spirit-vault/vault-access.ts`.
   Sean's December 14 guest-account change is implemented behind
   `SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED` (default false). After the documented
-  migration and Clerk setup, the daily QR starts a server-timed four-hour visit
-  (staff can add one extra hour per visit from `/admin/spirit-vault/queue` using
-  the 6-character visit code on the guest's phone; Sean, Dec 20);
+  migration and Clerk setup, the daily QR starts one server-timed four-hour visit
+  per signed-in account per venue day. Anonymous browser and outside-network limits
+  are best effort. There is no staff extension. Five wrong codes within one hour
+  lock that IP out for one hour; correct scans do not count as guesses.
   ordinary accounts use verified email instead of bartender-issued membership
   codes. Saving preserves activity without extending access or granting a paid
   membership. Setup and the manual Toast audience bridge are documented in
@@ -99,7 +100,7 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   This requires migration `20261214090000_guest_flight_queue`; Sean runs migrations.
   After staff confirmation, completed flights remain gray in **Completed today**,
   with their recorded print time and Reprint. **History** filters the last 12 months
-  by handled date or flight code. Today's view uses venue-local midnight; unfinished
+  by handled date or flight code. Today's view uses the venue's 4 a.m. service-day cutoff by default; unfinished
   requests carry over. History is a view, not a deletion job. Completed reprints use
   the historical snapshot and never create another order or overwrite its print time.
   No POS order, payment or unattended printer integration is implied.
@@ -111,7 +112,9 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   migration. Availability is the Vault's recorded status, not a physical bottle count.
   Stale house-flight prices/servings require review and re-save before printing.
 - **stonegrilleandtaphouse.com/echos-reserve/vault/** is a static copy on Bluehost.
-  Build: inline the data file into the prototype HTML. Upload over
+  Build: `npx tsx scripts/build-spirit-vault-static.ts <new-output.html>`.
+  Never upload the raw prototype or data file. The static copy is not an access gate.
+  After Sean approves the website cutover, upload the sanitized output over
   `public_html/website_f69777da/echos-reserve/vault/index.html` (the addon-domain
   root). Never upload to `public_html/` itself, which is thecoppercrust.com. Back up
   the live file first, then verify the live page. Admin edits do NOT reach this copy.
@@ -141,7 +144,7 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 - Flavored and dessert whiskeys stay out of the Vault. Venue prices and operator
   notes never go in shared definition fields.
 - **No purchasing details in `spirit-vault-data.js`** (invoice cost, discounts, tax,
-  distributor terms). The file ships inside the public Bluehost page, drafts included.
+  distributor terms). The sanitized public build drops drafts and internal fields.
   Costs live in Liquor Pricing.xlsx. Guarded by `guest-data-privacy.test.ts`.
 - Verification log: claude.ai project doc `claude/vault-verification-log.md`.
 

@@ -13,15 +13,13 @@ export type VaultAccess = { allowed: boolean; via: "day-code" | "visit" | "membe
 
 export async function resolveVaultAccess(opts: {
   restaurantId: string;
-  providedCode?: string | null;
   clerkUserId?: string | null;
 }): Promise<VaultAccess> {
-  // On-site: today's code, provided directly or via the day cookie.
+  // On-site: today's server-issued day cookie.
   if (visitAccountsEnabled()) {
     try { if (await currentVisit(opts.restaurantId, true, opts.clerkUserId)) return { allowed: true, via: "visit" }; }
     catch { /* Missing migration or lookup errors must never grant access. */ }
   } else if (dayGateEnabled()) {
-    if (isValidDayCode(opts.providedCode)) return { allowed: true, via: "day-code" };
     const cookieCode = cookies().get(DAY_COOKIE)?.value;
     if (isValidDayCode(cookieCode)) return { allowed: true, via: "day-code" };
   }

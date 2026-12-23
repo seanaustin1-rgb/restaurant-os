@@ -1100,17 +1100,17 @@ function renderDetail(i){
         </svg>
       </div>
       <div class="dist-loc">
-        <div class="dn">${b.dist.name}</div>
-        <div class="dp">${guestText(b.dist.place) ? b.dist.place : ''}${guestText(b.dist.coord) ? `<br><span class="dcoord">${b.dist.coord}</span>` : ''}</div>
+        <div class="dn">${esc(b.dist.name)}</div>
+        <div class="dp">${guestText(b.dist.place) ? esc(b.dist.place) : ''}${guestText(b.dist.coord) ? `<br><span class="dcoord">${esc(b.dist.coord)}</span>` : ''}</div>
       </div>
     </div>
-    ${guestText(b.dist.history) ? `<p class="dist-history">${b.dist.history}</p>` : ''}
+    ${guestText(b.dist.history) ? `<p class="dist-history">${esc(b.dist.history)}</p>` : ''}
     ${(b.dist.timeline||[]).filter(t=>guestText(t[1])).length ? `<div class="timeline">${b.dist.timeline.filter(t=>guestText(t[1])).map(t=>
-      `<div class="tl-item"><div class="tl-year">${t[0]}</div><div class="tl-text">${t[1]}</div></div>`).join('')}</div>` : ''}
+      `<div class="tl-item"><div class="tl-year">${esc(t[0])}</div><div class="tl-text">${esc(t[1])}</div></div>`).join('')}</div>` : ''}
     ${(b.btb.stats||[]).length ? `<div class="btb-stats" style="margin-top:20px;">${b.btb.stats.map(s=>
-      `<div class="btb-stat"><div class="v">${s[1]}</div><div class="l">${s[0]}</div></div>`).join('')}</div>` : ''}
+      `<div class="btb-stat"><div class="v">${esc(s[1])}</div><div class="l">${esc(s[0])}</div></div>`).join('')}</div>` : ''}
     ${(b.btb.facts||[]).filter(guestText).map(f=>
-      `<div class="fact-item"><span class="fd">◆</span><span class="ft">${f}</span></div>`).join('')}`;
+      `<div class="fact-item"><span class="fd">◆</span><span class="ft">${esc(f)}</span></div>`).join('')}`;
 
   const PATHS = [['lighter','◇','Lighter'],['similar','◆','Similar'],['adventurous','✦','Adventurous']];
   const picks = pathsFor(b, BOTTLES, CAT_GROUPS);
@@ -1132,18 +1132,18 @@ function renderDetail(i){
   /* ── assemble ── */
   document.getElementById('detailBody').innerHTML = `
     <div class="hero">
-      <div class="hero-cat">— ${b.cat} —</div>
+      <div class="hero-cat">— ${esc(b.cat)} —</div>
       <div class="hero-bottle-wrap">${frontImage(b,'hero-bottle') || bottleSVG(b.silo,116).replace('<svg','<svg class="hero-bottle"')}</div>
-      <div class="hero-name">${b.name}</div>
-      <div class="hero-distillery">${b.distillery}</div>
+      <div class="hero-name">${esc(b.name)}</div>
+      <div class="hero-distillery">${esc(b.distillery)}</div>
       <div class="hero-chips">${chips}</div>
       <div class="hero-specs">
-        <div class="hspec"><div class="v">${guestText(b.proof) ? b.proof : '—'}</div><div class="l">Proof</div></div>
-        <div class="hspec"><div class="v">${b.age}</div><div class="l">Age</div></div>
-        <div class="hspec"><div class="v">${b.price}</div><div class="l">${b.priceL}</div></div>
-        <div class="hspec"><div class="v">${b.cat}</div><div class="l">Category</div></div>
+        <div class="hspec"><div class="v">${guestText(b.proof) ? esc(b.proof) : '—'}</div><div class="l">Proof</div></div>
+        <div class="hspec"><div class="v">${esc(b.age)}</div><div class="l">Age</div></div>
+        <div class="hspec"><div class="v">${esc(b.price)}</div><div class="l">${esc(b.priceL)}</div></div>
+        <div class="hspec"><div class="v">${esc(b.cat)}</div><div class="l">Category</div></div>
       </div>
-      <div class="hero-style">${b.style}</div>
+      <div class="hero-style">${esc(b.style)}</div>
     </div>
     <div class="swipe-hint">← swipe between bottles →</div>
 
@@ -1159,7 +1159,7 @@ function renderDetail(i){
       <div class="snap-caption">Full profile in Taste &amp; Texture below</div>
     </div>
 
-    <p class="summary-why">${b.whyShort}</p>
+    <p class="summary-why">${esc(b.whyShort)}</p>
 
     <div class="cue-card">
       ${hasSeanCue ? `<div class="cue-text">${esc(b.seanShort)}</div>` : ''}
@@ -1168,7 +1168,7 @@ function renderDetail(i){
 
     ${drawer('taste','Taste & Texture', tasteBody)}
     ${drawer('made','How It Is Made', madeBody)}
-    ${drawer('why','Why It Matters', `<p class="why-text">${b.why}</p>`)}
+    ${drawer('why','Why It Matters', `<p class="why-text">${esc(b.why)}</p>`)}
     ${hasSeanText(b.whyWeCarry) ? drawer('carry','Why We Carry It', `<p class="why-text">${esc(b.whyWeCarry)}</p>`) : ''}
     ${pressBody ? drawer('press','Recognition & Press', pressBody) : ''}
     ${drawer('table','At the Table', tableBody)}
@@ -1347,8 +1347,8 @@ function renderVault(){
   document.getElementById('vaultGrid').innerHTML = list.map(({b,i})=>`
     <div class="vcard" onclick="navTo(${i})">
       ${frontImage(b,'vcard-bottle') || bottleSVG(b.silo,74).replace('<svg','<svg class="vcard-bottle"')}
-      <div class="vn">${b.name}</div>
-      <div class="vd">${b.cat}${guestText(b.proof) && b.proof !== '—' ? ` · ${b.proof} Proof` : ''}<br>${b.price} · ${b.age}</div>
+      <div class="vn">${esc(b.name)}</div>
+      <div class="vd">${esc(b.cat)}${guestText(b.proof) && b.proof !== '—' ? ` · ${esc(b.proof)} Proof` : ''}<br>${esc(b.price)} · ${esc(b.age)}</div>
     </div>`).join('')
     || '';
 }

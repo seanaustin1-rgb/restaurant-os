@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const h = vi.hoisted(() => ({ auth: vi.fn(), visit: vi.fn(), record: vi.fn() }));
+const h = vi.hoisted(() => ({ allow: vi.fn(), auth: vi.fn(), visit: vi.fn(), record: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: h.auth }));
 vi.mock("@/lib/spirit-vault/visit.server", () => ({ currentVisit: h.visit, recordVisitActivity: h.record }));
+vi.mock("@/lib/spirit-vault/throttle.server", () => ({ allowVaultActivity: h.allow }));
 import { GET, POST } from "./route";
 const request = (body = '{"kind":"view","slug":"rye","guestId":"forged"}', origin = "https://echo.test") => new Request("https://echo.test/vault/visit/activity", { method: "POST", headers: { origin }, body });
-beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "true"); vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo"); h.auth.mockResolvedValue({ userId: null }); h.visit.mockResolvedValue({ id: "cookie-visit" }); });
+beforeEach(() => { vi.resetAllMocks(); h.allow.mockResolvedValue(true); vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "true"); vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo"); h.auth.mockResolvedValue({ userId: null }); h.visit.mockResolvedValue({ id: "cookie-visit" }); });
 afterEach(() => vi.unstubAllEnvs());
 it("derives visit ownership from the cookie and rejects cross-origin activity", async () => {
   expect((await POST(request(undefined, "https://other.test"))).status).toBe(403); expect(h.record).not.toHaveBeenCalled();
@@ -30,5 +31,12 @@ it("returns only the current cookie-owned visit expiry, without writing activity
   expect(h.visit).toHaveBeenCalledWith("echo", true, null);
   h.visit.mockResolvedValueOnce(null);
   expect((await GET()).status).toBe(403);
+  expect(h.record).not.toHaveBeenCalled();
+});
+
+it("does not record activity after the venue visit limit", async () => {
+  h.allow.mockResolvedValueOnce(false);
+  expect((await POST(request())).status).toBe(429);
+  expect(h.allow).toHaveBeenCalledWith("echo", "cookie-visit");
   expect(h.record).not.toHaveBeenCalled();
 });

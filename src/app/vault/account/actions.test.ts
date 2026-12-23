@@ -26,7 +26,7 @@ it("attaches only the cookie-proven visit to the verified account without extend
   expect(h.upsert.mock.calls[0][0].create).toMatchObject({ clerkUserId: "user", email: "verified@example.com", displayName: "Sean" });
   expect(h.preference.mock.calls[0][0].data).toMatchObject({ restaurantId: "echo", guestId: "guest", showNameOnFlights: false });
   expect(h.emailCreate).toHaveBeenCalledWith({ data: { restaurantId: "echo", guestId: "guest", email: "verified@example.com", consentAt: expect.any(Date), consentVersion: "venue-email-v2" } });
-  expect(h.claim.mock.calls[0][0].where).toMatchObject({ id: "visit", restaurantId: "echo", OR: [{ guestId: null }, { guestId: "guest" }] });
+  expect(h.claim.mock.calls[0][0].where).toMatchObject({ id: "visit", restaurantId: "echo", AND: [{ OR: [{ accountDayKey: null }, { accountDayKey: "user" }] }, { OR: [{ guestId: null }, { guestId: "guest" }] }] });
   expect(h.claim.mock.calls[0][0].data).not.toHaveProperty("expiresAt");
 });
 it("never takes a visit owned by another account and never resubscribes a returning guest implicitly", async () => {

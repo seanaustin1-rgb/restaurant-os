@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidDayCode, secondsUntilVenueMidnight, todayCode } from "@/lib/spirit-vault/day-code";
+import { isValidDayCode, secondsUntilVenueMidnight, todayCode, venueDateKey } from "@/lib/spirit-vault/day-code";
 import { vaultEntryDestination } from "@/lib/spirit-vault/credential-url";
+import { vaultClientAddress, vaultIpHash } from "@/lib/spirit-vault/guest-networks";
+import { recordWrongVaultCode, vaultCodeLocked } from "@/lib/spirit-vault/throttle.server";
 import { DAY_COOKIE } from "@/lib/spirit-vault/vault-access";
 import { VISIT_COOKIE, visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 import { startVisit } from "@/lib/spirit-vault/visit.server";
@@ -11,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 // a day-scoped access cookie and forward to the requested vault page; otherwise we
 // bounce to the vault landing, which shows the "scan today's placemat" gate.
 export const dynamic = "force-dynamic";
+const VISIT_DAY_COOKIE = "sv_visit_day";
 
 function entryRedirect(to: URL) {
   return NextResponse.redirect(to, {
@@ -23,35 +26,49 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   const url = new URL(req.url);
   const to = vaultEntryDestination(url.searchParams.get("to"), url.origin);
 
-  if (!isValidDayCode(params.code)) {
-    const dest = new URL("/vault", url.origin);
-    dest.searchParams.set("gate", "expired");
-    return entryRedirect(dest);
+  const restaurantId = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
+  if (!restaurantId) return new Response("Vault unavailable", { status: 503 });
+  const rejected = () => entryRedirect(new URL("/vault?gate=expired", url.origin));
+  const address = vaultClientAddress(req.headers);
+  const now = new Date();
+  let ipHash: string;
+  try {
+    ipHash = vaultIpHash(restaurantId, address);
+    if (await vaultCodeLocked(restaurantId, "day-code", ipHash, now)) return rejected();
+    if (!isValidDayCode(params.code, now)) {
+      await recordWrongVaultCode(restaurantId, "day-code", ipHash, now);
+      return rejected();
+    }
+  } catch {
+    return new Response("Vault unavailable", { status: 503 });
   }
 
   const res = entryRedirect(to);
   if (visitAccountsEnabled()) {
-    const restaurantId = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
-    if (!restaurantId) return new Response("Vault unavailable", { status: 503 });
     try {
       const { userId } = await auth();
       const guest = userId ? await prisma.guestProfile.findFirst({ where: { clerkUserId: userId, vaultPreferences: { some: { restaurantId } } }, select: { id: true } }) : null;
-      const started = await startVisit(restaurantId, req.cookies.get(VISIT_COOKIE)?.value, new Date(), guest?.id);
+      const started = await startVisit(restaurantId, req.cookies.get(VISIT_COOKIE)?.value, now, guest?.id, {
+        userId: userId ?? undefined, address, ipHash, deviceDay: req.cookies.get(VISIT_DAY_COOKIE)?.value,
+      });
       if (!started) return entryRedirect(new URL("/vault?gate=visit-expired", url.origin));
       // The cookie remains as ownership proof for saving the visit after access
       // expires. Server expiresAt, never cookie age, enforces the four-hour window.
       res.cookies.set(VISIT_COOKIE, started.token, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 30 * 86400 });
+      res.cookies.set(VISIT_DAY_COOKIE, venueDateKey(now), {
+        httpOnly: true, sameSite: "lax", secure: true, path: "/v", maxAge: secondsUntilVenueMidnight(now),
+      });
       return res;
     } catch { return new Response("Could not start your visit. Please try again.", { status: 503 }); }
   }
-  res.cookies.set(DAY_COOKIE, todayCode(), {
+  res.cookies.set(DAY_COOKIE, todayCode(now), {
     httpOnly: true,
     sameSite: "lax",
     secure: true,
     // Scope to the vault subtree only — this is a same-day bearer credential and has
     // no business being sent to app/admin/API routes.
     path: "/vault",
-    maxAge: secondsUntilVenueMidnight(),
+    maxAge: secondsUntilVenueMidnight(now),
   });
   return res;
 }

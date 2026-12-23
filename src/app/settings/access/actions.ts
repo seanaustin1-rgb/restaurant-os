@@ -49,12 +49,12 @@ async function clerkUserIdForEmail(email: string): Promise<string | null> {
     address.emailAddress.toLowerCase() === email && address.verification?.status === "verified"))?.id ?? null;
 }
 
-async function currentUserEmail(userId: string, requireVerified: boolean): Promise<string | null> {
+async function currentUserEmail(userId: string): Promise<string | null> {
   const client = await clerkClient();
   const user = await client.users.getUser(userId);
   const primaryId = user.primaryEmailAddressId;
-  const email = user.emailAddresses.find(address => address.id === primaryId) ?? user.emailAddresses[0];
-  return email && (!requireVerified || email.verification?.status === "verified") ? email.emailAddress.toLowerCase() : null;
+  const email = user.emailAddresses.find(address => address.id === primaryId);
+  return email?.verification?.status === "verified" ? email.emailAddress.toLowerCase() : null;
 }
 
 export async function saveAccessRole(input: {
@@ -164,7 +164,7 @@ export async function acceptAccessInvite(token: string): Promise<string> {
   if (invite.role === "BARTENDER" && await prisma.userRestaurantRole.findFirst({
     where: { clerkUserId: userId, restaurantId: invite.restaurantId, role: "OPERATOR" }, select: { id: true },
   })) throw new Error("An operator cannot use a bartender invite to change their own access.");
-  const email = await currentUserEmail(userId, invite.role === "BARTENDER");
+  const email = await currentUserEmail(userId);
   if (!email || email !== invite.email.toLowerCase()) {
     throw new Error(`This invite is for ${invite.email}. Sign in with that email to accept it.`);
   }

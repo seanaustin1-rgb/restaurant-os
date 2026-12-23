@@ -1,21 +1,22 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-const h = vi.hoisted(() => ({ valid: vi.fn(), start: vi.fn(), auth: vi.fn(), profile: vi.fn() }));
-vi.mock("@/lib/spirit-vault/day-code", () => ({ isValidDayCode: h.valid, todayCode: () => "TODAY", secondsUntilVenueMidnight: () => 1000 }));
+const h = vi.hoisted(() => ({ locked: vi.fn(), wrong: vi.fn(), valid: vi.fn(), start: vi.fn(), auth: vi.fn(), profile: vi.fn() }));
+vi.mock("@/lib/spirit-vault/throttle.server", () => ({ vaultCodeLocked: h.locked, recordWrongVaultCode: h.wrong }));
+vi.mock("@/lib/spirit-vault/day-code", () => ({ isValidDayCode: h.valid, todayCode: () => "TODAY", venueDateKey: () => "2026-12-14", secondsUntilVenueMidnight: () => 1000 }));
 vi.mock("@/lib/spirit-vault/vault-access", () => ({ DAY_COOKIE: "sv_day" }));
 vi.mock("@/lib/spirit-vault/visit.server", () => ({ startVisit: h.start }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: h.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { guestProfile: { findFirst: h.profile } } }));
 import { GET } from "./route";
-beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "true"); vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo"); h.valid.mockReturnValue(true); h.auth.mockResolvedValue({ userId: null }); h.start.mockResolvedValue({ token: "a".repeat(64), visit: { id: "visit" } }); });
+beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("SPIRIT_VAULT_RATE_SECRET", "test-secret"); vi.stubEnv("VERCEL", ""); h.locked.mockResolvedValue(false); vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "true"); vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo"); h.valid.mockReturnValue(true); h.auth.mockResolvedValue({ userId: null }); h.start.mockResolvedValue({ token: "a".repeat(64), visit: { id: "visit", dayKey: "2026-12-14" } }); });
 afterEach(() => vi.unstubAllEnvs());
 const req = () => new NextRequest("https://echo.test/v/TODAY?to=/vault/flights", { headers: { cookie: `sv_visit=${"b".repeat(64)}` } });
 it("passes existing browser proof to the server timer and issues a protected credential", async () => {
   const response = await GET(req(), { params: { code: "TODAY" } });
-  expect(h.start).toHaveBeenCalledWith("echo", "b".repeat(64), expect.any(Date), undefined);
+  expect(h.start).toHaveBeenCalledWith("echo", "b".repeat(64), expect.any(Date), undefined, expect.objectContaining({ ipHash: expect.any(String) }));
   expect(response.headers.get("location")).toBe("https://echo.test/vault/flights");
   const cookie = response.headers.get("set-cookie")!;
-  expect(cookie).toContain("HttpOnly"); expect(cookie).toContain("Secure"); expect(cookie).toContain("SameSite=lax"); expect(cookie).toContain("Path=/"); expect(cookie).not.toContain("sv_day=");
+  expect(cookie).toContain("HttpOnly"); expect(cookie).toContain("Secure"); expect(cookie).toContain("SameSite=lax"); expect(cookie).toContain("Path=/"); expect(cookie).not.toContain("sv_day="); expect(cookie).toContain("sv_visit_day=2026-12-14");
 });
 it("does not grant access when the visit expired or storage failed", async () => {
   h.start.mockResolvedValueOnce(null); const expired = await GET(req(), { params: { code: "TODAY" } });
@@ -42,4 +43,18 @@ it("redirects to a clean guest page with no referrer or caching", async () => {
   expect(response.headers.get("location")).toBe("https://echo.test/vault/flights/flight-1?count=3");
   expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   expect(response.headers.get("cache-control")).toContain("no-store");
+});
+
+it("counts a wrong code, not a correct scan, and disguises a lockout as an invalid code", async () => {
+  h.valid.mockReturnValueOnce(false);
+  const rejected = await GET(req(), { params: { code: "WRONG" } });
+  expect(h.wrong).toHaveBeenCalledOnce();
+  await GET(req(), { params: { code: "TODAY" } });
+  expect(h.wrong).toHaveBeenCalledOnce();
+  h.locked.mockResolvedValueOnce(true);
+  const locked = await GET(req(), { params: { code: "TODAY" } });
+  expect(locked.headers.get("location")).toBe(rejected.headers.get("location"));
+  expect(locked.headers.get("set-cookie")).toBeNull();
+  expect(h.wrong).toHaveBeenCalledOnce();
+  expect(h.start).toHaveBeenCalledOnce();
 });

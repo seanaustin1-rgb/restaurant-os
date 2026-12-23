@@ -3,10 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   findMany: vi.fn(),
   cookieGet: vi.fn(),
+  config: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    moduleConfig: { findUnique: h.config },
+    vaultFrontPhoto: { findMany: async () => [] },
     venueSpirit: {
       findMany: h.findMany,
     },
@@ -68,6 +71,7 @@ describe("GET /vault", () => {
     const html = await res.text();
     expect(html).toContain("Already at the bar?");
     expect(html).not.toContain('id="vaultShare"');
+    expect(html).not.toContain("Tip ");
   });
 
   it("redirects legacy ?k links to the QR entry before serving any data", async () => {
@@ -93,7 +97,24 @@ describe("GET /vault", () => {
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
     const html = await res.text();
     expect(html).toContain('id="vaultShare"');
+    expect(html).toContain("Find your pour");
     expect(html).toContain("const PUBLIC_VAULT_URL = 'https://www.outfrontdata.com/vault';");
     expect(html).not.toMatch(/share\([^)]*location\.href/);
   });
+});
+
+it("offers the reveal on a verified day-code landing without needing visit accounts", async () => {
+  vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "secret");
+  const { todayCode } = await import("@/lib/spirit-vault/day-code");
+  h.cookieGet.mockImplementation(name => name === "sv_day" ? { value: todayCode() }
+    : name === "sv_reveal_entry" ? { value: "1" } : undefined);
+  h.config.mockResolvedValue({ settings: { spiritVault: { featuredSlug: "feature" } } });
+  h.findMany.mockResolvedValueOnce([{ id: "1", slug: "feature", recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED",
+    definition: { slug: "feature", brand: "Feature", displayName: "Featured Rye", category: "Rye" }, offers: [] }]);
+  const { GET } = await import("./route");
+  const response = await GET(new Request("https://example.test/vault"));
+  expect(await response.text()).toContain('[{"slug":"feature","name":"Featured Rye"}],"feature"');
+  expect(h.config).toHaveBeenCalledWith(expect.objectContaining({ where: {
+    restaurantId_moduleKey: { restaurantId: "rest_demo", moduleKey: "spiritVault" },
+  } }));
 });

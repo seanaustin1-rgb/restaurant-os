@@ -1,5 +1,6 @@
 [
   "src/app/admin/spirit-vault/actions.ts:saveSpirit",
+  "src/app/admin/spirit-vault/actions.ts:saveVaultFeature",
   "src/app/admin/spirit-vault/actions.ts:updateSpirit",
   "src/app/admin/spirit-vault/flights/actions.ts:createSpiritFlight",
   "src/app/admin/spirit-vault/flights/actions.ts:deleteSpiritFlight",

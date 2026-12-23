@@ -45,3 +45,20 @@ describe("public Vault landing", () => {
     expect(groups).toEqual([{ category: "Rye", names: ["Real Rye"] }]);
   });
 });
+
+it("offers flavor discovery and links the mobile scan bar to the instructions", () => {
+  const html = publicLandingHtml();
+  expect(html).toContain("Pick up to three flavors");
+  expect(html).toContain('class="scan-bar" href="#scan-instructions"');
+  expect(html).toContain('id="scan-instructions"');
+  expect(html).toContain(".scan-bar{display:none}");
+  expect(html).toContain("@media(max-width:767px)");
+  expect(html).toContain("env(safe-area-inset-bottom)");
+});
+
+it("uses local artwork only and puts a solid contrast layer behind hero copy", () => {
+  const html = publicLandingHtml({ artwork: true });
+  expect(html).toContain('src="/spirit-vault/echo-reserve-artwork.webp"');
+  expect(html).toContain("rgba(14,13,12,.82)");
+  expect(publicLandingHtml()).not.toContain('class="artwork"');
+});

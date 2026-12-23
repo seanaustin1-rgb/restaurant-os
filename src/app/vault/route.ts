@@ -4,11 +4,16 @@
  * Reuses the proven static engine (`docs/spirit-vault/spirit-vault-prototype.html`)
  * and swaps only its data script for a DB-generated payload.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { chooseKey, readVaultExperience, REVEAL_COOKIE, type GuideBottle } from "@/lib/spirit-vault/guest-experience";
+import { guestExperienceHtml } from "@/lib/spirit-vault/guest-experience-html";
+import { bottleFromListing } from "@/lib/spirit-vault/flight-bottle";
+import { venueDateKey } from "@/lib/spirit-vault/day-code";
+import { cookies } from "next/headers";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { buildVaultPayloadScript } from "@/lib/spirit-vault/vault-payload";
+import { buildVaultPayloadScript, listingToVaultRecord } from "@/lib/spirit-vault/vault-payload";
 import { redirectCodeOutOfUrl } from "@/lib/spirit-vault/credential-url";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
 import { currentVisit } from "@/lib/spirit-vault/visit.server";
@@ -54,7 +59,8 @@ export async function GET(req: Request) {
         name: r.definition.displayName ?? [r.definition.brand, r.definition.expression].filter(Boolean).join(" "),
       })));
     } catch { shelf = []; }
-    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf }), {
+    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf,
+      artwork: existsSync(join(process.cwd(), "public", "spirit-vault", "echo-reserve-artwork.webp")) }), {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });
@@ -95,9 +101,33 @@ export async function GET(req: Request) {
   if (!engine.includes(DATA_SCRIPT_TAG)) {
     return new Response("Vault engine template is missing its data-script tag.", { status: 500 });
   }
-  let html = engine.replace(DATA_SCRIPT_TAG, `<script>${payload}</script>`);
+  let html = engine.replace(DATA_SCRIPT_TAG, () => `<script>${payload}</script>`)
+    .replace("</head>", '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&amp;family=Libre+Caslon+Text:wght@400;700&amp;display=swap"></head>');
+  const visit = visitAccountsEnabled() ? await currentVisit(VAULT_RESTAURANT_ID, true, userId) : null;
+  const scanned = cookies().get(REVEAL_COOKIE)?.value === "1";
+  const reveal = scanned && (access.via === "day-code" || !!visit && !readVisitActivity(visit.activity).revealSeen);
+  const guide: GuideBottle[] = listings.flatMap(listing => {
+    const bottle = bottleFromListing(listing);
+    return bottle ? [{ slug: bottle.slug, name: bottle.name, category: bottle.category, flavor: bottle.flavor,
+      available: true, recordStatus: listing.recordStatus, publicationStatus: listing.publicationStatus }] : [];
+  });
+  let shelfBottles: { slug: string; name: string }[] = [];
+  let key: string | undefined;
+  if (reveal && listings.length) {
+    const config = await prisma.moduleConfig.findUnique({
+      where: { restaurantId_moduleKey: { restaurantId: VAULT_RESTAURANT_ID, moduleKey: "spiritVault" } },
+      select: { settings: true },
+    }).catch(() => null);
+    const settings = readVaultExperience(config?.settings);
+    const choices = listings.map(listing => ({ slug: listing.slug, name: String(listingToVaultRecord(listing).name) }));
+    const chosen = chooseKey(choices, settings.featuredSlug, settings.allocatedSlugs);
+    key = chosen?.slug;
+    shelfBottles = [...choices.filter(bottle => bottle.slug !== key).slice(0, 15)];
+    if (chosen) shelfBottles.splice(Math.min(5, shelfBottles.length), 0, chosen);
+  }
+  html = html.replace("</body>", () => guestExperienceHtml(guide, shelfBottles, key,
+    visit ? "visit:" + VAULT_RESTAURANT_ID + ":" + visit.expiresAt.toISOString() : VAULT_RESTAURANT_ID + ":" + venueDateKey()) + "</body>");
   if (visitAccountsEnabled()) {
-    const visit = await currentVisit(VAULT_RESTAURANT_ID, true, userId);
     if (visit) html = html.replace("</body>", visitEngineScript(visit.expiresAt.toISOString(), readVisitActivity(visit.activity).favorites.map(b => b.slug)) + "</body>");
     else html = html.replace(TOPBAR_SLOT, '<a href="/vault/account" style="color:#edc99c;font:600 14px system-ui;padding:12px 0">My history</a>');
   }

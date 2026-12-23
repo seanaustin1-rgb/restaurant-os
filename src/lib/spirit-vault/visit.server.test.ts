@@ -86,3 +86,11 @@ it("allows ten new visits, denies the eleventh, and starts a fresh count on a ne
   expect(await startVisit("echo", undefined, now, undefined, entry)).not.toBeNull();
   expect(h.count).not.toHaveBeenCalled();
 });
+
+it("remembers the opening in visit activity without changing the saved bottles", async () => {
+  h.visit.mockResolvedValueOnce({ ...visit, activity: { views: [{ slug: "rye", name: "Rye" }] } });
+  await recordVisitActivity("echo", "visit", { kind: "reveal" });
+  expect(h.visit).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ restaurantId: "echo", id: "visit" }) }));
+  expect(h.bottles).not.toHaveBeenCalled();
+  expect(h.update.mock.calls[0][0].data.activity).toMatchObject({ revealSeen: true, views: [{ slug: "rye", name: "Rye" }] });
+});

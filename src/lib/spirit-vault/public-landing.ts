@@ -30,8 +30,8 @@ const EXPERIENCES = [
   },
   {
     title: "Find your next pour",
-    teaser: "On each bottle page, see one that's a little lighter, one that's similar and one that's more adventurous.",
-    detail: "Start from a bottle you already like and see what’s close to it, a step lighter, or a step further out.",
+    teaser: "Pick up to three flavors you like and we’ll suggest three bottles.",
+    detail: "See each bottle’s flavor scores, then take the three straight into the flight builder.",
   },
   {
     title: "Build a tasting flight",
@@ -82,7 +82,7 @@ function shelf(groups: ShelfGroup[]): string {
   return `<details class="shelf"><summary><h2>Our cellar <span>${total} bottles</span></h2><span class="open">See what’s on the shelf</span></summary><div class="cols">${cols}</div></details>`;
 }
 
-export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnabled?: boolean; shelf?: ShelfGroup[] } = {}): string {
+export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnabled?: boolean; shelf?: ShelfGroup[]; artwork?: boolean } = {}): string {
   const n = opts.notice ?? "none";
   const xps = EXPERIENCES.map(
     (e) => `<details class="xp"><summary><h3>${e.title}</h3><p>${e.teaser}</p><span class="how">How it works</span></summary>
@@ -107,9 +107,13 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
   .w{max-width:70rem;margin:0 auto;padding:clamp(28px,6vw,72px) clamp(20px,5vw,56px) 64px}
   a{color:var(--green);text-underline-offset:3px}
   :focus-visible{outline:2px solid var(--green);outline-offset:3px}
-  .mast{border-bottom:3px double var(--rule);padding-bottom:22px}
+  .mast{position:relative;isolation:isolate;border-bottom:3px double var(--rule);padding:34px 0 30px;min-height:20rem}
+  .mast .artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+  .mast.has-art::before{content:"";position:absolute;inset:0;background:rgba(14,13,12,.82);z-index:-1}
+  .mast.has-art{padding-inline:clamp(18px,4vw,50px)}
   .mast .where{margin:0;font-style:italic;color:var(--soft)}
-  h1{font:400 clamp(3rem,11vw,7.5rem)/.92 'Libre Caslon Display',Georgia,serif;letter-spacing:-.02em;margin:.15em 0 0}
+  h1{font:400 3.5rem/.92 'Libre Caslon Display',Georgia,serif;letter-spacing:0;margin:.15em 0 0}
+  @media(min-width:860px){h1{font-size:5.4rem}}
   .lede{max-width:34rem;font-size:1.2rem;margin:22px 0 0}
   .notice{margin:20px 0 0;padding:12px 16px;border-left:3px solid var(--amber);background:var(--panel);max-width:40rem}
   .shelf{margin-top:40px;border-top:1px solid var(--rule);padding-top:8px}
@@ -154,10 +158,14 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
   details.code input{flex:1;min-height:44px;padding:0 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:1rem 'Libre Caslon Text',Georgia,serif;letter-spacing:.12em;text-transform:uppercase}
   details.code button{min-height:44px;padding:0 16px;border:0;background:var(--green);color:#14110D;font:700 1rem 'Libre Caslon Text',Georgia,serif;cursor:pointer}
   .fine{margin-top:22px;font-size:.9rem;color:var(--soft)}
+  .scan-bar{display:none}
+  #scan-instructions{scroll-margin-top:1rem}
+  @media(max-width:767px){.w{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.scan-bar{display:flex;align-items:center;justify-content:center;position:fixed;z-index:2;inset:auto 0 0;min-height:48px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#1a1714;border-top:1px solid #795b39;color:#ede6d8;text-align:center;font-size:.88rem}#toast{bottom:calc(65px + env(safe-area-inset-bottom))}}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;display:none}
   @media (prefers-reduced-motion:no-preference){.xp .body{animation:open .18s ease-out}@keyframes open{from{opacity:0}to{opacity:1}}}
 </style></head><body><main class="w">
-  <header class="mast">
+  <header class="mast${opts.artwork ? " has-art" : ""}">
+    ${opts.artwork ? '<img class="artwork" src="/spirit-vault/echo-reserve-artwork.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">' : ""}
     <p class="where">The spirits bar inside Stone Grille &amp; Taphouse, York, Pennsylvania</p>
     <h1>Echo’s Reserve</h1>
     <p class="lede">The Spirit Vault is our whole back bar on your phone. Look around here, then sit down with us and open it at your table.</p>
@@ -167,7 +175,7 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
     <div class="intro"><h2 id="waysH">At your table</h2><p>Three things the Vault does once you’re here.</p></div>
     <div>${xps}</div>
   </section>
-  <section class="visit" aria-labelledby="visitH">
+  <section class="visit" id="scan-instructions" tabindex="-1" aria-labelledby="visitH">
     <div>
       <h2 id="visitH">Already at the bar?</h2>
       <p>Open your phone’s camera and point it at the code on today’s table card. The Vault opens straight away.</p>
@@ -183,6 +191,7 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
   ${shelf(opts.shelf ?? [])}
   <p class="fine">${opts.accountsEnabled ? `<a href="/vault/join">Sign in to see your tasting history</a>. ` : `<a href="/vault/join">Member sign-in</a>. `}Please drink responsibly. 21 and over.</p>
 </main>
+<a class="scan-bar" href="#scan-instructions">At the bar? Scan the code on your table</a>
 <div id="toast" role="status"></div>
 <script>
 (function(){

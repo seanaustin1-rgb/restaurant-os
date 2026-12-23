@@ -1,3 +1,5 @@
+import { saveVaultFeature } from "./actions";
+import { readVaultExperience } from "@/lib/spirit-vault/guest-experience";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -44,6 +46,7 @@ export default async function SpiritVaultAdminPage() {
     orderBy: [{ publicationStatus: "asc" }, { slug: "asc" }],
     select: {
       id: true,
+      slug: true,
       recordStatus: true,
       publicationStatus: true,
       whyWeCarry: true,
@@ -62,6 +65,13 @@ export default async function SpiritVaultAdminPage() {
     },
   });
 
+  const config = await prisma.moduleConfig.findUnique({
+    where: { restaurantId_moduleKey: { restaurantId: role.restaurantId, moduleKey: "spiritVault" } },
+    select: { settings: true },
+  });
+  const liveItems = items.filter(item => item.recordStatus === "PUBLISHED" && item.publicationStatus === "PUBLISHED");
+  const configured = readVaultExperience(config?.settings).featuredSlug;
+  const featured = liveItems.some(item => item.slug === configured) ? configured : null;
   const total = items.length;
   const published = items.filter((i) => i.publicationStatus === "PUBLISHED" && i.recordStatus === "PUBLISHED").length;
   const needsVoice = items.filter((i) => !i.whyWeCarry && !i.seanShort && !i.notes).length;
@@ -90,6 +100,18 @@ export default async function SpiritVaultAdminPage() {
           <span className="rounded border border-line px-2 py-1">{needsVoice} awaiting your voice</span>
         </div>
       </div>
+
+      <form action={saveVaultFeature} className="flex flex-wrap items-end gap-3 border-y border-line py-4">
+        <input type="hidden" name="restaurantId" value={role.restaurantId} />
+        <label className="grid gap-1 text-sm">
+          Featured Vault bottle
+          <select name="featuredSlug" defaultValue={featured ?? ""} className="min-h-[44px] max-w-full border border-line bg-ink px-3">
+            <option value="">Automatic</option>
+            {liveItems.map(item => <option key={item.id} value={item.slug}>{spiritName(item)}</option>)}
+          </select>
+        </label>
+        <button className="min-h-[44px] border border-copper-dim px-4 text-sm text-copper-soft">Save feature</button>
+      </form>
 
       <MenuPrintNotice restaurantId={role.restaurantId} />
       <FlightQueueNotice restaurantId={role.restaurantId} />

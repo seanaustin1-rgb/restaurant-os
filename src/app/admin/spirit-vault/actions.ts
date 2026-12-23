@@ -163,3 +163,30 @@ export async function saveSpirit(input: SpiritEditInput): Promise<{ error?: stri
     return { error: error instanceof SpiritEditError ? message : "Could not save this bottle. Please try again." };
   }
 }
+
+export async function saveVaultFeature(form: FormData): Promise<void> {
+  const { userId } = await auth();
+  const restaurantId = form.get("restaurantId");
+  const slug = form.get("featuredSlug");
+  if (!userId || typeof restaurantId !== "string" || typeof slug !== "string" || slug.length > 160)
+    throw new Error("Invalid Vault feature selection.");
+  await prisma.$transaction(async tx => {
+    const operator = await tx.userRestaurantRole.findFirst({
+      where: { clerkUserId: userId, restaurantId, role: { in: [...OPERATOR_ROLES] }, restaurant: { businessType: "RESTAURANT" } },
+      select: { id: true },
+    });
+    if (!operator) throw new Error("Forbidden");
+    if (slug && !await tx.venueSpirit.findFirst({
+      where: { restaurantId, slug, recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED" }, select: { id: true },
+    })) throw new Error("Choose a published bottle at this venue.");
+    const where = { restaurantId_moduleKey: { restaurantId, moduleKey: "spiritVault" } };
+    const previous = await tx.moduleConfig.findUnique({ where, select: { settings: true } });
+    const outer = previous?.settings && typeof previous.settings === "object" && !Array.isArray(previous.settings)
+      ? previous.settings : {};
+    const inner = outer.spiritVault && typeof outer.spiritVault === "object" && !Array.isArray(outer.spiritVault)
+      ? outer.spiritVault : {};
+    const settings = { ...outer, spiritVault: { ...inner, featuredSlug: slug || null } };
+    await tx.moduleConfig.upsert({ where, create: { restaurantId, moduleKey: "spiritVault", isEnabled: false, settings }, update: { settings } });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  revalidatePath("/admin/spirit-vault");
+}

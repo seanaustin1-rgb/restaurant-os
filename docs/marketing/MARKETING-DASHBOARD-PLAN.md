@@ -1,4 +1,6 @@
-# Marketing dashboard: plan (2026-12-22, draft)
+# Marketing suite: plan (2026-12-22, draft)
+
+Sean, Dec 23: this is a marketing suite, not a single dashboard. Newsletters are part of it.
 
 Sean wants a semi-automated marketing dashboard that a manager can run. It replaces the
 old `stonegrilleandtaphouse.com/admin/bbdash.html` page, which exposed its admin secret.
@@ -79,8 +81,11 @@ Two Mailchimp features, used together:
    such as a rye flight night for `rye-fan`. The manager edits it, then
    approves, then it sends. Drafts never state facts that aren't in the Vault
    or the events list.
-4. **Weekly content kit.** New arrivals, the feature bottle, events and flight
-   nights become a draft newsletter the manager reviews.
+4. **Newsletter.** A newsletter builder inside the suite. OutFront pulls the period's
+   new arrivals, feature bottle, events, flight nights and Auger releases into a draft;
+   Claude writes the copy from those facts only. The manager edits it, picks which
+   interest groups get it (Auger, Echo's Reserve, Maker's House), previews, and
+   approves. It sends as a Mailchimp campaign. Cadence: open for Sean.
 5. **Results in dollars.** Toast can't tie dine-in sales to a guest, so start at the
    venue level: for each slow-night send, compare that night's earned sales with its
    forecast (#218). Guest-level holdout results wait until there's a reliable identity

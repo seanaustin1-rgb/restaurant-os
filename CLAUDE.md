@@ -115,7 +115,7 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Costs live in Liquor Pricing.xlsx. Guarded by `guest-data-privacy.test.ts`.
 - Verification log: claude.ai project doc `claude/vault-verification-log.md`.
 
-## Marketing dashboard (planned, Dec 22)
+## Marketing suite (planned, Dec 22; newsletter added Dec 23)
 
 - Plan: `docs/marketing/MARKETING-DASHBOARD-PLAN.md`; decisions settled Dec 22 (only the
   Mailchimp plan is open). Build spec for Codex after #207:

@@ -81,10 +81,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   (optional month + day), anniversary (optional month + day), and an **unticked**
   opt-in checkbox with plain wording ("Email me about events and new bottles. Unsubscribe
   anytime."). Without the opt-in ticked, no row is created.
-- Server action: rate-limited per IP, honeypot field, upsert by (restaurant, email).
-  Each submission writes a `MarketingCheckIn` and applies tags or counts the visit only when the
-  contact is `marketingOptIn && unsubscribedAt == null && emailVerifiedAt != null`. Re-submitting adds interests and the night tag; it never clears `unsubscribedAt`
-  and never lowers consent silently.
+- Server action: rate-limited per IP, honeypot field. It only stores a pending submission
+  and sends that submission's confirmation link; it never writes to the contact, a
+  `MarketingCheckIn`, tags or interests, even for an already verified contact. On
+  redemption, the change applies, never clears `unsubscribedAt`, and never lowers consent.
 - **Email must be confirmed.** A public form can't prove the address is the guest's. Each
   new contact gets `emailVerifiedAt = null` and a one-time confirmation link (signed,
   single-use, 7-day expiry). Until it is clicked: no Mailchimp sync, no tags, and its
@@ -148,7 +148,10 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
 - Inngest job upserts only contacts that are `marketingOptIn && unsubscribedAt == null &&
   emailVerifiedAt != null` to the Mailchimp audience
   with merge fields (FNAME, BIRTHDAY MM/DD, ANNIV MM/DD), interests as groups, tags as
-  tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`.
+  tags. Pulls Mailchimp unsubscribes back first and sets `unsubscribedAt`. An
+  unsubscribed address with no OutFront contact is stored as a suppressed contact for that
+  restaurant (no opt-in), including during an audience switch's final pull, so no later
+  import or QR confirmation can subscribe it.
 - **First sync to a newly confirmed audience replays every suppression**: all contacts
   with `unsubscribedAt` set, regardless of date, are pushed as `unsubscribed` before any
   upsert. Later syncs push every contact whose suppression isn't yet acknowledged: each
@@ -220,6 +223,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   submission; only that submission's own link does. A Guestbook import of the same address
   sets the contact's `emailVerifiedAt` if null, leaves that pending QR submission pending,
   and never clears `unsubscribedAt`.
+- A repeat QR submission for a verified contact changes nothing until its own link is redeemed.
+- A Mailchimp unsubscribe for an unknown address creates a suppressed contact; a later Guestbook import of it stays unsubscribed.
 - A Guestbook import sends no email in this phase; new contacts are marked `welcomePending`.
 - An audience switch is blocked when the final unsubscribe pull from the old audience fails.
 - Disconnect then connect a new audience: the disconnect is blocked until the old audience's unsubscribes are pulled.

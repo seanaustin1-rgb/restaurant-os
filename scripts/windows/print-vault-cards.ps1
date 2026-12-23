@@ -59,7 +59,8 @@ try {
     })
     $doc.Print()
   } finally { $image.Dispose() }
-  Set-Content $stamp $today
+  # A manual reprint never counts as the morning run (after midnight it still carries last night's code).
+  if (-not $Force) { Set-Content $stamp $today }
   Log "sent $($config.sheets) sheet(s) to $($config.printer)"
 } catch {
   Log "FAILED: $($_.Exception.Message)"

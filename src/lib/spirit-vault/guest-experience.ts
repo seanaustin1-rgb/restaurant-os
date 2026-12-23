@@ -43,8 +43,22 @@ export function whiskeyFirst<T extends { category: string }>(bottles: readonly T
     ...bottles.filter(bottle => !whiskey.test(bottle.category))];
 }
 
-export function shortenBottleLabel(name: string, fits: (word: string) => boolean): string {
-  // The first word is the brand, so it always stays; drop asides and any later word too wide.
-  const [brand, ...rest] = name.replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
-  return [brand, ...rest.filter(word => fits(word)).slice(0, 2)].join(" ");
+/** The photographed bottles that stand on the reveal's shelf: four shelves of six, or no reveal. */
+export type ShelfBottle = { slug: string; name: string; photo: string };
+export const SHELF_SIZE = 24;
+
+/** A fresh back bar each visit: whiskey first choice, shuffled, with the key bottle near the middle. */
+export function pickShelf<T extends ShelfBottle & { category: string }>(
+  bottles: readonly T[], feature: string | null, allocated: string[], random = Math.random,
+): { shelf: ShelfBottle[]; key?: string } {
+  if (bottles.length < SHELF_SIZE) return { shelf: [] };
+  const shuffled = [...bottles];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  const key = chooseKey(shuffled, feature, allocated, random)!;
+  const shelf: T[] = whiskeyFirst(shuffled.filter(bottle => bottle !== key)).slice(0, SHELF_SIZE - 1);
+  shelf.splice([8, 9][Math.floor(random() * 2)], 0, key);
+  return { shelf: shelf.map(({ slug, name, photo }) => ({ slug, name, photo })), key: key.slug };
 }

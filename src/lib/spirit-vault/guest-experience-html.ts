@@ -1,19 +1,19 @@
-import { POUR_AXES, rankPours, toggleFlavor, shortenBottleLabel, type GuideBottle } from "./guest-experience";
+import { POUR_AXES, rankPours, toggleFlavor, type GuideBottle, type ShelfBottle } from "./guest-experience";
 
 const hints = ["Caramel, vanilla, honey", "Toasted barrel, char, cedar", "Rye, pepper, cinnamon",
   "Orchard, citrus, dried fruit", "Peat, campfire, roasted agave", "Leather, tobacco, mineral", "Botanicals, mint, tea"];
 const json = (value: unknown) => JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, c =>
   "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
 
-export function guestExperienceHtml(guide: GuideBottle[], bottles: { slug: string; name: string }[], key: string | undefined, visitKey: string) {
+export function guestExperienceHtml(guide: GuideBottle[], bottles: ShelfBottle[], key: string | undefined, visitKey: string) {
   return '<style>' + css + '</style><script>(' + init.toString() + ')(' + [
     json(guide), json(bottles), json(key ?? null), json(visitKey), json(POUR_AXES), json(hints),
-    rankPours.toString(), toggleFlavor.toString(), shortenBottleLabel.toString(),
+    rankPours.toString(), toggleFlavor.toString(),
   ].join(",") + ');</script>';
 }
 
-function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], key: string | null, visitKey: string,
-  axes: readonly string[], descriptions: string[], rank: typeof rankPours, toggle: typeof toggleFlavor, shorten: typeof shortenBottleLabel) {
+function init(guide: GuideBottle[], bottles: ShelfBottle[], key: string | null, visitKey: string,
+  axes: readonly string[], descriptions: string[], rank: typeof rankPours, toggle: typeof toggleFlavor) {
   function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") {
     const el = document.createElement(tag);
     el.textContent = text;
@@ -113,15 +113,13 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
   const welcome = node("div", "", "svx-welcome");
   welcome.append(title, button("Step inside", finish));
   const stage = node("div", "", "svx-stage");
-  const labels: { element: HTMLElement; name: string }[] = [];
-  const doors = node("div", "", "svx-doors");
+  const bookcase = node("div", "", "svx-bookcase");
   let opened = false;
   let finished = false;
-  let observer: ResizeObserver | undefined;
+  let keyReady = false;
   function finish() {
     if (finished) return;
     finished = true;
-    observer?.disconnect();
     try { sessionStorage.setItem(storageKey, "1"); } catch { /* storage unavailable */ }
     if (visitKey.startsWith("visit:")) {
       void fetch("/vault/visit/activity", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -134,64 +132,50 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
   function open() {
     if (opened) return;
     opened = true;
+    welcome.hidden = false;
+    hint.style.visibility = "hidden";
     stage.classList.add("svx-open");
     function reveal() {
       if (finished) return;
-      doors.hidden = true;
-      welcome.hidden = false;
+      bookcase.hidden = true;
       title.focus();
     }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) reveal();
     else setTimeout(reveal, 1500);
   }
-  for (let side = 0; side < 2; side++) {
-    const door = node("div", "", side ? "svx-door right" : "svx-door left");
-    for (let shelf = 0; shelf < 4; shelf++) {
-      const row = node("div", "", "svx-shelf");
-      for (const bottle of bottles.slice(shelf * 4 + side * 2, shelf * 4 + side * 2 + 2)) {
-        const isKey = bottle.slug === key;
-        const shape = isKey ? button("", open) : node("div");
-        shape.className = "svx-bottle" + (isKey ? " key" : "");
-        if (isKey) shape.setAttribute("aria-label", "Tip " + bottle.name + " forward to open the Vault");
-        const label = node("span", "", "svx-label");
-        shape.title = bottle.name;
-        labels.push({ element: label, name: bottle.name });
-        shape.append(node("span", "", "svx-cap"), node("span", "", "svx-neck"),
-          node("span", "", "svx-bottle-body"), label);
-        row.append(shape);
-      }
-      door.append(row);
+  for (let shelf = 0; shelf < 4; shelf++) {
+    const row = node("div", "", "svx-shelf");
+    for (const bottle of bottles.slice(shelf * 6, shelf * 6 + 6)) {
+      const isKey = bottle.slug === key;
+      const place = isKey ? button("", open) : node("div");
+      place.className = "svx-bottle" + (isKey ? " key" : "");
+      if (isKey) place.setAttribute("aria-label", "Tap " + bottle.name + " to open the Vault");
+      const photo = node("img");
+      photo.alt = "";
+      photo.addEventListener("load", () => {
+        place.style.flexGrow = String(photo.naturalWidth / photo.naturalHeight);
+        photo.classList.add("ready");
+        if (isKey) keyReady = true;
+      });
+      // Never leave a guest looking for a bottle that didn't arrive.
+      photo.addEventListener("error", () => { if (isKey) finish(); else photo.remove(); });
+      photo.src = "/vault/photo?" + new URLSearchParams({ slug: bottle.slug, v: bottle.photo, size: "shelf" }).toString();
+      place.append(photo);
+      row.append(place);
     }
-    doors.append(door);
+    bookcase.append(row);
   }
   welcome.hidden = true;
-  stage.append(doors, welcome);
+  stage.append(welcome, bookcase);
   const rail = node("div", "", "svx-reveal-rail");
-  rail.append(button("Skip", finish));
-  const hint = node("p", "One of these bottles opens the Vault. Tap the one that's glowing.", "svx-hint");
+  rail.append(node("span", "Echo\u2019s Reserve", "svx-place"), button("Skip", finish));
+  const hint = node("p", "One of these bottles opens the Vault. Tap the one that\u2019s glowing.", "svx-hint");
   dialog.append(rail, stage, hint);
   dialog.addEventListener("cancel", event => { event.preventDefault(); finish(); });
+  // Only draw the focus box for someone actually using a keyboard.
+  dialog.addEventListener("keydown", () => dialog.classList.add("svx-tabbed"));
   dialog.showModal();
-  const context = document.createElement("canvas").getContext("2d");
-  function fitLabels() {
-    if (finished) return;
-    for (const { element, name } of labels) {
-      const style = getComputedStyle(element);
-      const width = element.clientWidth - 7;
-      const brand = name.trim().split(/\s+/)[0];
-      // Shrink only a label whose brand name is too wide for the bottle.
-      for (const size of [10.5, 9.5, 8.5, 7.5]) {
-        element.style.fontSize = size + "px";
-        if (context) context.font = size + "px " + style.fontFamily;
-        if (!context || context.measureText(brand).width <= width) break;
-      }
-      element.textContent = shorten(name, word => context ? context.measureText(word).width <= width : word.length <= 8);
-    }
-  }
-  fitLabels();
-  observer = new ResizeObserver(fitLabels);
-  observer.observe(stage);
-  void document.fonts?.ready.then(fitLabels);
+  setTimeout(() => { if (!keyReady) finish(); }, 6000);
   dialog.querySelector<HTMLElement>(".key")?.focus({ preventScroll: true });
 }
 
@@ -216,26 +200,28 @@ const css = `
 .svx-meter-fill{display:block;height:100%;background:#C9A46A}
 .flight-links .svx-guide-button{display:block;flex:0 0 100%;width:100%;text-align:center;min-height:44px;padding:13px 12px;border-radius:7px;font:600 14px system-ui;background:transparent;color:#edc99c;border:1px solid #95704e;cursor:pointer}
 dialog.svx-reveal[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;transform:none;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden}
-.svx-reveal-rail{display:flex;align-items:center;justify-content:flex-end;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px;z-index:1}
+.svx-reveal-rail{display:flex;align-items:center;justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px 18px;z-index:1}
 .svx-reveal-rail button{min-width:64px}
-.svx-hint{margin:0!important;padding:8px 16px max(10px,env(safe-area-inset-bottom));text-align:center;background:#231912;font-size:.9rem;line-height:1.3}
-.svx-reveal .svx-stage{width:min(100%,52rem);margin-inline:auto;min-height:0}
-.svx-stage{position:relative;perspective:900px}
-.svx-doors{display:grid;grid-template-columns:1fr 1fr;height:100%}
+.svx-place{font:400 1.35rem/1 "Libre Caslon Display",Georgia,serif;color:#d8b98a}
+.svx-hint{margin:0!important;padding:12px 16px max(14px,env(safe-area-inset-bottom));text-align:center;font-size:.95rem;line-height:1.35;color:#d9cfbd}
+.svx-reveal .svx-stage{position:relative;width:min(100%,31rem);margin-inline:auto;min-height:0;overflow:hidden}
 .svx [hidden]{display:none}
-.svx-door{background:#231912;border:4px solid #533b25;display:grid;grid-template-rows:repeat(4,minmax(0,1fr))}
-.svx-door.left{transform-origin:left}.svx-door.right{transform-origin:right}
-.svx-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:4px;border-bottom:4px solid #533b25;padding:2px}
-.svx .svx-bottle{position:relative;align-self:end;height:94%;max-height:110px;min-height:44px;width:92%;margin:0 auto;padding:0;background:none;border:0;display:grid;justify-items:center;align-items:end;min-width:0;transform-origin:bottom;isolation:isolate}
-.svx-cap,.svx-neck,.svx-bottle-body{position:absolute}
-.svx-cap{top:0;left:36%;width:28%;height:11%;background:#c9a46a;border:1px solid #6e4f32;z-index:2}
-.svx-neck{top:8%;left:39%;width:22%;height:27%;background:#805537;border:1px solid #ae8151;z-index:1}
-.svx-bottle-body{inset:27% 2% 0;background:#614128;border:1px solid #ae8151;border-radius:22% 22% 8% 8%;z-index:1}
-.svx-label{position:relative;z-index:2;align-self:end;margin-bottom:6%;background:#ede2cb;color:#20160f;font-size:.66rem;line-height:1.05;padding:2px 3px;width:94%;text-align:center;overflow-wrap:normal;word-break:normal}
-.svx .key .svx-bottle-body{box-shadow:0 0 13px 2px #c9a46a}
-.svx-welcome{height:100%;display:grid;align-content:center;justify-items:start;padding:1.25rem}
-.svx-open .key{transform:rotateX(-35deg);transition:transform .32s}
-.svx-open .left{transform:rotateY(-95deg);transition:transform .95s .4s}
-.svx-open .right{transform:rotateY(95deg);transition:transform .95s .4s}
-@media(prefers-reduced-motion:reduce){.svx *{transition:none!important}}
+/* #182520 matches the photo backdrop, and "lighten" hides what's left of each photo's edge. */
+.svx-bookcase{position:absolute;inset:0;isolation:isolate;background:#182520;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));min-width:0}
+.svx-shelf{display:flex;align-items:flex-end;padding:7px 3px 0;border-bottom:5px solid #6b4a2b;min-height:0;min-width:0}
+/* Each bottle takes room by its own shape (set when its photo loads), so they stand shoulder to shoulder. */
+.svx .svx-bottle{position:relative;flex:.38 1 0;min-width:0;min-height:44px;height:100%;padding:0;margin:0;background:none;border:0}
+.svx-bottle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;mix-blend-mode:lighten;opacity:0;transition:opacity .5s;pointer-events:none}
+.svx-bottle img.ready{opacity:1}
+/* The glow fades on its own layer: a filter or opacity on the bottle itself would cut its blend with the shelf. */
+.svx .key::before{content:"";position:absolute;z-index:-1;inset:-6% -28% -2%;background:radial-gradient(closest-side,#f0b45c,#c9822f90 52%,#c9822f00);animation:svx-glow 1.8s ease-in-out infinite alternate}
+.svx .key:focus{outline:none}
+.svx-tabbed .key:focus-visible{outline:2px solid #f0c98a;outline-offset:-3px}
+@keyframes svx-glow{from{opacity:.55}to{opacity:1}}
+.svx-welcome{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;text-align:center;gap:14px;padding:1.5rem}
+.svx-welcome [tabindex="-1"]:focus{outline:none}
+.svx-bookcase{transition:transform 1.15s cubic-bezier(.7,0,.25,1) .2s}
+.svx-open .svx-bookcase{transform:translateX(-101%)}
+@media(prefers-reduced-motion:reduce){.svx *{transition:none!important;animation:none!important}
+.svx .key::before{animation:none}}
 `;

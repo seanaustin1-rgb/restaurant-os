@@ -4,12 +4,13 @@ const h = vi.hoisted(() => ({
   findMany: vi.fn(),
   cookieGet: vi.fn(),
   config: vi.fn(),
+  photos: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     moduleConfig: { findUnique: h.config },
-    vaultFrontPhoto: { findMany: async () => [] },
+    vaultFrontPhoto: { findMany: h.photos },
     venueSpirit: {
       findMany: h.findMany,
     },
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "");
   vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "false");
   h.findMany.mockResolvedValue([]);
+  h.photos.mockResolvedValue([]);
   h.cookieGet.mockReturnValue(undefined);
 });
 
@@ -109,11 +111,16 @@ it("offers the reveal on a verified day-code landing without needing visit accou
   h.cookieGet.mockImplementation(name => name === "sv_day" ? { value: todayCode() }
     : name === "sv_reveal_entry" ? { value: "1" } : undefined);
   h.config.mockResolvedValue({ settings: { spiritVault: { featuredSlug: "feature" } } });
-  h.findMany.mockResolvedValueOnce([{ id: "1", slug: "feature", recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED",
-    definition: { slug: "feature", brand: "Feature", displayName: "Featured Rye", category: "Rye" }, offers: [] }]);
+  const slugs = ["feature", ...Array.from({ length: 23 }, (_, i) => "b" + i), "no-photo"];
+  h.findMany.mockResolvedValue(slugs.map(slug => ({ id: slug, slug, recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED",
+    definition: { slug, brand: slug, displayName: "Rye " + slug, category: "Rye" }, offers: [] })));
+  h.photos.mockResolvedValue(slugs.slice(0, 24).map(slug => ({ venueSpiritId: slug, version: "photo-" + slug })));
   const { GET } = await import("./route");
   const response = await GET(new Request("https://example.test/vault"));
-  expect(await response.text()).toContain('[{"slug":"feature","name":"Featured Rye"}],"feature"');
+  const html = await response.text();
+  expect(html).toContain('{"slug":"feature","name":"Rye feature","photo":"photo-feature"}');
+  expect(html).toContain('],"feature","rest_demo:');
+  expect(html).not.toContain('"slug":"no-photo","name":"Rye no-photo","photo"');
   expect(h.config).toHaveBeenCalledWith(expect.objectContaining({ where: {
     restaurantId_moduleKey: { restaurantId: "rest_demo", moduleKey: "spiritVault" },
   } }));

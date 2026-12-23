@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chooseKey, whiskeyFirst, readVaultExperience, REVEAL_COOKIE, type GuideBottle } from "@/lib/spirit-vault/guest-experience";
+import { pickShelf, readVaultExperience, REVEAL_COOKIE, type GuideBottle, type ShelfBottle } from "@/lib/spirit-vault/guest-experience";
 import { guestExperienceHtml } from "@/lib/spirit-vault/guest-experience-html";
 import { bottleFromListing } from "@/lib/spirit-vault/flight-bottle";
 import { venueDateKey } from "@/lib/spirit-vault/day-code";
@@ -110,7 +110,7 @@ export async function GET(req: Request) {
     return bottle ? [{ slug: bottle.slug, name: bottle.name, category: bottle.category, flavor: bottle.flavor,
       available: true, recordStatus: listing.recordStatus, publicationStatus: listing.publicationStatus }] : [];
   });
-  let shelfBottles: { slug: string; name: string }[] = [];
+  let shelfBottles: ShelfBottle[] = [];
   let key: string | undefined;
   if (reveal && listings.length) {
     const config = await prisma.moduleConfig.findUnique({
@@ -118,13 +118,12 @@ export async function GET(req: Request) {
       select: { settings: true },
     }).catch(() => null);
     const settings = readVaultExperience(config?.settings);
-    const choices = whiskeyFirst(listings.map(listing => ({ slug: listing.slug, category: listing.definition.category,
-      name: String(listingToVaultRecord(listing).name) })));
-    const chosen = chooseKey(choices, settings.featuredSlug, settings.allocatedSlugs);
-    key = chosen?.slug;
-    const shelf = choices.slice(0, 16);
-    if (chosen && !shelf.includes(chosen)) shelf.splice(15, 1, chosen);
-    shelfBottles = shelf.map(({ slug, name }) => ({ slug, name }));
+    const photographed = listings.flatMap(listing => {
+      const photo = versions.get(listing.id)?.version;
+      return photo ? [{ slug: listing.slug, category: listing.definition.category, photo,
+        name: String(listingToVaultRecord(listing).name) }] : [];
+    });
+    ({ shelf: shelfBottles, key } = pickShelf(photographed, settings.featuredSlug, settings.allocatedSlugs));
   }
   html = html.replace("</body>", () => guestExperienceHtml(guide, shelfBottles, key,
     visit ? "visit:" + VAULT_RESTAURANT_ID + ":" + visit.expiresAt.toISOString() : VAULT_RESTAURANT_ID + ":" + venueDateKey()) + "</body>");

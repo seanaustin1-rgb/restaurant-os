@@ -11,6 +11,7 @@ import {
   todayCode,
   vaultTenantId,
   venueDateKey,
+  venueServiceDayStart,
 } from "./day-code";
 
 const ORIG = { ...process.env };
@@ -19,6 +20,7 @@ beforeEach(() => {
   process.env.SPIRIT_VAULT_DAY_SECRET = "test-secret-abc";
   process.env.SPIRIT_VAULT_RESTAURANT_ID = "rest-1";
   process.env.SPIRIT_VAULT_TZ = "America/New_York";
+  delete process.env.SPIRIT_VAULT_DAY_ROLLOVER_HOUR;
   delete process.env.NEXT_PUBLIC_APP_URL;
 });
 afterEach(() => {
@@ -184,4 +186,22 @@ it.each([
   ["2026-12-23T09:00:00Z", "2026-12-23"],
 ])("uses the 4 am service-day boundary at %s", (instant, date) => {
   expect(venueDateKey(new Date(instant), "America/New_York")).toBe(date);
+});
+
+it("starts a repeated cutoff at its first occurrence without rolling back the service date", () => {
+  process.env.SPIRIT_VAULT_DAY_ROLLOVER_HOUR = "2";
+  const tz = "Europe/Berlin";
+  expect(venueServiceDayStart("2026-10-25", tz).toISOString()).toBe("2026-10-25T00:00:00.000Z");
+  expect(venueDateKey(new Date("2026-10-24T23:59:59Z"), tz)).toBe("2026-10-24");
+  expect(venueDateKey(new Date("2026-10-25T00:30:00Z"), tz)).toBe("2026-10-25");
+  expect(venueDateKey(new Date("2026-10-25T01:30:00Z"), tz)).toBe("2026-10-25");
+  expect(secondsUntilVenueMidnight(new Date("2026-10-24T23:59:59Z"), tz)).toBe(1);
+});
+
+it("shifts a missing cutoff forward and uses the same instant for the service date", () => {
+  process.env.SPIRIT_VAULT_DAY_ROLLOVER_HOUR = "2";
+  const tz = "America/New_York";
+  expect(venueServiceDayStart("2026-03-08", tz).toISOString()).toBe("2026-03-08T07:00:00.000Z");
+  expect(venueDateKey(new Date("2026-03-08T06:59:59Z"), tz)).toBe("2026-03-07");
+  expect(venueDateKey(new Date("2026-03-08T07:00:00Z"), tz)).toBe("2026-03-08");
 });

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ settings: vi.fn(), cookie: vi.fn(), find: vi.fn(), create: vi.fn(), profile: vi.fn(), visit: vi.fn(), bottles: vi.fn(), update: vi.fn(), transaction: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: () => ({ get: h.cookie }) }));

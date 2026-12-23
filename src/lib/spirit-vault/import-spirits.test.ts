@@ -236,7 +236,7 @@ describe("executeImport — dry-run projection", () => {
     expect(report.definitions).toEqual({ inserted: 280, updated: 0, skipped: 0 });
     expect(report.venueListings).toEqual({ inserted: 280, updated: 0, skipped: 0 });
     expect(report.offers).toEqual({ inserted: 280, updated: 0, skipped: 0 });
-    expect(report.priceObservations).toEqual({ inserted: 275, skipped: 5 }); // 4 held drafts still have no menu price
+    expect(report.priceObservations).toEqual({ inserted: 276, skipped: 4 }); // 4 held drafts still have no menu price
 
     // …but nothing was actually written.
     expect(db.definitions).toHaveLength(0);
@@ -280,9 +280,9 @@ describe("executeImport — apply then idempotent rerun", () => {
     expect(first.definitions.inserted).toBe(280);
     expect(first.venueListings.inserted).toBe(280);
     expect(first.offers.inserted).toBe(280);
-    // The 271 priced records each seed one observation; the 4 unpriced held drafts are skipped.
-    expect(first.priceObservations.inserted).toBe(275);
-    expect(first.priceObservations.skipped).toBe(5);
+    // The 276 priced records each seed one observation; the 4 unpriced held drafts are skipped.
+    expect(first.priceObservations.inserted).toBe(276);
+    expect(first.priceObservations.skipped).toBe(4);
 
     expect(db.definitions).toHaveLength(280);
     expect(db.venues).toHaveLength(280);

@@ -87,8 +87,10 @@ Two Mailchimp features, used together:
    those facts only, with suggested interest groups (Auger, Echo's Reserve, Maker's House).
    Sean or the marketing manager gives it a quick look, tweaks if needed, and approves.
    Nothing sends without that approval. It sends as a Mailchimp campaign. Cadence (Sean, Dec 23): a short
-   weekly edition (this week's arrivals, feature pour, events), plus a longer monthly
-   edition with the month-ahead view (calendar, new releases, flight nights, stories).
+   weekly edition for new releases: new beers (Auger and guest taps), new wines, new
+   spirits, and any spirit in a short-term spotlight. Plus a longer monthly edition:
+   the month in review ("what you may have missed"), what's coming next quarter, and
+   upcoming opportunities (events, private dining, tickets).
 5. **Results in dollars.** Toast can't tie dine-in sales to a guest, so start at the
    venue level: for each slow-night send, compare that night's earned sales with its
    forecast (#218). Guest-level holdout results wait until there's a reliable identity

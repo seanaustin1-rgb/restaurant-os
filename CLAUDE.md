@@ -71,6 +71,8 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 
 ## Spirit Vault (Echo's Reserve at Stone Grille)
 
+Read the [Echo Phase 0 handoff](docs/spirit-vault/ECHO-PHASE-0.md) before starting Vault work. It assigns catalog review to Claude and integration to Codex.
+
 ### Where it lives
 
 - **Source data:** `docs/spirit-vault/spirit-vault-data.js`. **Guest page engine:**

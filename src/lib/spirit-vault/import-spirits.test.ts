@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { SpiritLifecycleStatus } from "@prisma/client";
+import { Prisma, type SpiritLifecycleStatus } from "@prisma/client";
 import { loadGuestRecords } from "./load-guest-records";
 import type {
   SpiritDefinitionRow,
@@ -8,6 +8,9 @@ import type {
 } from "./transform";
 import {
   planImport,
+  definitionData,
+  shouldFillCurated,
+  parseExpectedImportChanges,
   executeImport,
   createPrismaSpiritStore,
   SPIRIT_IMPORT_TRANSACTION_MAX_WAIT_MS,
@@ -38,6 +41,7 @@ describe("createPrismaSpiritStore", () => {
     expect(receivedOptions).toEqual({
       timeout: SPIRIT_IMPORT_TRANSACTION_TIMEOUT_MS,
       maxWait: SPIRIT_IMPORT_TRANSACTION_MAX_WAIT_MS,
+      isolationLevel: "Serializable",
     });
   });
 });
@@ -47,10 +51,10 @@ describe("createPrismaSpiritStore", () => {
 // Mirrors the Prisma adapter's find/create/update semantics and the composite
 // tenant scoping, so idempotency / isolation / rollback are provable in-process.
 
-interface FakeDefinition extends StoredDefinition {
+interface FakeDefinition extends Omit<StoredDefinition, "values"> {
   row: SpiritDefinitionRow;
 }
-interface FakeVenue extends StoredVenueSpirit {
+interface FakeVenue extends Omit<StoredVenueSpirit, "whyWeCarry" | "seanShort" | "notes"> {
   spiritDefinitionId: string;
   row: VenueSpiritRow;
 }
@@ -91,9 +95,10 @@ interface FakeOptions {
 }
 
 function createInMemoryStore(db: FakeDb, opts: FakeOptions = {}) {
-  let seq = 0;
+  let seq = db.definitions.length + db.venues.length + db.pours.length;
   const id = (p: string) => `${p}_${++seq}`;
 
+  const venueSnapshot = (v: FakeVenue) => ({ ...v, whyWeCarry: v.row.whyWeCarry, seanShort: v.row.seanShort, notes: v.row.notes });
   function txStore(state: FakeDb): SpiritImportTxStore {
     let createdDefs = 0;
     return {
@@ -103,33 +108,33 @@ function createInMemoryStore(db: FakeDb, opts: FakeOptions = {}) {
           : true;
       },
       async findDefinitionBySlug(slug) {
-        return state.definitions.find((d) => d.slug === slug) ?? null;
+        const d = state.definitions.find(d => d.slug === slug);
+        return d ? { ...d, values: Object.fromEntries(Object.entries(definitionData(d.row)).map(([k, v]) => [k, v === Prisma.DbNull ? null : v])) } : null;
       },
       async createDefinition(row) {
         if (opts.failAfterDefinitions != null && createdDefs >= opts.failAfterDefinitions) {
           throw new Error("injected failure (createDefinition)");
         }
         createdDefs++;
-        const rec: FakeDefinition = { id: id("def"), slug: row.slug, row };
+        const rec: FakeDefinition = { id: id("def"), slug: row.slug, row: structuredClone(row) };
         state.definitions.push(rec);
-        return { id: rec.id, slug: rec.slug };
+        return { id: rec.id, slug: rec.slug, values: {} };
       },
       async updateDefinition(defId, row) {
         const d = state.definitions.find((x) => x.id === defId);
         if (!d) throw new Error("updateDefinition: not found");
-        d.row = mergeDefinitionCurated(d.row, row); // never null curated editorial
+        d.row = { ...d.row, ...Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v === Prisma.DbNull ? null : v])) };
       },
 
       async findVenueSpirit(restaurantId, slug) {
-        return (
-          state.venues.find((v) => v.restaurantId === restaurantId && v.slug === slug) ?? null
-        );
+        const v = state.venues.find(v => v.restaurantId === restaurantId && v.slug === slug);
+        return v ? venueSnapshot(v) : null;
       },
       async findVenueSpiritByDefinition(restaurantId, spiritDefinitionId) {
         const v = state.venues.find(
           (x) => x.restaurantId === restaurantId && x.spiritDefinitionId === spiritDefinitionId,
         );
-        return v ? { id: v.id, restaurantId: v.restaurantId, slug: v.slug } : null;
+        return v ? venueSnapshot(v) : null;
       },
       async createVenueSpirit(restaurantId, spiritDefinitionId, row) {
         const rec: FakeVenue = {
@@ -137,34 +142,21 @@ function createInMemoryStore(db: FakeDb, opts: FakeOptions = {}) {
           restaurantId,
           slug: row.slug,
           spiritDefinitionId,
-          row,
+          row: structuredClone(row),
         };
         state.venues.push(rec);
-        return { id: rec.id, restaurantId, slug: rec.slug };
+        return venueSnapshot(rec);
       },
-      async updateVenueSpirit(venueId, spiritDefinitionId, row) {
-        const v = state.venues.find((x) => x.id === venueId);
+      async updateVenueSpirit(existing, spiritDefinitionId, row) {
+        const v = state.venues.find((x) => x.id === existing.id);
         if (!v) throw new Error("updateVenueSpirit: not found");
         v.row = mergeVenueCurated(v.row, row); // preserve curated venue-authored content
         v.slug = row.slug; // reconcile slug to the incoming slug (definition-match)
         v.spiritDefinitionId = spiritDefinitionId; // correct the definition FK
       },
 
-      async findOffer(restaurantId, venueSpiritId, toastItemGuid) {
-        if (toastItemGuid) {
-          const byGuid = state.pours.find(
-            (p) => p.restaurantId === restaurantId && p.toastItemGuid === toastItemGuid,
-          );
-          if (byGuid) return byGuid;
-        }
-        return (
-          state.pours.find(
-            (p) =>
-              p.restaurantId === restaurantId &&
-              p.venueSpiritId === venueSpiritId &&
-              p.isPrimary,
-          ) ?? null
-        );
+      async findOffer(restaurantId, toastItemGuid) {
+        return state.pours.find(p => p.restaurantId === restaurantId && p.toastItemGuid === toastItemGuid) ?? null;
       },
       async createPour(restaurantId, venueSpiritId, row) {
         const rec: FakePour = {
@@ -173,49 +165,10 @@ function createInMemoryStore(db: FakeDb, opts: FakeOptions = {}) {
           venueSpiritId,
           isPrimary: row.isPrimary,
           toastItemGuid: row.toastItemGuid,
-          row,
+          row: structuredClone(row),
         };
         state.pours.push(rec);
         return { id: rec.id, restaurantId, venueSpiritId, isPrimary: rec.isPrimary };
-      },
-      async updatePour(pourId, _restaurantId, venueSpiritId, row) {
-        const p = state.pours.find((x) => x.id === pourId);
-        if (!p) throw new Error("updatePour: not found");
-        p.row = row;
-        p.toastItemGuid = row.toastItemGuid;
-        p.venueSpiritId = venueSpiritId; // re-parent a moved Toast-GUID match
-      },
-      async demoteOtherPrimaries(restaurantId, venueSpiritId, keepPourId) {
-        let count = 0;
-        for (const p of state.pours) {
-          if (
-            p.restaurantId === restaurantId &&
-            p.venueSpiritId === venueSpiritId &&
-            p.isPrimary &&
-            p.id !== keepPourId
-          ) {
-            p.isPrimary = false;
-            count++;
-          }
-        }
-        return count;
-      },
-
-      async describeSourceListing(restaurantId, venueSpiritId) {
-        const v = state.venues.find(
-          (x) => x.restaurantId === restaurantId && x.id === venueSpiritId,
-        );
-        if (!v) return null;
-        const offerCount = state.pours.filter(
-          (p) => p.restaurantId === restaurantId && p.venueSpiritId === venueSpiritId,
-        ).length;
-        // Bare test rows may omit publicationStatus → treat as unpublished (DRAFT).
-        const status = (v.row as Partial<VenueSpiritRow>).publicationStatus ?? "DRAFT";
-        return { slug: v.slug, publicationStatus: status, offerCount };
-      },
-
-      async countObservations(offerId) {
-        return state.observations.filter((o) => o.offerId === offerId).length;
       },
       async createObservation(restaurantId, offerId) {
         state.observations.push({ restaurantId, offerId });
@@ -242,34 +195,17 @@ function createInMemoryStore(db: FakeDb, opts: FakeOptions = {}) {
   return store;
 }
 
-// Mirror the Prisma adapter's curated-preservation semantics: on UPDATE, an
-// incoming null/blank never overwrites an existing curated value.
-function keep(incoming: string | null | undefined, existing: string | null | undefined): string | null {
-  return incoming != null && incoming !== "" ? incoming : existing ?? null;
-}
-
 function mergeVenueCurated(existing: VenueSpiritRow, incoming: VenueSpiritRow): VenueSpiritRow {
-  return {
-    ...incoming,
-    whyWeCarry: keep(incoming.whyWeCarry, existing?.whyWeCarry),
-    seanShort: keep(incoming.seanShort, existing?.seanShort),
-    notes: keep(incoming.notes, existing?.notes),
-    overrides: incoming.overrides != null ? incoming.overrides : existing?.overrides ?? null,
-  };
+  const next = { ...existing, slug: incoming.slug };
+  for (const field of ["whyWeCarry", "seanShort", "notes"] as const) {
+    if (shouldFillCurated(existing[field], incoming[field])) next[field] = incoming[field];
+  }
+  return next;
 }
 
-function mergeDefinitionCurated(
-  existing: SpiritDefinitionRow,
-  incoming: SpiritDefinitionRow,
-): SpiritDefinitionRow {
-  return {
-    ...incoming,
-    whyShort: keep(incoming.whyShort, existing?.whyShort),
-    why: keep(incoming.why, existing?.why),
-    history: keep(incoming.history, existing?.history),
-    knowledgeReviewedBy: keep(incoming.knowledgeReviewedBy, existing?.knowledgeReviewedBy),
-    knowledgeReviewedAt: keep(incoming.knowledgeReviewedAt, existing?.knowledgeReviewedAt),
-  };
+async function applyPlan(store: SpiritImportStore, plan: ReturnType<typeof planImport>, opts: { restaurantId: string; apply: true }) {
+  const preview = await executeImport(store, plan, { restaurantId: opts.restaurantId });
+  return executeImport(store, plan, { ...opts, expectedChanges: preview.changes });
 }
 
 const ECHO = "echo-reserve-restaurant-id";
@@ -309,10 +245,10 @@ describe("executeImport — dry-run projection", () => {
     expect(db.observations).toHaveLength(0);
   });
 
-  it("previews would-update after a prior apply, still writing nothing", async () => {
+  it("previews no changes after a prior apply, still writing nothing", async () => {
     const db = emptyDb();
     const store = createInMemoryStore(db);
-    await executeImport(store, PLAN, { restaurantId: ECHO, apply: true });
+    await applyPlan(store, PLAN, { restaurantId: ECHO, apply: true });
 
     const before = {
       d: db.definitions.length,
@@ -323,8 +259,8 @@ describe("executeImport — dry-run projection", () => {
     const dry = await executeImport(store, PLAN, { restaurantId: ECHO }); // dry-run
 
     expect(dry.dryRun).toBe(true);
-    expect(dry.definitions).toMatchObject({ inserted: 0, updated: 275 });
-    expect(dry.offers).toMatchObject({ inserted: 0, updated: 275 });
+    expect(dry.definitions).toMatchObject({ inserted: 0, updated: 0 });
+    expect(dry.offers).toMatchObject({ inserted: 0, updated: 0 });
     expect(dry.priceObservations).toEqual({ inserted: 0, skipped: 275 });
     // No row counts changed by the projection.
     expect(db.definitions).toHaveLength(before.d);
@@ -335,11 +271,11 @@ describe("executeImport — dry-run projection", () => {
 });
 
 describe("executeImport — apply then idempotent rerun", () => {
-  it("first run inserts everything; second run updates in place with no duplicates", async () => {
+  it("first run inserts everything; second run performs no writes", async () => {
     const db = emptyDb();
     const store = createInMemoryStore(db);
 
-    const first = await executeImport(store, PLAN, { restaurantId: ECHO, apply: true });
+    const first = await applyPlan(store, PLAN, { restaurantId: ECHO, apply: true });
     expect(first.dryRun).toBe(false);
     expect(first.definitions.inserted).toBe(275);
     expect(first.venueListings.inserted).toBe(275);
@@ -353,10 +289,11 @@ describe("executeImport — apply then idempotent rerun", () => {
     expect(db.pours).toHaveLength(275);
     expect(db.observations).toHaveLength(271);
 
-    const second = await executeImport(store, PLAN, { restaurantId: ECHO, apply: true });
-    expect(second.definitions).toMatchObject({ inserted: 0, updated: 275 });
-    expect(second.venueListings).toMatchObject({ inserted: 0, updated: 275 });
-    expect(second.offers).toMatchObject({ inserted: 0, updated: 275 });
+    const second = await applyPlan(store, PLAN, { restaurantId: ECHO, apply: true });
+    expect(second.changes).toEqual({ new: 0, touched: 0 });
+    expect(second.definitions).toMatchObject({ inserted: 0, updated: 0 });
+    expect(second.venueListings).toMatchObject({ inserted: 0, updated: 0 });
+    expect(second.offers).toMatchObject({ inserted: 0, updated: 0 });
     // The first observation is never re-seeded.
     expect(second.priceObservations.inserted).toBe(0);
     expect(second.priceObservations.skipped).toBe(275);
@@ -374,11 +311,11 @@ describe("executeImport — tenant isolation", () => {
     const db = emptyDb();
     const store = createInMemoryStore(db);
 
-    await executeImport(store, PLAN, { restaurantId: "tenant-a", apply: true });
-    const secondTenant = await executeImport(store, PLAN, { restaurantId: "tenant-b", apply: true });
+    await applyPlan(store, PLAN, { restaurantId: "tenant-a", apply: true });
+    const secondTenant = await applyPlan(store, PLAN, { restaurantId: "tenant-b", apply: true });
 
     // Shared knowledge: tenant B reuses (updates) A's definitions, adds none.
-    expect(secondTenant.definitions).toMatchObject({ inserted: 0, updated: 275 });
+    expect(secondTenant.definitions).toMatchObject({ inserted: 0, updated: 0 });
     expect(db.definitions).toHaveLength(275);
 
     // Tenant-scoped: B gets its own 275 listings + pours; A's stay intact.
@@ -421,44 +358,6 @@ function singleUnitPlan(slug: string, guid: string | null) {
   };
 }
 
-describe("executeImport — re-parents a moved Toast-GUID pour", () => {
-  it("moves a GUID-matched pour to the imported listing instead of orphaning it", async () => {
-    const db = emptyDb();
-    // Pre-existing state: definition D, listing A, and a pour with guid G under A.
-    db.definitions.push({ id: "def-1", slug: "listing-a-def", row: {} as SpiritDefinitionRow });
-    db.venues.push({
-      id: "venue-A",
-      restaurantId: ECHO,
-      slug: "listing-a",
-      spiritDefinitionId: "def-1",
-      row: {} as VenueSpiritRow,
-    });
-    db.pours.push({
-      id: "pour-G",
-      restaurantId: ECHO,
-      venueSpiritId: "venue-A",
-      isPrimary: true,
-      toastItemGuid: "GUID-G",
-      row: {} as SpiritPourRow,
-    });
-
-    const store = createInMemoryStore(db);
-    // Import a DIFFERENT listing (listing-b) whose primary offer carries guid G.
-    await executeImport(store, singleUnitPlan("listing-b", "GUID-G"), {
-      restaurantId: ECHO,
-      apply: true,
-    });
-
-    const newListing = db.venues.find((v) => v.slug === "listing-b")!;
-    expect(newListing).toBeDefined();
-    // The single pour was re-parented to the imported listing — not left on A,
-    // and no duplicate pour was created.
-    const pour = db.pours.find((p) => p.toastItemGuid === "GUID-G")!;
-    expect(db.pours).toHaveLength(1);
-    expect(pour.venueSpiritId).toBe(newListing.id);
-  });
-});
-
 describe("executeImport — skipped counts distinct records", () => {
   it("counts one dropped duplicate record once, not per diagnostic", async () => {
     const db = emptyDb();
@@ -475,65 +374,12 @@ describe("executeImport — skipped counts distinct records", () => {
       duplicateRecords: 1,
       totals: { records: 2, published: 2, writable: 1 },
     };
-    const report = await executeImport(store, plan, { restaurantId: ECHO, apply: true });
+    const report = await executeImport(store, plan, { restaurantId: ECHO });
     // Three diagnostics, but exactly ONE skipped record.
     expect(report.definitions.skipped).toBe(1);
     expect(report.venueListings.skipped).toBe(1);
     expect(report.offers.skipped).toBe(1);
     expect(report.duplicateKeys).toHaveLength(3);
-  });
-});
-
-describe("executeImport — reconciles the destination primary on re-parent", () => {
-  it("demotes the destination's existing primary so exactly one remains", async () => {
-    const db = emptyDb();
-    db.definitions.push({ id: "def-1", slug: "recon-def", row: {} as SpiritDefinitionRow });
-    // Destination listing D already carries its own primary P1 (no Toast GUID).
-    db.venues.push({
-      id: "venue-D",
-      restaurantId: ECHO,
-      slug: "recon",
-      spiritDefinitionId: "def-1",
-      row: {} as VenueSpiritRow,
-    });
-    db.pours.push({
-      id: "pour-P1",
-      restaurantId: ECHO,
-      venueSpiritId: "venue-D",
-      isPrimary: true,
-      toastItemGuid: null,
-      row: {} as SpiritPourRow,
-    });
-    // A GUID pour P2 lives under a DIFFERENT listing A.
-    db.venues.push({
-      id: "venue-A",
-      restaurantId: ECHO,
-      slug: "other",
-      spiritDefinitionId: "def-1",
-      row: {} as VenueSpiritRow,
-    });
-    db.pours.push({
-      id: "pour-P2",
-      restaurantId: ECHO,
-      venueSpiritId: "venue-A",
-      isPrimary: true,
-      toastItemGuid: "GUID-G",
-      row: {} as SpiritPourRow,
-    });
-
-    const store = createInMemoryStore(db);
-    // Importing listing "recon" with guid G re-parents P2 into D.
-    await executeImport(store, singleUnitPlan("recon", "GUID-G"), {
-      restaurantId: ECHO,
-      apply: true,
-    });
-
-    const primariesUnderD = db.pours.filter((p) => p.venueSpiritId === "venue-D" && p.isPrimary);
-    expect(primariesUnderD).toHaveLength(1); // exactly one primary
-    expect(primariesUnderD[0].id).toBe("pour-P2"); // the imported GUID offer wins
-    const p1 = db.pours.find((p) => p.id === "pour-P1")!;
-    expect(p1.isPrimary).toBe(false); // the stale primary was demoted, not deleted
-    expect(p1.venueSpiritId).toBe("venue-D");
   });
 });
 
@@ -553,7 +399,7 @@ describe("executeImport — corrects the listing's definition FK", () => {
 
     const store = createInMemoryStore(db);
     // Unit slug "fk" → definition.slug "fk-def" (def-new).
-    await executeImport(store, singleUnitPlan("fk", "GUID-FK"), {
+    await applyPlan(store, singleUnitPlan("fk", "GUID-FK"), {
       restaurantId: ECHO,
       apply: true,
     });
@@ -662,7 +508,7 @@ describe("executeImport — VenueSpirit dual-identity reconciliation", () => {
 
     const store = createInMemoryStore(db);
     // Re-import the SAME definition (slug "shared-def") but under a NEW venue slug.
-    const report = await executeImport(
+    const report = await applyPlan(
       store,
       planOf(unitWith({ venueSlug: "new-slug", defSlug: "shared-def" })),
       { restaurantId: ECHO, apply: true },
@@ -726,7 +572,7 @@ describe("executeImport — VenueSpirit dual-identity reconciliation", () => {
     const report = await executeImport(
       store,
       planOf(unitWith({ venueSlug: "target-slug", defSlug: "shared-def" })),
-      { restaurantId: ECHO, apply: true },
+      { restaurantId: ECHO },
     );
 
     expect(report.conflicts).toHaveLength(1);
@@ -741,146 +587,8 @@ describe("executeImport — VenueSpirit dual-identity reconciliation", () => {
   });
 });
 
-describe("executeImport — orphaned-source-listing guard on GUID re-parent", () => {
-  it("rejects a move that would leave a PUBLISHED source listing with zero offers", async () => {
-    const db = emptyDb();
-    db.definitions.push({ id: "def-A", slug: "def-a", row: {} as SpiritDefinitionRow });
-    // Source listing A is PUBLISHED and its ONLY offer carries GUID-G.
-    db.venues.push({
-      id: "venue-A",
-      restaurantId: ECHO,
-      slug: "listing-a",
-      spiritDefinitionId: "def-A",
-      row: venueRow("listing-a", { publicationStatus: "PUBLISHED" }),
-    });
-    db.pours.push({
-      id: "pour-G",
-      restaurantId: ECHO,
-      venueSpiritId: "venue-A",
-      isPrimary: true,
-      toastItemGuid: "GUID-G",
-      row: {} as SpiritPourRow,
-    });
-
-    const store = createInMemoryStore(db);
-    // Import a DIFFERENT listing claiming GUID-G, with nothing restoring A.
-    const report = await executeImport(
-      store,
-      planOf(unitWith({ venueSlug: "listing-b", defSlug: "listing-b-def", guid: "GUID-G" })),
-      { restaurantId: ECHO, apply: true },
-    );
-
-    // The move was rejected and surfaced as a conflict.
-    expect(report.conflicts).toHaveLength(1);
-    expect(report.conflicts[0]).toMatchObject({
-      kind: "orphaned-source-listing",
-      sourceSlug: "listing-a",
-      toastItemGuid: "GUID-G",
-    });
-    expect(report.offers).toMatchObject({ inserted: 0, skipped: 1 });
-
-    // The pour stayed on A; A is NOT left published-with-zero-offers.
-    const pourG = db.pours.find((p) => p.toastItemGuid === "GUID-G")!;
-    expect(pourG.venueSpiritId).toBe("venue-A");
-    expect(db.pours).toHaveLength(1); // no duplicate pour created
-    const offersOnA = db.pours.filter((p) => p.venueSpiritId === "venue-A");
-    expect(offersOnA.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("leaves no new destination listing and no published zero-offer listing when a move is rejected", async () => {
-    const db = emptyDb();
-    db.definitions.push({ id: "def-A", slug: "def-a", row: {} as SpiritDefinitionRow });
-    // Source listing A is PUBLISHED and its ONLY offer carries GUID-G.
-    db.venues.push({
-      id: "venue-A",
-      restaurantId: ECHO,
-      slug: "listing-a",
-      spiritDefinitionId: "def-A",
-      row: venueRow("listing-a", { publicationStatus: "PUBLISHED" }),
-    });
-    db.pours.push({
-      id: "pour-G",
-      restaurantId: ECHO,
-      venueSpiritId: "venue-A",
-      isPrimary: true,
-      toastItemGuid: "GUID-G",
-      row: {} as SpiritPourRow,
-    });
-    const venuesBefore = db.venues.length;
-
-    const store = createInMemoryStore(db);
-    // Import a BRAND-NEW listing-b claiming GUID-G, with nothing restoring A. The
-    // imported unit is PUBLISHED — so if the guard ran after the listing write it
-    // would strand a published, zero-offer destination row.
-    const report = await executeImport(
-      store,
-      planOf(unitWith({ venueSlug: "listing-b", defSlug: "listing-b-def", guid: "GUID-G" })),
-      { restaurantId: ECHO, apply: true },
-    );
-
-    // The move was rejected and the WHOLE unit skipped (no listing write).
-    expect(report.conflicts).toHaveLength(1);
-    expect(report.conflicts[0]).toMatchObject({ kind: "orphaned-source-listing" });
-    expect(report.venueListings).toMatchObject({ inserted: 0, skipped: 1 });
-
-    // No new destination listing was created — the rejected move wrote nothing.
-    expect(db.venues.find((v) => v.slug === "listing-b")).toBeUndefined();
-    expect(db.venues).toHaveLength(venuesBefore);
-
-    // No PUBLISHED listing is left with zero offers (source A kept its pour; no
-    // empty destination was stranded).
-    const publishedWithNoOffers = db.venues.filter(
-      (v) =>
-        (v.row as Partial<VenueSpiritRow>).publicationStatus === "PUBLISHED" &&
-        db.pours.filter((p) => p.venueSpiritId === v.id).length === 0,
-    );
-    expect(publishedWithNoOffers).toEqual([]);
-  });
-
-  it("allows the move when the plan restores the source listing with its own priced offer", async () => {
-    const db = emptyDb();
-    db.definitions.push({ id: "def-A", slug: "def-a", row: {} as SpiritDefinitionRow });
-    db.venues.push({
-      id: "venue-A",
-      restaurantId: ECHO,
-      slug: "listing-a",
-      spiritDefinitionId: "def-A",
-      row: venueRow("listing-a", { publicationStatus: "PUBLISHED" }),
-    });
-    db.pours.push({
-      id: "pour-G",
-      restaurantId: ECHO,
-      venueSpiritId: "venue-A",
-      isPrimary: true,
-      toastItemGuid: "GUID-G",
-      row: {} as SpiritPourRow,
-    });
-
-    const store = createInMemoryStore(db);
-    // Destination claims GUID-G; a SECOND unit restores listing-a with its own
-    // priced primary offer (GUID-H), so the move is safe.
-    const report = await executeImport(
-      store,
-      planOf(
-        unitWith({ venueSlug: "listing-b", defSlug: "listing-b-def", guid: "GUID-G" }),
-        unitWith({ venueSlug: "listing-a", defSlug: "def-a", guid: "GUID-H" }),
-      ),
-      { restaurantId: ECHO, apply: true },
-    );
-
-    expect(report.conflicts).toEqual([]);
-    // GUID-G moved to the destination listing…
-    const dest = db.venues.find((v) => v.slug === "listing-b")!;
-    const pourG = db.pours.find((p) => p.toastItemGuid === "GUID-G")!;
-    expect(pourG.venueSpiritId).toBe(dest.id);
-    // …and A ends the run with its own offer — not orphaned.
-    const offersOnA = db.pours.filter((p) => p.venueSpiritId === "venue-A");
-    expect(offersOnA.length).toBeGreaterThanOrEqual(1);
-  });
-});
-
 describe("executeImport — preserves curated venue fields on update", () => {
-  it("keeps an existing whyWeCarry when the re-imported record's whyWeCarry is null", async () => {
+  it("keeps existing curated copy even when the source supplies replacement text", async () => {
     const db = emptyDb();
     db.definitions.push({ id: "def-1", slug: "cur-def", row: {} as SpiritDefinitionRow });
     db.venues.push({
@@ -892,13 +600,13 @@ describe("executeImport — preserves curated venue fields on update", () => {
     });
 
     const store = createInMemoryStore(db);
-    await executeImport(
+    await applyPlan(
       store,
-      planOf(unitWith({ venueSlug: "cur", defSlug: "cur-def", whyWeCarry: null })),
+      planOf(unitWith({ venueSlug: "cur", defSlug: "cur-def", whyWeCarry: "Source text" })),
       { restaurantId: ECHO, apply: true },
     );
 
-    // The curated value survives the null-payload re-import.
+    // The curated value survives a nonempty source replacement.
     expect(db.venues[0].row.whyWeCarry).toBe("Because Sean loves it");
   });
 });
@@ -910,7 +618,7 @@ describe("executeImport — failure rolls the whole import back", () => {
     const store = createInMemoryStore(db, { failAfterDefinitions: 50 });
 
     await expect(
-      executeImport(store, PLAN, { restaurantId: ECHO, apply: true }),
+      applyPlan(store, PLAN, { restaurantId: ECHO, apply: true }),
     ).rejects.toThrow(/injected failure/);
 
     // Nothing persisted — the partial writes were rolled back.
@@ -918,5 +626,107 @@ describe("executeImport — failure rolls the whole import back", () => {
     expect(db.venues).toHaveLength(0);
     expect(db.pours).toHaveLength(0);
     expect(db.observations).toHaveLength(0);
+  });
+});
+
+describe("second-import rules", () => {
+  it("creates new listings as draft even when the source is published", async () => {
+    const db = emptyDb();
+    const plan = singleUnitPlan("new", "new-guid");
+    await applyPlan(createInMemoryStore(db), plan, { restaurantId: ECHO, apply: true });
+    expect(db.venues[0].row).toMatchObject({ recordStatus: "PUBLISHED", publicationStatus: "DRAFT" });
+    expect(db.observations).toHaveLength(1);
+  });
+
+  it.each(["PUBLISHED", "DRAFT"] as const)("preserves admin %s status, overrides, and review metadata", async status => {
+    const db = emptyDb();
+    const store = createInMemoryStore(db);
+    const plan = singleUnitPlan("existing", "guided");
+    await applyPlan(store, plan, { restaurantId: ECHO, apply: true });
+    Object.assign(db.venues[0].row, { recordStatus: status, publicationStatus: status,
+      reviewedBy: "admin", reviewedAt: "2026-12-20", overrides: { why: "admin" } });
+    Object.assign(plan.writable[0].venueSpirit, { overrides: { why: "source" }, reviewedBy: "source", notes: "Fill me" });
+    const run = await applyPlan(store, plan, { restaurantId: ECHO, apply: true });
+    expect(run.changes).toEqual({ new: 0, touched: 1 });
+    expect(run.curatedFields).toBe(1);
+    expect(db.venues[0].row).toMatchObject({ recordStatus: status, publicationStatus: status, reviewedBy: "admin",
+      reviewedAt: "2026-12-20", overrides: { why: "admin" }, notes: "Fill me" });
+  });
+
+  it("never changes existing prices, GUID, primary, availability, or observations; missing listings stay untouched", async () => {
+    const db = emptyDb();
+    const store = createInMemoryStore(db);
+    await applyPlan(store, planOf(unitWith({ venueSlug: "a", defSlug: "a", guid: "a" }),
+      unitWith({ venueSlug: "absent", defSlug: "absent", guid: "absent" })), { restaurantId: ECHO, apply: true });
+    db.venues[1].row = { ...db.venues[1].row, publicationStatus: "PUBLISHED" };
+    db.pours[0].row = { ...db.pours[0].row, priceUsd: 45, toastItemGuid: "sync", isPrimary: false, availability: "Out of stock" };
+    db.pours[0].toastItemGuid = "sync";
+    db.pours[0].isPrimary = false;
+    db.observations = [];
+    const before = structuredClone(db);
+    const run = await applyPlan(store, planOf(unitWith({ venueSlug: "a", defSlug: "a", guid: "another", priceUsd: 4 })),
+      { restaurantId: ECHO, apply: true });
+    expect(run.existingPoursSkipped).toBe(1);
+    expect(run.changes).toEqual({ new: 0, touched: 0 });
+    expect(db).toEqual(before);
+  });
+
+  it("reports an owned Toast GUID as validation failure and refuses the entire apply before writes", async () => {
+    const db = emptyDb();
+    const store = createInMemoryStore(db);
+    await applyPlan(store, singleUnitPlan("owner", "taken"), { restaurantId: ECHO, apply: true });
+    const safe = unitWith({ venueSlug: "safe", defSlug: "safe", guid: "free" });
+    const collision = unitWith({ venueSlug: "collision", defSlug: "collision", guid: "taken" });
+    const plan = planOf(safe, collision);
+    const before = structuredClone(db);
+    const preview = await executeImport(store, plan, { restaurantId: ECHO });
+    expect(preview.validationFailures).toMatchObject([{ slug: "collision", errors: [{ field: "toastItemGuid" }] }]);
+    await expect(executeImport(store, plan, { restaurantId: ECHO, apply: true, expectedChanges: preview.changes }))
+      .rejects.toThrow(/Toast GUID taken/);
+    expect(db).toEqual(before);
+  });
+
+  it("updates objective facts and preserves existing shared editorial and review fields", async () => {
+    const db = emptyDb();
+    const store = createInMemoryStore(db);
+    const plan = singleUnitPlan("facts", null);
+    Object.assign(plan.writable[0].definition, { proofN: 90, whyShort: "Original", history: "Curated",
+      knowledgeReviewedAt: "2026-12-20", knowledgeReviewedBy: "admin" });
+    await applyPlan(store, plan, { restaurantId: ECHO, apply: true });
+    Object.assign(plan.writable[0].definition, { proofN: 100, whyShort: "Wrong", history: null,
+      knowledgeReviewedAt: null, knowledgeReviewedBy: null });
+    const report = await applyPlan(store, plan, { restaurantId: ECHO, apply: true });
+    expect(report.changes).toEqual({ new: 0, touched: 1 });
+    expect(db.definitions[0].row).toMatchObject({ proofN: 100, whyShort: "Original", history: "Curated",
+      knowledgeReviewedAt: "2026-12-20", knowledgeReviewedBy: "admin" });
+  });
+
+  it.each([undefined, { new: 0, touched: 0 }, { new: 1, touched: 1 }])("refuses missing or mismatched confirmation %j", async expectedChanges => {
+    const db = emptyDb();
+    await expect(executeImport(createInMemoryStore(db), singleUnitPlan("new", null),
+      { restaurantId: ECHO, apply: true, expectedChanges })).rejects.toThrow("--expect-changes=new:1,touched:0");
+    expect(db).toEqual(emptyDb());
+  });
+
+  it.each(["--expect", "--expect=1/0", "--expect=N/0", "--expect=0/0"])("refuses retired %s before it can authorize an empty database", flag => {
+    expect(() => parseExpectedImportChanges([flag, "--apply", "--expect-changes=new:0,touched:0"]))
+      .toThrow("Use --expect-changes=new:<N>,touched:<M>.");
+  });
+
+  it("stores whole years, so fractional ages in the file never read as changes", () => {
+    const fractional = PLAN.writable.filter(u => [u.definition.minYears, u.definition.maxYears]
+      .some(v => v != null && !Number.isInteger(v)));
+    expect(fractional.length).toBeGreaterThan(0);
+    for (const { definition } of fractional) {
+      const { minYears, maxYears } = definitionData(definition);
+      for (const v of [minYears, maxYears]) expect(v == null || Number.isInteger(v)).toBe(true);
+    }
+    const row = { ...fractional[0].definition, minYears: 0.17, maxYears: 6.5 };
+    expect(definitionData(row)).toMatchObject({ minYears: 0, maxYears: 6 });
+  });
+
+  it("accepts only a single correctly labeled confirmation", () => {
+    expect(parseExpectedImportChanges(["--expect-changes=new:3,touched:0"])).toEqual({ new: 3, touched: 0 });
+    expect(() => parseExpectedImportChanges(["--expect-changes=new:1,touched:0", "--expect-changes=new:0,touched:0"])).toThrow();
   });
 });

@@ -122,14 +122,14 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 ### Getting data into production
 
 - `scripts/import-spirit-vault.ts`: dry run first, then
-  `--apply --production --expect=<records>/<published> --confirm-target=<ref>` with
+  `--apply --production --expect-changes=new:<N>,touched:<M> --confirm-target=<ref>` with
   `SPIRIT_VAULT_PROD_TARGET` set. Run line is in the script header. Sean runs it.
 - Production's `DIRECT_URL` is the Supabase **session pooler** (port 5432); the
   transaction pooler (6543) is refused. After pulling, run `npm install` (its postinstall
   runs `prisma generate`) or `npx prisma generate`; a stale client fails the import.
 - Once a bottle is in the database, admin owns its publication status and venue
-  fields. Re-import rules for a second import are an open follow-up; settle them
-  before anyone runs one.
+  fields. Re-import rules and the dry-run confirmation workflow are in
+  `docs/spirit-vault/REIMPORT-RULES.md`.
 
 ### Guest content rules
 

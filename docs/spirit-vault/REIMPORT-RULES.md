@@ -28,7 +28,7 @@ anything admin or the Toast price sync owns on bottles already in the database.
    put back stale prices from the data file.
 2. **New listings take their status from the data file.** A new bottle marked
    PUBLISHED in the file would go live with no review.
-3. **`--expect` counts the whole file.** On a second import the numbers that matter are
+3. **The old `--expect` counts the whole file.** On a second import the numbers that matter are
    how many get inserted and how many existing listings get touched.
 
 ## Rules
@@ -58,10 +58,11 @@ Each NEW slug gets its own line, so Sean can see exactly what's being added.
 
 ## `--expect`
 
-Change to `--expect=<new>/<existingTouched>`: listings created, plus existing listings
-that would get any write (definition facts or curated fill). Apply refuses unless both
-match the dry run. The old `<records>/<published>` form is refused with a message
-giving the new form.
+Replace `--expect` with a new, labeled flag: `--expect-changes=new:<N>,touched:<M>`
+(listings created, plus existing listings that would get any write: definition facts or
+curated fill). Apply refuses unless both match the dry run. The old `--expect` flag is
+refused outright with a message giving the new form, so an old `N/0` confirmation can
+never pass by coincidence.
 
 ## Idempotency
 
@@ -77,7 +78,7 @@ a field is still empty. It must not write a price, a status or a pour.
 - New pour whose GUID belongs to another listing → validation failure, nothing written.
 - A bottle missing from the file is not modified or unpublished.
 - Second run on the same file: NEW 0, existing touched 0.
-- `--expect` new/touched mismatch refuses apply. The old form is refused with the hint.
+- `--expect-changes` new/touched mismatch refuses apply. Any `--expect` flag is refused with the hint, including `--expect=N/0` on an empty database.
 - Curated text Sean wrote in admin is never overwritten (exists, keep green).
 
 ## Out of scope

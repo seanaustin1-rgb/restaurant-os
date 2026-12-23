@@ -29,7 +29,7 @@ beforeEach(() => {
   });
   h.getUser.mockResolvedValue({
     primaryEmailAddressId: "email_1",
-    emailAddresses: [{ id: "email_1", emailAddress: "staff@example.com" }],
+    emailAddresses: [{ id: "email_1", emailAddress: "staff@example.com", verification: { status: "verified" } }],
   });
   h.updateInvite.mockResolvedValue({ id: "invite_1" });
   h.transaction.mockResolvedValue([]);
@@ -79,4 +79,15 @@ it("lands a verified bartender invite on the queue", async () => {
   h.findFirst.mockResolvedValueOnce(null);
   await expect(acceptAccessInvite("token_1")).resolves.toBe("/admin/spirit-vault/queue");
   expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: false, barOnly: true } });
+});
+
+it.each(["OPERATOR", "CONSULTANT", "MANAGER", "INVESTOR", "BARTENDER"])("refuses an unverified primary email for %s", async role => {
+  h.auth.mockResolvedValue({ userId: "staff" });
+  h.findFirst.mockResolvedValueOnce(null);
+  h.findInvite.mockResolvedValue({ id: "invite_1", restaurantId: "tenant_a", email: "staff@example.com", role, status: "PENDING" });
+  h.getUser.mockResolvedValue({ primaryEmailAddressId: "email_1", emailAddresses: [
+    { id: "email_1", emailAddress: "staff@example.com", verification: { status: "unverified" } },
+  ] });
+  await expect(acceptAccessInvite("token_1")).rejects.toThrow("This invite is for");
+  expect(h.transaction).not.toHaveBeenCalled();
 });

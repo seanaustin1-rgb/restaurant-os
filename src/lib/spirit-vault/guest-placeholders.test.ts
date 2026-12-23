@@ -59,8 +59,8 @@ describe("guest Vault render sites screen placeholder values", () => {
   });
 
   it("hero proof, card proof and distillery place go through guestText", () => {
-    expect(html).toContain("guestText(b.proof) ? b.proof : '—'");
+    expect(html).toContain("guestText(b.proof) ? esc(b.proof) : '—'");
     expect(html).toContain("guestText(b.proof) && b.proof !== '—'");
-    expect(html).toContain("guestText(b.dist.place) ? b.dist.place : ''");
+    expect(html).toContain("guestText(b.dist.place) ? esc(b.dist.place) : ''");
   });
 });

@@ -67,7 +67,8 @@ export async function saveVisitAccount(input: { enroll?: boolean; consentEmail?:
       });
       if (visit) {
         const owned = await tx.vaultVisit.updateMany({ where: { id: visit.id, restaurantId: who.restaurantId,
-          revokedAt: null, OR: [{ guestId: null }, { guestId: guest.id }] }, data: { guestId: guest.id, claimedAt: new Date() } });
+          revokedAt: null, AND: [{ OR: [{ accountDayKey: null }, { accountDayKey: who.userId }] },
+            { OR: [{ guestId: null }, { guestId: guest.id }] }] }, data: { guestId: guest.id, accountDayKey: who.userId, claimedAt: new Date() } });
         if (!owned.count) throw new Error("This visit could not be attached to this account.");
       }
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

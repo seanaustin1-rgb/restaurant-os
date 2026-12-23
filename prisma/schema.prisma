@@ -1626,6 +1626,8 @@ model VaultVisit {
   restaurantId String
   tokenHash    String
   dayKey       String
+  accountDayKey String?
+  outsideIpHash String?
   startedAt    DateTime @default(now())
   expiresAt    DateTime
   extendedBy   String?
@@ -1638,6 +1640,8 @@ model VaultVisit {
   guest        GuestProfile? @relation(fields: [guestId], references: [id], onDelete: SetNull)
   flights      GuestFlightRequest[]
 
+  @@unique([restaurantId, accountDayKey, dayKey])
+  @@index([restaurantId, outsideIpHash, dayKey], map: "VaultVisit_outside_ip_day_idx")
   @@unique([restaurantId, tokenHash])
   @@unique([id, restaurantId])
   @@index([restaurantId, guestId, startedAt])
@@ -2070,4 +2074,16 @@ model TeamActionLog {
 
   @@unique([id, restaurantId])
   @@index([restaurantId, createdAt])
+}
+
+model VaultThrottle {
+  restaurantId String
+  scope        String
+  subject      String
+  attempts     Int
+  windowEnd    DateTime
+  lockedUntil  DateTime?
+
+  @@id([restaurantId, scope, subject])
+  @@index([windowEnd])
 }

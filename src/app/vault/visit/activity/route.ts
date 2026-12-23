@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { currentVisit, recordVisitActivity } from "@/lib/spirit-vault/visit.server";
+import { allowVaultActivity } from "@/lib/spirit-vault/throttle.server";
 import { visitAccountsEnabled } from "@/lib/spirit-vault/visit";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
     const body = await request.text(); if (body.length > 5000) return new Response("Request too large", { status: 413 });
     const { userId } = await auth(); const visit = await currentVisit(restaurantId, true, userId);
     if (!visit) return new Response("Your visit has expired", { status: 403 });
+    if (!await allowVaultActivity(restaurantId, visit.id))
+      return new Response("Too many activity updates", { status: 429, headers: { "cache-control": "private, no-store" } });
     await recordVisitActivity(restaurantId, visit.id, JSON.parse(body));
     return new Response(null, { status: 204, headers: { "cache-control": "private, no-store" } });
   } catch { return new Response("Could not save this activity. Please try again.", { status: 400 }); }

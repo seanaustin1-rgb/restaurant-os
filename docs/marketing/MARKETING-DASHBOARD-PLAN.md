@@ -83,9 +83,10 @@ Two Mailchimp features, used together:
    or the events list.
 4. **Newsletter.** A newsletter builder inside the suite. OutFront pulls the period's
    new arrivals, feature bottle, events, flight nights and Auger releases into a draft;
-   Claude writes the copy from those facts only. The manager edits it, picks which
-   interest groups get it (Auger, Echo's Reserve, Maker's House), previews, and
-   approves. It sends as a Mailchimp campaign. Cadence: open for Sean.
+   The system writes the whole newsletter, ready to send: subject, copy and layout, from
+   those facts only, with suggested interest groups (Auger, Echo's Reserve, Maker's House).
+   Sean or the marketing manager gives it a quick look, tweaks if needed, and approves.
+   Nothing sends without that approval. It sends as a Mailchimp campaign. Cadence: open for Sean.
 5. **Results in dollars.** Toast can't tie dine-in sales to a guest, so start at the
    venue level: for each slow-night send, compare that night's earned sales with its
    forecast (#218). Guest-level holdout results wait until there's a reliable identity

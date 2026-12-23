@@ -45,21 +45,28 @@ function wallTime(now: Date, tz: string): number {
 
 /** Venue service date, including the hours after midnight before rollover. */
 export function venueDateKey(now: Date = new Date(), tz: string = venueTimeZone()): string {
-  return new Date(wallTime(now, tz) - rolloverHour() * 3600000).toISOString().slice(0, 10);
+  const wall = wallTime(now, tz);
+  const calendarDate = new Date(wall).toISOString().slice(0, 10);
+  return now >= venueServiceDayStart(calendarDate, tz)
+    ? calendarDate
+    : new Date(wall - 86400000).toISOString().slice(0, 10);
 }
 
-/** First instant of this service date, including DST offset at the cutoff. */
+/** Resolve repeated cutoff times to the first occurrence; shift gaps forward. */
 export function venueServiceDayStart(date: string, tz: string = venueTimeZone()): Date {
   const local = Date.parse(date + "T00:00:00Z") + rolloverHour() * 3600000;
-  let instant = local;
-  for (let i = 0; i < 4; i++) {
-    const delta = local - wallTime(new Date(instant), tz);
-    if (!delta) break;
-    const next = instant + delta;
-    if (i === 3 && next < instant) break;
-    instant = next;
-  }
-  return new Date(instant);
+  // Sample both sides of a possible offset transition, then round-trip each candidate.
+  const offsets = new Set([-86400000, 0, 86400000].map(delta => {
+    const sample = local + delta;
+    return wallTime(new Date(sample), tz) - sample;
+  }));
+  const candidates = [...offsets].map(offset => {
+    const instant = local - offset;
+    return { instant, wall: wallTime(new Date(instant), tz) };
+  });
+  candidates.sort((a, b) => a.wall - b.wall || a.instant - b.instant);
+  const match = candidates.find(candidate => candidate.wall >= local);
+  return new Date(match?.instant ?? local);
 }
 
 /**

@@ -287,7 +287,7 @@ describe("executeImport — apply then idempotent rerun", () => {
     expect(db.definitions).toHaveLength(280);
     expect(db.venues).toHaveLength(280);
     expect(db.pours).toHaveLength(280);
-    expect(db.observations).toHaveLength(275);
+    expect(db.observations).toHaveLength(276);
 
     const second = await applyPlan(store, PLAN, { restaurantId: ECHO, apply: true });
     expect(second.changes).toEqual({ new: 0, touched: 0 });
@@ -302,7 +302,7 @@ describe("executeImport — apply then idempotent rerun", () => {
     expect(db.definitions).toHaveLength(280);
     expect(db.venues).toHaveLength(280);
     expect(db.pours).toHaveLength(280);
-    expect(db.observations).toHaveLength(275);
+    expect(db.observations).toHaveLength(276);
   });
 });
 

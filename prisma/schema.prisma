@@ -1607,6 +1607,7 @@ model GuestFlightRequest {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   printedAt     DateTime?
+  handledBy     String?
   visitId       String?
   visit         VaultVisit? @relation(fields: [visitId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
   restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
@@ -1626,6 +1627,8 @@ model VaultVisit {
   dayKey       String
   startedAt    DateTime @default(now())
   expiresAt    DateTime
+  extendedBy   String?
+  extendedAt   DateTime?
   revokedAt    DateTime?
   guestId      String?
   claimedAt    DateTime?

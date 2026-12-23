@@ -1,10 +1,10 @@
 /**
  * Import the Spirit Vault guest records (docs/spirit-vault/spirit-vault-data.js,
- * the same data the live Bluehost Vault renders) into the #137 split schema
+ * the source catalog, not the generated public artifact) into the #137 split schema
  * (SpiritDefinition / VenueSpirit / SpiritPour / SpiritPriceObservation).
  *
  * Step 1, DRY RUN (always first; reads only, writes nothing). Note the
- * "records" and "published" counts it prints; step 2 makes you type them back.
+ * "new" and "touched" counts it prints; step 2 makes you type them back.
  *
  *   Demo DB:
  *   npx dotenv -e .env.local -o -- node scripts/demo-db.cjs "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --require-db"
@@ -17,17 +17,17 @@
  *   Demo DB (ref must be on the non-prod allowlist):
  *   SPIRIT_VAULT_ALLOWED_TARGETS=<demo-ref> \
  *   npx dotenv -e .env.local -o -- node scripts/demo-db.cjs \
- *     "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --expect=<records>/<published> --confirm-target=<demo-ref>"
+ *     "npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --expect-changes=new:<N>,touched:<M> --confirm-target=<demo-ref>"
  *
- *   Production — Sean runs this himself; Claude never does:
+ *   Production — Sean runs this himself:
  *   SPIRIT_VAULT_PROD_TARGET=<prod-ref> \
- *   npx dotenv -e .env.local -o -- bash -c 'DATABASE_URL="$DIRECT_URL" npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --production --expect=<records>/<published> --confirm-target=<prod-ref>'
+ *   npx dotenv -e .env.local -o -- bash -c 'DATABASE_URL="$DIRECT_URL" npx tsx scripts/import-spirit-vault.ts --restaurant=<restaurantId> --apply --production --expect-changes=new:<N>,touched:<M> --confirm-target=<prod-ref>'
  *
  * Guards (all must hold before a single row is written):
  *   • --apply is required to write; default is a dry run with ZERO writes.
  *   • --restaurant=<id> is required and must resolve to an existing Restaurant —
  *     the tenant is NEVER guessed.
- *   • --expect=<records>/<published> must equal the plan (the counts the dry run
+ *   • --expect-changes=new:<N>,touched:<M> must equal the plan (the counts the dry run
  *     printed), with zero validation failures and zero duplicate keys.
  *   • Demo: SPIRIT_VAULT_ALLOWED_TARGETS (env) is the approved non-prod allowlist,
  *     sourced INDEPENDENTLY of DATABASE_URL; the DATABASE_URL-derived ref must be
@@ -54,6 +54,7 @@ import { classifySupabaseTarget } from "../src/lib/spirit-vault/prod-target";
 import { loadGuestRecords } from "../src/lib/spirit-vault/load-guest-records";
 import {
   planImport,
+  parseExpectedImportChanges,
   executeImport,
   createPrismaSpiritStore,
   type ImportPlan,
@@ -106,6 +107,14 @@ function printReport(report: ImportReport) {
     `  ${"price obs".padEnd(16)} inserted ${report.priceObservations.inserted}  skipped ${report.priceObservations.skipped}`,
   );
 
+  console.log(`  NEW (create as DRAFT): ${report.changes.new}`);
+  for (const slug of report.newSlugs) console.log(`    ${slug}`);
+  console.log(`  EXISTING touched: ${report.changes.touched} (curated fills: ${report.curatedFields} fields on ${report.curatedListings} listings)`);
+  console.log(`  EXISTING untouched: ${report.untouchedListings}`);
+  console.log(`  Pours skipped on existing: ${report.existingPoursSkipped}`);
+  console.log(`  Confirmation: --expect-changes=new:${report.changes.new},touched:${report.changes.touched}`);
+  for (const conflict of report.conflicts) console.log(`  Conflict: ${conflict.slug}: ${conflict.message}`);
+
   if (report.validationFailures.length) {
     console.log(`\n⚠ validation failures (${report.validationFailures.length}) — NOT written:`);
     for (const f of report.validationFailures) {
@@ -132,45 +141,12 @@ function printPlannedFallback(plan: ImportPlan, restaurantId: string) {
   console.log("───────── Spirit Vault import — PLANNED (DB-free) ─────────");
   console.log(`restaurant:  ${restaurantId}  (existence NOT verified)`);
   console.log(`records:     ${totals.records}  (published ${totals.published}, writable ${totals.writable})`);
-  console.log(`  would create OR update up to ${totals.writable} definitions / venue listings / offers`);
+  console.log(`  would consider up to ${totals.writable} records; existing pours are never written`);
   console.log(`  would seed up to ${totals.writable} initial price observations (priced offers only)`);
   console.log(`  validation failures: ${plan.validationFailures.length}`);
   console.log(`  duplicate records dropped: ${plan.duplicateRecords} (${plan.duplicateKeys.length} key diagnostics)`);
   console.log("(insert-vs-update split needs a reachable DB; point at the demo target to project it.)");
   console.log("──────────────────────────────────────────────────────────\n");
-}
-
-/** Parse --expect=<records>/<published>. */
-function parseExpect(v: string | undefined): { records: number; published: number } | null {
-  const m = v?.match(/^(\d+)\/(\d+)$/);
-  return m ? { records: Number(m[1]), published: Number(m[2]) } : null;
-}
-
-function assertPlanMatchesExpectation(
-  plan: ImportPlan,
-  expect: { records: number; published: number } | null,
-) {
-  const problems: string[] = [];
-  if (!expect) {
-    problems.push(
-      `pass --expect=${plan.totals.records}/${plan.totals.published} (records/published from the dry run) to confirm the plan`,
-    );
-  } else {
-    if (plan.totals.records !== expect.records)
-      problems.push(`expected ${expect.records} records, got ${plan.totals.records}`);
-    if (plan.totals.published !== expect.published)
-      problems.push(`expected ${expect.published} published, got ${plan.totals.published}`);
-  }
-  if (plan.validationFailures.length)
-    problems.push(`expected 0 validation failures, got ${plan.validationFailures.length}`);
-  if (plan.duplicateKeys.length)
-    problems.push(`expected 0 duplicate keys, got ${plan.duplicateKeys.length}`);
-  if (problems.length) {
-    console.error("\n✗ Plan does not match what you confirmed — refusing to apply:");
-    for (const p of problems) console.error(`  • ${p}`);
-    return false;
-  }
-  return true;
 }
 
 async function main() {
@@ -179,7 +155,7 @@ async function main() {
   const requireDb = flag("require-db");
   const confirmTarget = arg("confirm-target");
   const production = flag("production");
-  const expect = parseExpect(arg("expect"));
+  const expectedChanges = parseExpectedImportChanges(process.argv.slice(2));
 
   if (!restaurantId) {
     console.error("Missing --restaurant=<restaurantId>. The tenant is never guessed.");
@@ -229,10 +205,7 @@ async function main() {
   }
 
   // ── APPLY: every guard must pass ──
-  if (!assertPlanMatchesExpectation(plan, expect)) {
-    await prisma.$disconnect();
-    process.exit(1);
-  }
+  if (!expectedChanges) throw new Error("Apply requires --expect-changes=new:<N>,touched:<M> from a verified dry run.");
 
   if (process.env.NODE_ENV === "production") {
     console.error("Refusing to apply with NODE_ENV=production.");
@@ -343,6 +316,7 @@ async function main() {
   const report = await executeImport(createPrismaSpiritStore(prisma), plan, {
     restaurantId,
     apply: true,
+    expectedChanges,
   });
   printReport(report);
   console.log("APPLY complete.");

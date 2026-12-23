@@ -86,7 +86,9 @@ Two Mailchimp features, used together:
    The system writes the whole newsletter, ready to send: subject, copy and layout, from
    those facts only, with suggested interest groups (Auger, Echo's Reserve, Maker's House).
    Sean or the marketing manager gives it a quick look, tweaks if needed, and approves.
-   Nothing sends without that approval. It sends as a Mailchimp campaign. Cadence: open for Sean.
+   Nothing sends without that approval. It sends as a Mailchimp campaign. Cadence (Sean, Dec 23): a short
+   weekly edition (this week's arrivals, feature pour, events), plus a longer monthly
+   edition with the month-ahead view (calendar, new releases, flight nights, stories).
 5. **Results in dollars.** Toast can't tie dine-in sales to a guest, so start at the
    venue level: for each slow-night send, compare that night's earned sales with its
    forecast (#218). Guest-level holdout results wait until there's a reliable identity

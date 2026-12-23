@@ -25,7 +25,7 @@ interface MenuGroup {
   menuGroups?: MenuGroup[];
 }
 interface MenusResponse {
-  menus?: { menuGroups?: MenuGroup[] }[];
+  menus?: { name?: string; menuGroups?: MenuGroup[] }[];
 }
 
 export interface ToastBottle {
@@ -66,6 +66,39 @@ export async function pullToastBottles(): Promise<ToastBottle[]> {
   }
   const byGuid = new Map<string, ToastBottle>();
   for (const r of rows) if (!byGuid.has(r.guid)) byGuid.set(r.guid, r);
+  return [...byGuid.values()];
+}
+
+/** The Toast menu the Vault is priced from (Sean, Dec 22: "Echos Spirits"). */
+export const ECHO_MENU = /^echo[’']?s?\s+(?:reserve\s+)?spirits$/i;
+/** Sections in that menu that are cocktails, beer or wine, not bottles we pour. */
+const NOT_BOTTLES = /cocktail|sips|beer|wine|signature/i;
+
+/**
+ * Bottles from the Echos Spirits menu only (BOURBON, WHISKEY, GIN, RUM, TEQUILA,
+ * VODKA, AMARI & APERITIVO…), deduped by GUID. This is what the Vault price sync
+ * reads; the bar menu's "<Category> Spirits**" sections are not used for it.
+ */
+export async function pullEchoSpiritBottles(): Promise<ToastBottle[]> {
+  const data = await toastFetch<MenusResponse>("/menus/v2/menus");
+  const byGuid = new Map<string, ToastBottle>();
+  const walkEcho = (g: MenuGroup, category: string) => {
+    if (NOT_BOTTLES.test(g.name ?? "")) return;
+    for (const item of g.menuItems ?? []) {
+      if (!item.guid || byGuid.has(item.guid)) continue;
+      byGuid.set(item.guid, {
+        name: item.name ?? "(unnamed)",
+        guid: item.guid,
+        priceUsd: item.price == null ? null : Number(item.price),
+        category,
+      });
+    }
+    for (const sub of g.menuGroups ?? []) walkEcho(sub, category);
+  };
+  for (const menu of data.menus ?? []) {
+    if (!ECHO_MENU.test((menu.name ?? "").trim())) continue;
+    for (const g of menu.menuGroups ?? []) walkEcho(g, g.name ?? "");
+  }
   return [...byGuid.values()];
 }
 

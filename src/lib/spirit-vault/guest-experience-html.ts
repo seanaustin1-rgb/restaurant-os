@@ -1,4 +1,4 @@
-import { POUR_AXES, rankPours, toggleFlavor, type GuideBottle } from "./guest-experience";
+import { POUR_AXES, rankPours, toggleFlavor, shortenBottleLabel, type GuideBottle } from "./guest-experience";
 
 const hints = ["Caramel, vanilla, honey", "Toasted barrel, char, cedar", "Rye, pepper, cinnamon",
   "Orchard, citrus, dried fruit", "Peat, campfire, roasted agave", "Leather, tobacco, mineral", "Botanicals, mint, tea"];
@@ -8,12 +8,12 @@ const json = (value: unknown) => JSON.stringify(value).replace(/[<>&\u2028\u2029
 export function guestExperienceHtml(guide: GuideBottle[], bottles: { slug: string; name: string }[], key: string | undefined, visitKey: string) {
   return '<style>' + css + '</style><script>(' + init.toString() + ')(' + [
     json(guide), json(bottles), json(key ?? null), json(visitKey), json(POUR_AXES), json(hints),
-    rankPours.toString(), toggleFlavor.toString(),
+    rankPours.toString(), toggleFlavor.toString(), shortenBottleLabel.toString(),
   ].join(",") + ');</script>';
 }
 
 function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], key: string | null, visitKey: string,
-  axes: readonly string[], descriptions: string[], rank: typeof rankPours, toggle: typeof toggleFlavor) {
+  axes: readonly string[], descriptions: string[], rank: typeof rankPours, toggle: typeof toggleFlavor, shorten: typeof shortenBottleLabel) {
   function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") {
     const el = document.createElement(tag);
     el.textContent = text;
@@ -76,11 +76,11 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
         for (const axis of picks) {
           const score = Math.max(0, Math.min(10, Number(bottle.flavor[axis]) || 0));
           const row = node("div", "", "svx-score");
-          const bar = node("meter");
-          bar.min = 0;
-          bar.max = 10;
-          bar.value = score;
-          bar.setAttribute("aria-label", axis);
+          const bar = node("span", "", "svx-meter");
+          const fill = node("span", "", "svx-meter-fill");
+          fill.style.width = score * 10 + "%";
+          bar.setAttribute("aria-hidden", "true");
+          bar.append(fill);
           row.append(node("span", axis), bar, node("span", score + " / 10"));
           section.append(row);
         }
@@ -113,12 +113,15 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
   const welcome = node("div", "", "svx-welcome");
   welcome.append(title, button("Step inside", finish));
   const stage = node("div", "", "svx-stage");
+  const labels: { element: HTMLElement; name: string }[] = [];
   const doors = node("div", "", "svx-doors");
   let opened = false;
   let finished = false;
+  let observer: ResizeObserver | undefined;
   function finish() {
     if (finished) return;
     finished = true;
+    observer?.disconnect();
     try { sessionStorage.setItem(storageKey, "1"); } catch { /* storage unavailable */ }
     if (visitKey.startsWith("visit:")) {
       void fetch("/vault/visit/activity", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -150,7 +153,11 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
         const shape = isKey ? button("", open) : node("div");
         shape.className = "svx-bottle" + (isKey ? " key" : "");
         if (isKey) shape.setAttribute("aria-label", "Tip " + bottle.name + " forward to open the Vault");
-        shape.append(node("span", "", "svx-neck"), node("span", bottle.name, "svx-label"));
+        const label = node("span", "", "svx-label");
+        shape.title = bottle.name;
+        labels.push({ element: label, name: bottle.name });
+        shape.append(node("span", "", "svx-cap"), node("span", "", "svx-neck"),
+          node("span", "", "svx-bottle-body"), label);
         row.append(shape);
       }
       door.append(row);
@@ -159,20 +166,36 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
   }
   welcome.hidden = true;
   stage.append(doors, welcome);
-  dialog.append(stage, node("p", "One of these bottles opens the Vault. Tap the one that's glowing."),
-    button("Skip", finish));
+  const rail = node("div", "", "svx-reveal-rail");
+  rail.append(button("Skip", finish));
+  const hint = node("p", "One of these bottles opens the Vault. Tap the one that's glowing.", "svx-hint");
+  dialog.append(rail, stage, hint);
   dialog.addEventListener("cancel", event => { event.preventDefault(); finish(); });
   dialog.showModal();
-  dialog.querySelector<HTMLElement>(".key")?.focus();
+  const context = document.createElement("canvas").getContext("2d");
+  function fitLabels() {
+    if (finished) return;
+    for (const { element, name } of labels) {
+      const style = getComputedStyle(element);
+      if (context) context.font = style.fontSize + " " + style.fontFamily;
+      const width = element.clientWidth - 7;
+      element.textContent = shorten(name, word => context ? context.measureText(word).width <= width : word.length <= 8);
+    }
+  }
+  fitLabels();
+  observer = new ResizeObserver(fitLabels);
+  observer.observe(stage);
+  void document.fonts?.ready.then(fitLabels);
+  dialog.querySelector<HTMLElement>(".key")?.focus({ preventScroll: true });
 }
 
 const css = `
-.svx{box-sizing:border-box;width:min(94%,36rem);max-height:92dvh;overflow:auto;padding:1.15rem;background:#0e0d0c;color:#ede6d8;border:1px solid #795b39;font:1rem/1.45 "Libre Caslon Text",Georgia,serif}
+.svx{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;box-sizing:border-box;width:min(94%,36rem);max-height:92dvh;overflow:auto;padding:1.15rem;background:#0e0d0c;color:#ede6d8;border:1px solid #795b39;font:1rem/1.45 "Libre Caslon Text",Georgia,serif}
 .svx::backdrop{background:#090807e8}
 .svx h2{font:400 2.4rem/1.08 "Libre Caslon Display",Georgia,serif;margin:.6rem 0}
 .svx h3{font:400 1.35rem/1.18 "Libre Caslon Display",Georgia,serif;margin:0}
 .svx p{margin:.35rem 0 .65rem}
-.svx button,.svx a,.flight-links .svx-guide-button{min-height:44px;border:1px solid #795b39;background:#1a1714;color:#ede6d8;font:inherit;padding:7px 12px;cursor:pointer}
+.svx button,.svx a{min-height:44px;border:1px solid #795b39;background:#1a1714;color:#ede6d8;font:inherit;padding:7px 12px;cursor:pointer}
 .svx :focus-visible,.svx-guide-button:focus-visible{outline:2px solid #ede6d8;outline-offset:3px}
 .svx .svx-primary,.svx button[aria-pressed=true]{background:#c9a46a;color:#14110d;border-color:#c9a46a}
 .svx a.svx-primary{display:inline-flex;align-items:center;text-decoration:none;margin:8px 8px 0 0}
@@ -183,18 +206,28 @@ const css = `
 .svx-status{min-height:1.45em;font-size:.9rem}
 .svx-result{padding:.65rem 0;border-top:1px solid #3b3630}
 .svx-score{display:grid;grid-template-columns:3.5rem minmax(0,1fr) 3.3rem;align-items:center;gap:7px;font-size:.8rem}
-.svx-score meter{width:100%;accent-color:#c9a46a}
+.svx-meter{display:block;height:8px;background:#2c2723}
+.svx-meter-fill{display:block;height:100%;background:#C9A46A}
+.flight-links .svx-guide-button{display:block;flex:0 0 100%;width:100%;text-align:center;min-height:44px;padding:13px 12px;border-radius:7px;font:600 14px system-ui;background:transparent;color:#edc99c;border:1px solid #95704e;cursor:pointer}
+dialog.svx-reveal[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;transform:none;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden}
+.svx-reveal-rail{display:flex;align-items:center;justify-content:flex-end;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px;z-index:1}
+.svx-reveal-rail button{min-width:64px}
+.svx-hint{margin:0!important;padding:8px 16px max(10px,env(safe-area-inset-bottom));text-align:center;background:#231912;font-size:.9rem;line-height:1.3}
+.svx-reveal .svx-stage{width:min(100%,52rem);margin-inline:auto;min-height:0}
 .svx-stage{position:relative;perspective:900px}
-.svx-doors{display:grid;grid-template-columns:1fr 1fr;min-height:336px}
+.svx-doors{display:grid;grid-template-columns:1fr 1fr;height:100%}
 .svx [hidden]{display:none}
-.svx-door{background:#231912;border:4px solid #533b25;display:grid;grid-template-rows:repeat(4,1fr)}
+.svx-door{background:#231912;border:4px solid #533b25;display:grid;grid-template-rows:repeat(4,minmax(0,1fr))}
 .svx-door.left{transform-origin:left}.svx-door.right{transform-origin:right}
 .svx-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:4px;border-bottom:4px solid #533b25;padding:2px}
-.svx .svx-bottle{position:relative;min-height:72px;width:90%;margin:0 auto;padding:16px 2px 4px;background:#614128;border:1px solid #ae8151;border-radius:20% 20% 8% 8%;display:flex;align-items:end;justify-content:center;transform-origin:bottom;min-width:0}
-.svx-neck{position:absolute;top:0;left:39%;width:22%;height:17px;background:#614128;border-top:5px solid #c9a46a}
-.svx-label{background:#ede2cb;color:#20160f;font-size:.61rem;line-height:1.1;overflow-wrap:anywhere;padding:2px;width:96%;text-align:center}
-.svx .key{box-shadow:0 0 13px 2px #c9a46a}
-.svx-welcome{min-height:336px;display:grid;align-content:center;justify-items:start}
+.svx .svx-bottle{position:relative;align-self:end;height:94%;max-height:110px;min-height:44px;width:92%;margin:0 auto;padding:0;background:none;border:0;display:grid;justify-items:center;align-items:end;min-width:0;transform-origin:bottom;isolation:isolate}
+.svx-cap,.svx-neck,.svx-bottle-body{position:absolute}
+.svx-cap{top:0;left:36%;width:28%;height:11%;background:#c9a46a;border:1px solid #6e4f32;z-index:2}
+.svx-neck{top:8%;left:39%;width:22%;height:27%;background:#805537;border:1px solid #ae8151;z-index:1}
+.svx-bottle-body{inset:27% 2% 0;background:#614128;border:1px solid #ae8151;border-radius:22% 22% 8% 8%;z-index:1}
+.svx-label{position:relative;z-index:2;align-self:end;margin-bottom:6%;background:#ede2cb;color:#20160f;font-size:.66rem;line-height:1.05;padding:2px 3px;width:94%;text-align:center;overflow-wrap:normal;word-break:normal}
+.svx .key .svx-bottle-body{box-shadow:0 0 13px 2px #c9a46a}
+.svx-welcome{height:100%;display:grid;align-content:center;justify-items:start;padding:1.25rem}
 .svx-open .key{transform:rotateX(-35deg);transition:transform .32s}
 .svx-open .left{transform:rotateY(-95deg);transition:transform .95s .4s}
 .svx-open .right{transform:rotateY(95deg);transition:transform .95s .4s}

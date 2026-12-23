@@ -112,8 +112,7 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
   .mast.has-art::before{content:"";position:absolute;inset:0;background:rgba(14,13,12,.82);z-index:-1}
   .mast.has-art{padding-inline:clamp(18px,4vw,50px)}
   .mast .where{margin:0;font-style:italic;color:var(--soft)}
-  h1{font:400 3.5rem/.92 'Libre Caslon Display',Georgia,serif;letter-spacing:0;margin:.15em 0 0}
-  @media(min-width:860px){h1{font-size:5.4rem}}
+  h1{font:400 clamp(3rem,11vw,7.5rem)/.92 'Libre Caslon Display',Georgia,serif;letter-spacing:0;margin:.15em 0 0}
   .lede{max-width:34rem;font-size:1.2rem;margin:22px 0 0}
   .notice{margin:20px 0 0;padding:12px 16px;border-left:3px solid var(--amber);background:var(--panel);max-width:40rem}
   .shelf{margin-top:40px;border-top:1px solid var(--rule);padding-top:8px}

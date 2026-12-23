@@ -36,3 +36,14 @@ export function chooseKey<T extends { slug: string }>(bottles: T[], feature: str
   const pool = marked.length ? marked : bottles;
   return featured ?? pool[Math.floor(random() * pool.length)];
 }
+
+export function whiskeyFirst<T extends { category: string }>(bottles: readonly T[]): T[] {
+  const whiskey = /whisk(?:e)?y|bourbon|\brye\b|scotch|irish|japanese|canadian|tennessee|single malt|^blended$/i;
+  return [...bottles.filter(bottle => whiskey.test(bottle.category)),
+    ...bottles.filter(bottle => !whiskey.test(bottle.category))];
+}
+
+export function shortenBottleLabel(name: string, fits: (word: string) => boolean): string {
+  const words = name.trim().split(/\s+/).filter(word => word && fits(word));
+  return words.slice(0, 3).join(" ") || "…";
+}

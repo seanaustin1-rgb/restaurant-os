@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chooseKey, readVaultExperience, REVEAL_COOKIE, type GuideBottle } from "@/lib/spirit-vault/guest-experience";
+import { chooseKey, whiskeyFirst, readVaultExperience, REVEAL_COOKIE, type GuideBottle } from "@/lib/spirit-vault/guest-experience";
 import { guestExperienceHtml } from "@/lib/spirit-vault/guest-experience-html";
 import { bottleFromListing } from "@/lib/spirit-vault/flight-bottle";
 import { venueDateKey } from "@/lib/spirit-vault/day-code";
@@ -119,11 +119,13 @@ export async function GET(req: Request) {
       select: { settings: true },
     }).catch(() => null);
     const settings = readVaultExperience(config?.settings);
-    const choices = listings.map(listing => ({ slug: listing.slug, name: String(listingToVaultRecord(listing).name) }));
+    const choices = whiskeyFirst(listings.map(listing => ({ slug: listing.slug, category: listing.definition.category,
+      name: String(listingToVaultRecord(listing).name) })));
     const chosen = chooseKey(choices, settings.featuredSlug, settings.allocatedSlugs);
     key = chosen?.slug;
-    shelfBottles = [...choices.filter(bottle => bottle.slug !== key).slice(0, 15)];
-    if (chosen) shelfBottles.splice(Math.min(5, shelfBottles.length), 0, chosen);
+    const shelf = choices.slice(0, 16);
+    if (chosen && !shelf.includes(chosen)) shelf.splice(15, 1, chosen);
+    shelfBottles = shelf.map(({ slug, name }) => ({ slug, name }));
   }
   html = html.replace("</body>", () => guestExperienceHtml(guide, shelfBottles, key,
     visit ? "visit:" + VAULT_RESTAURANT_ID + ":" + visit.expiresAt.toISOString() : VAULT_RESTAURANT_ID + ":" + venueDateKey()) + "</body>");

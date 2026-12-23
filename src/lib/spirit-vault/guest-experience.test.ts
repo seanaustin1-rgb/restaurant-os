@@ -1,6 +1,6 @@
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { chooseKey, POUR_AXES, rankPours, toggleFlavor, type GuideBottle } from "./guest-experience";
+import { chooseKey, whiskeyFirst, shortenBottleLabel, POUR_AXES, rankPours, toggleFlavor, type GuideBottle } from "./guest-experience";
 import { guestExperienceHtml } from "./guest-experience-html";
 
 function bottle(name: string, sweet: number, oak: number, patch: Partial<GuideBottle> = {}): GuideBottle {
@@ -45,4 +45,25 @@ it("emits a syntactically valid guest script without raw catalog HTML", () => {
   expect(() => new Script(html.match(/<script>([\s\S]+)<\/script>/)![1])).not.toThrow();
   expect(html).toContain("prefers-reduced-motion");
   expect(html).toContain("sessionStorage");
+});
+
+it("prioritizes whiskey without changing the order within each category group", () => {
+  const items = [{ category: "Agave" }, { category: "Irish" }, { category: "Bourbon" }, { category: "Gin" }];
+  expect(whiskeyFirst(items).map(item => item.category)).toEqual(["Irish", "Bourbon", "Agave", "Gin"]);
+});
+
+it("shortens labels using only whole words", () => {
+  expect(shortenBottleLabel("Uncharacteristically Long Bottle Name", word => word.length <= 6)).toBe("Long Bottle Name");
+  expect(shortenBottleLabel("Uncharacteristically", () => false)).toBe("…");
+});
+
+it("centers the guide and reserves a top row in the full-screen reveal", () => {
+  const html = guestExperienceHtml([], [{ slug: "rye", name: "Rye" }], "rye", "venue:day");
+  expect(html).toContain("inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0");
+  expect(html).toContain("grid-template-rows:auto minmax(0,1fr) auto");
+  expect(html).toContain("height:100dvh");
+  expect(html).toContain('dialog.append(rail, stage, hint)');
+  expect(html).toContain("justify-content:flex-end");
+  expect(html).toContain(".svx-meter-fill{display:block;height:100%;background:#C9A46A}");
+  expect(html).toContain("flex:0 0 100%;width:100%");
 });

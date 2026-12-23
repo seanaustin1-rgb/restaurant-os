@@ -52,7 +52,7 @@ export default async function DashboardPage() {
 
   const layout = await loadDashboardLayout(userId);
 
-  const roleAssignments = roles.map((role) => ({ restaurantId: role.restaurantId, role: role.role }));
+  const roleAssignments = roles.flatMap(({ restaurantId, role }) => role === "BARTENDER" ? [] : [{ restaurantId, role }]);
 
   return (
     <DashboardView

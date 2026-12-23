@@ -16,7 +16,7 @@ export async function currentVisit(restaurantId: string, activeOnly = true, cler
  * Staff extension: one extra hour on today's visit at this venue, matched by the
  * code the guest shows. Works on a visit that just ran out (same venue day).
  */
-export async function extendVisit(restaurantId: string, ref: string, now = new Date()): Promise<{ expiresAt: Date } | { error: string }> {
+export async function extendVisit(restaurantId: string, ref: string, actorUserId: string, now = new Date()): Promise<{ expiresAt: Date } | { error: string }> {
   const code = typeof ref === "string" ? ref.trim().toLowerCase() : "";
   if (!/^[a-z0-9]{6}$/.test(code)) return { error: "Enter the 6-character visit code from the guest's phone." };
   const matches = await prisma.vaultVisit.findMany({
@@ -28,7 +28,7 @@ export async function extendVisit(restaurantId: string, ref: string, now = new D
   if (!canExtendVisit(visit)) return { error: "This visit already has its extra hour." };
   const expiresAt = new Date(Math.max(visit.expiresAt.getTime(), now.getTime()) + EXTEND_HOURS * 3600000);
   // Conditional on the old expiry so a double tap can't add two hours.
-  const updated = await prisma.vaultVisit.updateMany({ where: { id: visit.id, restaurantId, expiresAt: visit.expiresAt, revokedAt: null }, data: { expiresAt } });
+  const updated = await prisma.vaultVisit.updateMany({ where: { id: visit.id, restaurantId, expiresAt: visit.expiresAt, revokedAt: null }, data: { expiresAt, extendedBy: actorUserId, extendedAt: now } });
   return updated.count ? { expiresAt } : { error: "This visit already has its extra hour." };
 }
 

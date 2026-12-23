@@ -43,6 +43,14 @@ export const families = [
   { label: "Gin & vodka", pattern: /gin|vodka/i },
   { label: "Aperitifs & more", pattern: /amaro|aperitivo|vermouth|digestivo/i },
 ];
+/** Browse order for the builder's list: whiskey first, then the family chips in order. */
+export function byFamily<T extends { category: string }>(bottles: T[]): T[] {
+  const rank = (b: T) => {
+    const i = families.slice(1).findIndex((f) => f.pattern.test(b.category));
+    return i < 0 ? families.length : i;
+  };
+  return [...bottles].sort((a, b) => rank(a) - rank(b));
+}
 type Choice = {
   slug: string;
   category: string;

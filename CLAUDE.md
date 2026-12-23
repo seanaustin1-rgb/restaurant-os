@@ -119,6 +119,11 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   root). Never upload to `public_html/` itself, which is thecoppercrust.com. Back up
   the live file first, then verify the live page. Admin edits do NOT reach this copy.
 
+- **Daily table cards:** `/admin/spirit-vault/today?layout=sheet` prints two per letter sheet.
+  The restaurant PC prints one sheet at 10 a.m. through `scripts/windows/print-vault-cards.ps1`
+  (setup: `install-vault-cards.ps1`), which reads `/vault/daily-cards` with
+  `SPIRIT_VAULT_PRINT_TOKEN`. The QR is on these cards, not on the flight placemat.
+
 ### Getting data into production
 
 - `scripts/import-spirit-vault.ts`: dry run first, then

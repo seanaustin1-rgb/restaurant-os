@@ -23,6 +23,8 @@ const isPublicRoute = createRouteMatcher([
   "/vault",
   "/vault/photo",
   "/vault/flights(.*)",
+  // Morning print job on the restaurant PC; the handler requires SPIRIT_VAULT_PRINT_TOKEN.
+  "/vault/daily-cards",
   // Anonymous activity needs the server-issued visit cookie; account pages remain protected.
   "/vault/visit/activity",
   // Member sign-in + code redemption (the page is public; the redeem action is auth-gated).

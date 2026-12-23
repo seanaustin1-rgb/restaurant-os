@@ -9,9 +9,9 @@ const RECORDS = loadGuestRecords();
 const ROWS = RECORDS.map(guestRecordToRows);
 
 describe("loadGuestRecords", () => {
-  it("reconstructs the full vault (275 records)", () => {
-    expect(RECORDS.length).toBe(275);
-    expect(ROWS.length).toBe(275);
+  it("reconstructs the full vault (280 records)", () => {
+    expect(RECORDS.length).toBe(280);
+    expect(ROWS.length).toBe(280);
   });
 });
 
@@ -106,10 +106,10 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     }
   });
 
-  it("maps verification labels to the real distribution (205 SOURCED / 48 PARTIALLY / 22 UNSOURCED (141 drafts verified 2026-12-12, 7 more confirmed from label photos, 2 added 2026-12-20))", () => {
+  it("maps verification labels to the real distribution (209 SOURCED / 48 PARTIALLY / 23 UNSOURCED (141 drafts verified 2026-12-12, 7 more confirmed from label photos, 2 added 2026-12-20))", () => {
     const counts = { SOURCED: 0, PARTIALLY_SOURCED: 0, UNSOURCED: 0 } as Record<string, number>;
     for (const { definition } of ROWS) counts[definition.verificationStatus]++;
-    expect(counts).toEqual({ SOURCED: 205, PARTIALLY_SOURCED: 48, UNSOURCED: 22 });
+    expect(counts).toEqual({ SOURCED: 209, PARTIALLY_SOURCED: 48, UNSOURCED: 23 });
   });
 
   it("retains the source's own provenance, appends the 1.5oz correction, and never mislabels a manual price as Toast", () => {
@@ -131,7 +131,7 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
       }
     }
     expect(toast).toBe(89); // real vault: 89 Toast offers
-    expect(manual).toBe(186); // 15 Sean + 5 legacy + 164 unpriced 2026-12-11 drafts + 2 formula-priced 2026-12-20 drafts
+    expect(manual).toBe(191); // 15 Sean + 5 legacy + 164 unpriced 2026-12-11 drafts + 2 formula-priced 2026-12-20 drafts
   });
 
   it("puts the dossier review date on shared knowledge, not the venue listing", () => {
@@ -141,7 +141,7 @@ describe("guestRecordToRows — review data-boundary fixes", () => {
     // Every published record carries reviewedAt (the 160 menu drafts were published 2026-12-12);
     // only the 4 unverified drafts still held (label photo / Sean decision pending) claim none.
     const withKnowledgeReview = ROWS.filter((r) => r.definition.knowledgeReviewedAt != null);
-    expect(withKnowledgeReview.length).toBe(271); // + MGP Chapter One and Barrell Cigar Blend (2026-12-20)
+    expect(withKnowledgeReview.length).toBe(276); // + MGP Chapter One and Barrell Cigar Blend (2026-12-20), Botanist Distiller's Strength, Moko Agrum, El Tesoro x2 and Uncle Nearest 1856 (2026-12-23)
     const drafts = ROWS.filter((r) => r.definition.verificationStatus === "UNSOURCED" && r.definition.knowledgeReviewedAt == null);
     expect(drafts.length).toBe(4);
   });

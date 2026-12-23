@@ -123,6 +123,21 @@ export function isValidDayCode(provided: string | null | undefined, now: Date = 
   return timingSafeEqual(a, b);
 }
 
+/** A recently printed code is expired, not a wrong guess. Never grants access. */
+export function isRecentExpiredDayCode(provided: string, now = new Date()): boolean {
+  if (!dayGateEnabled()) return false;
+  const actual = Buffer.from(normalizeCode(provided));
+  if (actual.length !== CODE_LEN) return false;
+  const day = new Date(venueDateKey(now) + "T00:00:00Z");
+  let matched = false;
+  for (let offset = 1; offset <= 14; offset++) {
+    day.setUTCDate(day.getUTCDate() - 1);
+    const expected = Buffer.from(dayCodeFor(day.toISOString().slice(0, 10)));
+    matched = timingSafeEqual(actual, expected) || matched;
+  }
+  return matched;
+}
+
 /** Legacy export name; daily cookies now expire at the venue's service cutoff. */
 export function secondsUntilVenueMidnight(now: Date = new Date(), tz: string = venueTimeZone()): number {
   const next = new Date(Date.parse(venueDateKey(now, tz) + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);

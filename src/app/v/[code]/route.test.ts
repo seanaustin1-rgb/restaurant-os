@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-const h = vi.hoisted(() => ({ locked: vi.fn(), wrong: vi.fn(), valid: vi.fn(), start: vi.fn(), auth: vi.fn(), profile: vi.fn() }));
+const h = vi.hoisted(() => ({ guestNetwork: vi.fn(), recent: vi.fn(), locked: vi.fn(), wrong: vi.fn(), valid: vi.fn(), start: vi.fn(), auth: vi.fn(), profile: vi.fn() }));
 vi.mock("@/lib/spirit-vault/throttle.server", () => ({ vaultCodeLocked: h.locked, recordWrongVaultCode: h.wrong }));
-vi.mock("@/lib/spirit-vault/day-code", () => ({ isValidDayCode: h.valid, todayCode: () => "TODAY", venueDateKey: () => "2026-12-14", secondsUntilVenueMidnight: () => 1000 }));
+vi.mock("@/lib/spirit-vault/day-code", () => ({ isValidDayCode: h.valid, isRecentExpiredDayCode: h.recent, todayCode: () => "TODAY", venueDateKey: () => "2026-12-14", secondsUntilVenueMidnight: () => 1000 }));
 vi.mock("@/lib/spirit-vault/vault-access", () => ({ DAY_COOKIE: "sv_day" }));
-vi.mock("@/lib/spirit-vault/visit.server", () => ({ startVisit: h.start }));
+vi.mock("@/lib/spirit-vault/visit.server", () => ({ startVisit: h.start, isVaultGuestNetwork: h.guestNetwork }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: h.auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { guestProfile: { findFirst: h.profile } } }));
 import { GET } from "./route";
-beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("SPIRIT_VAULT_RATE_SECRET", "test-secret"); vi.stubEnv("VERCEL", ""); h.locked.mockResolvedValue(false); vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "true"); vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo"); h.valid.mockReturnValue(true); h.auth.mockResolvedValue({ userId: null }); h.start.mockResolvedValue({ token: "a".repeat(64), visit: { id: "visit", dayKey: "2026-12-14" } }); });
+beforeEach(() => { vi.resetAllMocks(); vi.stubEnv("SPIRIT_VAULT_RATE_SECRET", "test-secret"); vi.stubEnv("VERCEL", ""); h.locked.mockResolvedValue(false); h.guestNetwork.mockResolvedValue(false); vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "true"); vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo"); h.valid.mockReturnValue(true); h.auth.mockResolvedValue({ userId: null }); h.start.mockResolvedValue({ token: "a".repeat(64), visit: { id: "visit", dayKey: "2026-12-14" } }); });
 afterEach(() => vi.unstubAllEnvs());
 const req = () => new NextRequest("https://echo.test/v/TODAY?to=/vault/flights", { headers: { cookie: `sv_visit=${"b".repeat(64)}` } });
 it("passes existing browser proof to the server timer and issues a protected credential", async () => {
@@ -57,4 +57,31 @@ it("counts a wrong code, not a correct scan, and disguises a lockout as an inval
   expect(locked.headers.get("set-cookie")).toBeNull();
   expect(h.wrong).toHaveBeenCalledOnce();
   expect(h.start).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])("five stale scans do not prevent a valid scan (guest network: %s)", async guestNetwork => {
+  h.guestNetwork.mockResolvedValue(guestNetwork);
+  h.valid.mockImplementation(code => code === "TODAY");
+  h.recent.mockImplementation(code => /^STALE[1-5]$/.test(code));
+  let wrong = 0;
+  h.wrong.mockImplementation(async () => { wrong++; });
+  h.locked.mockImplementation(async () => wrong >= 5);
+  for (let day = 1; day <= 5; day++) {
+    const stale = await GET(req(), { params: { code: "STALE" + day } });
+    expect(stale.headers.get("location")).toContain("gate=expired");
+    expect(stale.headers.get("set-cookie")).toBeNull();
+  }
+  const today = await GET(req(), { params: { code: "TODAY" } });
+  expect(today.headers.get("set-cookie")).toContain("sv_visit=");
+  expect(h.wrong).not.toHaveBeenCalled();
+});
+
+it("bypasses both checking and recording lockouts on guest Wi-Fi", async () => {
+  h.guestNetwork.mockResolvedValue(true);
+  h.locked.mockResolvedValue(true);
+  h.valid.mockReturnValueOnce(false);
+  expect((await GET(req(), { params: { code: "WRONG" } })).headers.get("location")).toContain("gate=expired");
+  expect((await GET(req(), { params: { code: "TODAY" } })).headers.get("set-cookie")).toContain("sv_visit=");
+  expect(h.locked).not.toHaveBeenCalled();
+  expect(h.wrong).not.toHaveBeenCalled();
 });

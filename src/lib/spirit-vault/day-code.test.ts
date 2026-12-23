@@ -4,6 +4,7 @@ import {
   dayCodeFor,
   dayGateEnabled,
   isValidDayCode,
+  isRecentExpiredDayCode,
   mayIssueDayCode,
   normalizeCode,
   qrTargetUrl,
@@ -204,4 +205,14 @@ it("shifts a missing cutoff forward and uses the same instant for the service da
   expect(venueServiceDayStart("2026-03-08", tz).toISOString()).toBe("2026-03-08T07:00:00.000Z");
   expect(venueDateKey(new Date("2026-03-08T06:59:59Z"), tz)).toBe("2026-03-07");
   expect(venueDateKey(new Date("2026-03-08T07:00:00Z"), tz)).toBe("2026-03-08");
+});
+
+it("recognizes prior venue days without granting them access", () => {
+  const now = new Date("2026-12-23T08:00:00Z"); // December 22 service day, before 4 a.m.
+  for (const date of ["2026-12-21", "2026-12-08"]) {
+    expect(isRecentExpiredDayCode(dayCodeFor(date), now)).toBe(true);
+    expect(isValidDayCode(dayCodeFor(date), now)).toBe(false);
+  }
+  expect(isRecentExpiredDayCode(dayCodeFor("2026-12-07"), now)).toBe(false);
+  expect(isValidDayCode(dayCodeFor("2026-12-22"), now)).toBe(true);
 });

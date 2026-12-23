@@ -1641,7 +1641,7 @@ model VaultVisit {
   flights      GuestFlightRequest[]
 
   @@unique([restaurantId, accountDayKey, dayKey])
-  @@unique([restaurantId, outsideIpHash, dayKey])
+  @@index([restaurantId, outsideIpHash, dayKey], map: "VaultVisit_outside_ip_day_idx")
   @@unique([restaurantId, tokenHash])
   @@unique([id, restaurantId])
   @@index([restaurantId, guestId, startedAt])

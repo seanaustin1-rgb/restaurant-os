@@ -14,8 +14,18 @@ export async function currentVisit(restaurantId: string, activeOnly = true, cler
   if (visit?.guestId && (!clerkUserId || !await prisma.guestProfile.findFirst({ where: { id: visit.guestId, clerkUserId }, select: { id: true } }))) return null;
   return visit && !visit.revokedAt && (!activeOnly || visitStillActive(visit)) ? visit : null;
 }
+export async function isVaultGuestNetwork(restaurantId: string, address: string | null): Promise<boolean> {
+  if (!address) return false;
+  const config = await prisma.moduleConfig.findUnique({
+    where: { restaurantId_moduleKey: { restaurantId, moduleKey: "spiritVaultGuestNetworks" } },
+    select: { settings: true },
+  });
+  const settings = config?.settings as { spiritVaultGuestNetworks?: unknown } | null;
+  return guestNetworkAllowed(address, settings?.spiritVaultGuestNetworks);
+}
+
 export async function startVisit(restaurantId: string, previousToken: string | undefined, now: Date,
-  guestId: string | undefined, entry: { userId?: string; address: string | null; ipHash: string; deviceDay?: string }) {
+  guestId: string | undefined, entry: { userId?: string; address: string | null; ipHash: string; guestNetwork?: boolean; deviceDay?: string }) {
   const dayKey = venueDateKey(now);
   const tokenHash = visitHash(previousToken);
   if (tokenHash) {
@@ -43,26 +53,30 @@ export async function startVisit(restaurantId: string, previousToken: string | u
   }
   if (entry.deviceDay === dayKey || !entry.address) return null;
   if (guestId && await prisma.vaultVisit.findFirst({ where: { restaurantId, guestId, dayKey }, select: { id: true } })) return null;
-  const config = await prisma.moduleConfig.findUnique({
-    where: { restaurantId_moduleKey: { restaurantId, moduleKey: "spiritVaultGuestNetworks" } },
-    select: { settings: true },
-  });
-  const settings = config?.settings as { spiritVaultGuestNetworks?: unknown } | null;
-  const exempt = guestNetworkAllowed(entry.address, settings?.spiritVaultGuestNetworks);
+  const exempt = entry.guestNetwork ?? await isVaultGuestNetwork(restaurantId, entry.address);
   const token = visitToken();
-  try {
-    const visit = await prisma.vaultVisit.create({ data: {
-      restaurantId, dayKey, tokenHash: visitHash(token)!,
-      accountDayKey: entry.userId,
-      outsideIpHash: exempt ? null : entry.ipHash,
-      startedAt: now, expiresAt: new Date(now.getTime() + VISIT_HOURS * 3600000),
-      ...(guestId ? { guestId, claimedAt: now } : {}),
-    } });
-    return { visit, token };
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return null;
-    throw error;
+  const data = {
+    restaurantId, dayKey, tokenHash: visitHash(token)!,
+    accountDayKey: entry.userId,
+    outsideIpHash: exempt ? null : entry.ipHash,
+    startedAt: now, expiresAt: new Date(now.getTime() + VISIT_HOURS * 3600000),
+    ...(guestId ? { guestId, claimedAt: now } : {}),
+  };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      // Serializable isolation prevents the count and insert racing at the limit.
+      const visit = exempt ? await prisma.vaultVisit.create({ data }) : await prisma.$transaction(async tx => {
+        const count = await tx.vaultVisit.count({ where: { restaurantId, dayKey, outsideIpHash: entry.ipHash } });
+        return count >= 10 ? null : tx.vaultVisit.create({ data });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      return visit ? { visit, token } : null;
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError)) throw error;
+      if (error.code === "P2002") return null;
+      if (error.code !== "P2034" || attempt === 4) throw error;
+    }
   }
+  return null;
 }
 
 export async function recordVisitActivity(restaurantId: string, visitId: string, input: unknown) {

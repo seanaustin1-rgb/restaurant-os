@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidDayCode, secondsUntilVenueMidnight, todayCode, venueDateKey } from "@/lib/spirit-vault/day-code";
+import { isRecentExpiredDayCode, isValidDayCode, secondsUntilVenueMidnight, todayCode, venueDateKey } from "@/lib/spirit-vault/day-code";
 import { vaultEntryDestination } from "@/lib/spirit-vault/credential-url";
 import { vaultClientAddress, vaultIpHash } from "@/lib/spirit-vault/guest-networks";
 import { recordWrongVaultCode, vaultCodeLocked } from "@/lib/spirit-vault/throttle.server";
 import { DAY_COOKIE } from "@/lib/spirit-vault/vault-access";
 import { VISIT_COOKIE, visitAccountsEnabled } from "@/lib/spirit-vault/visit";
-import { startVisit } from "@/lib/spirit-vault/visit.server";
+import { isVaultGuestNetwork, startVisit } from "@/lib/spirit-vault/visit.server";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 
@@ -32,11 +32,14 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   const address = vaultClientAddress(req.headers);
   const now = new Date();
   let ipHash: string;
+  let guestNetwork: boolean;
   try {
     ipHash = vaultIpHash(restaurantId, address);
-    if (await vaultCodeLocked(restaurantId, "day-code", ipHash, now)) return rejected();
+    guestNetwork = await isVaultGuestNetwork(restaurantId, address);
+    if (!guestNetwork && await vaultCodeLocked(restaurantId, "day-code", ipHash, now)) return rejected();
     if (!isValidDayCode(params.code, now)) {
-      await recordWrongVaultCode(restaurantId, "day-code", ipHash, now);
+      if (!guestNetwork && !isRecentExpiredDayCode(params.code, now))
+        await recordWrongVaultCode(restaurantId, "day-code", ipHash, now);
       return rejected();
     }
   } catch {
@@ -49,7 +52,7 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
       const { userId } = await auth();
       const guest = userId ? await prisma.guestProfile.findFirst({ where: { clerkUserId: userId, vaultPreferences: { some: { restaurantId } } }, select: { id: true } }) : null;
       const started = await startVisit(restaurantId, req.cookies.get(VISIT_COOKIE)?.value, now, guest?.id, {
-        userId: userId ?? undefined, address, ipHash, deviceDay: req.cookies.get(VISIT_DAY_COOKIE)?.value,
+        userId: userId ?? undefined, address, ipHash, guestNetwork, deviceDay: req.cookies.get(VISIT_DAY_COOKIE)?.value,
       });
       if (!started) return entryRedirect(new URL("/vault?gate=visit-expired", url.origin));
       // The cookie remains as ownership proof for saving the visit after access

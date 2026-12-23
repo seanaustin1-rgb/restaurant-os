@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
@@ -47,6 +48,11 @@ export async function GET(req: Request) {
     select: { thumb: small, image: !small },
   });
   if (!row) return missing();
+  // The opening shelf stands bottles shoulder to shoulder, so trim the empty backdrop around each one.
+  if (q.get("size") === "shelf" && row.image) {
+    const shelf = await sharp(await sharp(row.image).trim({ threshold: 14 }).toBuffer()).resize({ height: 480 }).webp({ quality: 80 }).toBuffer();
+    return new Response(new Uint8Array(shelf), { headers: { ...headers, "Content-Type": "image/webp" } });
+  }
   return new Response(new Uint8Array(small ? row.thumb : row.image), {
     headers: { ...headers, "Content-Type": "image/webp" },
   });

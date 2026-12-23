@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ access: vi.fn(), photo: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: null }) }));
@@ -36,4 +37,17 @@ it("requires a venue access grant before reading published photos", async () => 
       restaurantId: "echo", slug: "sample-rye", recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED",
     } },
   }));
+});
+
+it("trims the shelf size to the bottle itself", async () => {
+  const image = await sharp({ create: { width: 960, height: 1440, channels: 3, background: "#151d1c" } })
+    .composite([{ input: { create: { width: 400, height: 1200, channels: 3, background: "#c08040" } } }]).webp({ quality: 90 }).toBuffer();
+  h.access.mockResolvedValue({ allowed: true });
+  h.photo.mockResolvedValue({ image: new Uint8Array(image) });
+  const response = await GET(new Request(url + "&size=shelf"));
+  const out = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+  expect([out.format, out.height]).toEqual(["webp", 480]);
+  expect(Math.abs(out.width! - 160)).toBeLessThanOrEqual(2);
+  h.access.mockResolvedValue({ allowed: false });
+  expect((await GET(new Request(url + "&size=shelf"))).status).toBe(403);
 });

@@ -85,6 +85,8 @@ Validate month/day pairs together (both or neither; Feb 29 allowed). No year, ev
   and sends that submission's confirmation link; it never writes to the contact, a
   `MarketingCheckIn`, tags or interests, even for an already verified contact. On
   redemption, the change applies, never clears `unsubscribedAt`, and never lowers consent.
+  The pending submission keeps its original timestamp, and the confirmed `MarketingCheckIn`
+  uses it as `occurredAt`, so a late click never moves the visit date.
 - **Email must be confirmed.** A public form can't prove the address is the guest's. Each
   new contact gets `emailVerifiedAt = null` and a one-time confirmation link (signed,
   single-use, 7-day expiry). Until it is clicked: no Mailchimp sync, no tags, and its

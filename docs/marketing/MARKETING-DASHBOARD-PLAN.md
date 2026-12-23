@@ -99,7 +99,7 @@ Two Mailchimp features, used together:
    posts unapproved. Check Google Business Profile and Yelp API terms before building.
 4b. **Social posts (Sean, Dec 23: in this build).** Reuse the newsletter's content to
    draft Instagram and Facebook posts; same review-and-approve step before posting.
-5. **Results in dollars (in this build; Sean, Dec 23).** Every campaign, newsletter and post shows what it brought in. Toast can't tie dine-in sales to a guest, so start at the
+5. **Results in dollars (in this build; Sean, Dec 23).** Every campaign, newsletter and post shows that night's or week's sales against the forecast, labeled "vs. forecast", not "revenue generated", until holdout data can support attribution. Toast can't tie dine-in sales to a guest, so start at the
    venue level: for each slow-night send, compare that night's earned sales with its
    forecast (#218). Guest-level holdout results wait until there's a reliable identity
    link (Vault visits, tickets, or Toast `guest.pi:read` for takeout).

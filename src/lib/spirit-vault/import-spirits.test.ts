@@ -713,6 +713,18 @@ describe("second-import rules", () => {
       .toThrow("Use --expect-changes=new:<N>,touched:<M>.");
   });
 
+  it("stores whole years, so fractional ages in the file never read as changes", () => {
+    const fractional = PLAN.writable.filter(u => [u.definition.minYears, u.definition.maxYears]
+      .some(v => v != null && !Number.isInteger(v)));
+    expect(fractional.length).toBeGreaterThan(0);
+    for (const { definition } of fractional) {
+      const { minYears, maxYears } = definitionData(definition);
+      for (const v of [minYears, maxYears]) expect(v == null || Number.isInteger(v)).toBe(true);
+    }
+    const row = { ...fractional[0].definition, minYears: 0.17, maxYears: 6.5 };
+    expect(definitionData(row)).toMatchObject({ minYears: 0, maxYears: 6 });
+  });
+
   it("accepts only a single correctly labeled confirmation", () => {
     expect(parseExpectedImportChanges(["--expect-changes=new:3,touched:0"])).toEqual({ new: 3, touched: 0 });
     expect(() => parseExpectedImportChanges(["--expect-changes=new:1,touched:0", "--expect-changes=new:0,touched:0"])).toThrow();

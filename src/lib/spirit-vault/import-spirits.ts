@@ -596,6 +596,10 @@ function parseDateTime(v: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+function wholeYears(v: number | null): number | null {
+  return v == null ? null : Math.trunc(v);
+}
+
 export function definitionData(row: SpiritDefinitionRow): Prisma.SpiritDefinitionUncheckedCreateInput {
   return {
     slug: row.slug,
@@ -616,8 +620,9 @@ export function definitionData(row: SpiritDefinitionRow): Prisma.SpiritDefinitio
     proofN: row.proofN,
     proofDisplay: row.proofDisplay,
     ageText: row.ageText,
-    minYears: row.minYears,
-    maxYears: row.maxYears,
+    // Int columns: match what the database stores, or 6.5 reads as changed every run.
+    minYears: wholeYears(row.minYears),
+    maxYears: wholeYears(row.maxYears),
     ageSourceUrl: row.ageSourceUrl,
     agePending: row.agePending,
     unaged: row.unaged,

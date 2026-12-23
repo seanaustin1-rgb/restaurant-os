@@ -8,8 +8,10 @@ export function buildStaticGuestVault(template: string, source: string): string 
   const start = template.indexOf("<script>", template.indexOf(dataTag)) + "<script>".length;
   const end = template.indexOf("const REVIEW_MODE", start);
   if (!template.includes(dataTag) || start < "<script>".length || end < start) throw new Error("Vault engine markers changed");
+  const guestText = template.match(/^function guestText\(v\)\{[\s\S]*?^\}/m)?.[0];
+  if (!guestText) throw new Error("Vault guest text helper changed");
   const context = { window: {} };
-  const records = runInNewContext(source + "\n" + template.slice(start, end) +
+  const records = runInNewContext(source + "\n" + template.slice(start, end) + "\n" + guestText +
     "\nwindow.SPIRIT_VAULT_DATA({ makeBatchSpirit })", context, { timeout: 3000 }) as GuestRecord[];
   const published = records.filter(row => row.recordStatus === "published" && row.publicationStatus === "published");
   if (!published.length) throw new Error("No published Vault records");
@@ -19,7 +21,8 @@ export function buildStaticGuestVault(template: string, source: string): string 
       row.paths![kind] = paths.filter(path => !path.ref || ids.has(path.ref));
     }
   }
-  const json = JSON.stringify(published, (key, value) => privateKeys.has(key) ? undefined : value)
+  const json = JSON.stringify(published, (key, value) => privateKeys.has(key) ? undefined : Array.isArray(value) && key === "coversFields"
+    ? value.filter(field => !privateKeys.has(field)) : value)
     .replace(/</g, "\\u003c");
   const script = '<script id="vault-public-data">window.SPIRIT_VAULT_HOSTED_PAYLOAD = true; window.SPIRIT_VAULT_DATA = () => ' +
     json + ';</script>';

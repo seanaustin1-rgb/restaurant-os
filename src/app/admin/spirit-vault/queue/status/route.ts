@@ -1,4 +1,4 @@
-import { menuStaff } from "@/lib/spirit-vault/printed-menu.server";
+import { barStaff } from "@/lib/spirit-vault/printed-menu.server";
 import { loadFlightQueue, loadFlightHistory, QueueError } from "@/lib/spirit-vault/flight-queue.server";
 import { prisma } from "@/lib/prisma";
 
@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const tenant = url.searchParams.get("restaurantId");
   if (!tenant) return new Response("Venue required", { status: 400 });
-  const staff = await menuStaff(tenant);
+  const staff = await barStaff(tenant);
   if (!staff) return new Response("Forbidden", { status: 403 });
   try {
     const result = url.searchParams.get("count") === "1"

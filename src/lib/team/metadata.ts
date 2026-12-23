@@ -14,12 +14,15 @@ export async function syncTeamOnlyAfterClaim(clerkUserId: string): Promise<void>
 /** Called after every application path that creates a business role. */
 export async function clearTeamOnlyForBusinessRole(clerkUserId: string): Promise<void> {
   const clerk = await clerkClient();
-  await clerk.users.updateUserMetadata(clerkUserId, { publicMetadata: { teamOnly: false } });
+  await clerk.users.updateUserMetadata(clerkUserId, { publicMetadata: { teamOnly: false, barOnly: false } });
 }
 
 /** Recompute the hint after access is removed, without adding request-time queries. */
 export async function syncTeamOnlyForCurrentAccess(clerkUserId: string): Promise<void> {
   const businessRoles = await prisma.userRestaurantRole.count({ where: { clerkUserId } });
+  const bartenderRoles = businessRoles > 0 ? await prisma.userRestaurantRole.count({
+    where: { clerkUserId, role: "BARTENDER" },
+  }) : 0;
   let teamOnly = false;
   if (businessRoles === 0) {
     const enabled = await prisma.moduleConfig.findMany({
@@ -34,5 +37,5 @@ export async function syncTeamOnlyForCurrentAccess(clerkUserId: string): Promise
     }
   }
   const clerk = await clerkClient();
-  await clerk.users.updateUserMetadata(clerkUserId, { publicMetadata: { teamOnly } });
+  await clerk.users.updateUserMetadata(clerkUserId, { publicMetadata: { teamOnly, barOnly: businessRoles > 0 && bartenderRoles === businessRoles } });
 }

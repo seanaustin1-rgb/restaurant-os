@@ -54,7 +54,7 @@ export default async function BrokerageAgentCockpitPage({
   const email = primaryEmail(user);
   const roles = await prisma.userRestaurantRole.findMany({
     where: {
-      clerkUserId: userId,
+      clerkUserId: userId, role: { not: "BARTENDER" },
       restaurant: { businessType: "REAL_ESTATE_BROKERAGE" },
     },
     select: { role: true, restaurantId: true },

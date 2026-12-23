@@ -11,3 +11,9 @@ export function roleListLabel(roles: readonly UserRole[]): string {
   if (roles.includes("INVESTOR")) return "authorized user";
   return "operator";
 }
+
+export const SPIRIT_VAULT_BAR_ROLES = [...SPIRIT_VAULT_STAFF_ROLES, "BARTENDER"] as const satisfies readonly UserRole[];
+
+export function isBartenderOnly(roles: readonly UserRole[]): boolean {
+  return roles.length > 0 && roles.every(role => role === "BARTENDER");
+}

@@ -16,6 +16,7 @@ import {
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { businessTypeFromOnboardingParam } from "@/lib/onboarding/business-type-param";
 import { loadOwnerSetupChecklist, type OwnerSetupChecklist, type OwnerSetupStep } from "@/lib/onboarding/setup-checklist";
+import { isBartenderOnly } from "@/lib/access/roles";
 import { prisma } from "@/lib/prisma";
 
 interface RoleStarter {
@@ -112,6 +113,7 @@ export default async function OnboardingPage({
   searchParams?: { new?: string; type?: string };
 }) {
   const roles = await loadRoles();
+  if (isBartenderOnly(roles.map(row => row.role))) redirect("/admin/spirit-vault/queue");
   const addingBusiness = searchParams?.new === "1";
   const initialBusinessType = businessTypeFromOnboardingParam(searchParams?.type);
   if (roles.length === 0 || addingBusiness) {

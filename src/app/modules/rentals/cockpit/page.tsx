@@ -16,7 +16,7 @@ export default async function RentalPropertyCockpitPage({
 
   const role = await prisma.userRestaurantRole.findFirst({
     where: {
-      clerkUserId: userId,
+      clerkUserId: userId, role: { not: "BARTENDER" },
       ...(searchParams?.restaurantId ? { restaurantId: searchParams.restaurantId } : {}),
       restaurant: { businessType: "VACATION_RENTAL" },
     },

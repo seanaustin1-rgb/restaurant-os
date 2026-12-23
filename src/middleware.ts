@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { redirectCodeOutOfUrl } from "@/lib/spirit-vault/credential-url";
+import { BAR_QUEUE_PATH, barOnlyDestination } from "@/lib/access/bar-route-policy";
 import { teamOnlyDestination } from "@/lib/team/route-policy";
 
 // Public routes don't require authentication.
@@ -51,6 +52,9 @@ export default clerkMiddleware(async (auth, req) => {
   const pathname = req.nextUrl.pathname;
   const { userId, sessionClaims } = await auth();
   if (userId) {
+    const bar = barOnlyDestination(pathname, sessionClaims?.metadata?.barOnly === true, req.method);
+    if (bar === "forbid") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (bar === "redirect") return NextResponse.redirect(new URL(BAR_QUEUE_PATH, req.url));
     const decision = teamOnlyDestination(pathname, sessionClaims?.metadata?.teamOnly === true, req.method);
     if (decision === "forbid") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     if (decision === "redirect") return NextResponse.redirect(new URL("/team", req.url));

@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import type { BusinessType } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import { isBartenderOnly } from "@/lib/access/roles";
 import { prisma } from "@/lib/prisma";
 import { clearTeamOnlyForBusinessRole } from "@/lib/team/metadata";
 import { industryTemplateFor } from "@/lib/industry-templates";
@@ -100,6 +101,9 @@ export async function createRestaurant(input: OnboardingInput): Promise<void> {
   if (!userId) {
     redirect("/sign-in");
   }
+
+  const roles = await prisma.userRestaurantRole.findMany({ where: { clerkUserId: userId }, select: { role: true } });
+  if (isBartenderOnly(roles.map(row => row.role))) redirect("/admin/spirit-vault/queue");
 
   const template = industryTemplateFor(input.businessType);
   const scaleValue = input.scaleValue || null;

@@ -8,15 +8,16 @@ import type { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { landingPathForRole } from "@/lib/access/landing";
 import { sendAccessInviteEmail } from "@/lib/email/access-invite";
-import { clearTeamOnlyForBusinessRole, syncTeamOnlyForCurrentAccess } from "@/lib/team/metadata";
+import { syncTeamOnlyForCurrentAccess } from "@/lib/team/metadata";
 
 const PATH = "/settings/access";
-const ALLOWED_ROLES: UserRole[] = ["OPERATOR", "CONSULTANT", "INVESTOR", "MANAGER"];
+const ALLOWED_ROLES: UserRole[] = ["OPERATOR", "CONSULTANT", "INVESTOR", "MANAGER", "BARTENDER"];
 const ROLE_LABELS: Record<UserRole, string> = {
   OPERATOR: "owner/operator",
   CONSULTANT: "consultant/accountant",
   INVESTOR: "investor",
   MANAGER: "manager",
+  BARTENDER: "bartender",
 };
 
 async function requireOperator() {
@@ -44,24 +45,27 @@ function appUrl(path: string): string {
 async function clerkUserIdForEmail(email: string): Promise<string | null> {
   const client = await clerkClient();
   const users = await client.users.getUserList({ emailAddress: [email] });
-  return users.data[0]?.id ?? null;
+  return users.data.find(user => user.emailAddresses.some(address =>
+    address.emailAddress.toLowerCase() === email && address.verification?.status === "verified"))?.id ?? null;
 }
 
-async function currentUserEmail(userId: string): Promise<string | null> {
+async function currentUserEmail(userId: string, requireVerified: boolean): Promise<string | null> {
   const client = await clerkClient();
   const user = await client.users.getUser(userId);
   const primaryId = user.primaryEmailAddressId;
-  return user.emailAddresses.find((email) => email.id === primaryId)?.emailAddress.toLowerCase() ?? user.emailAddresses[0]?.emailAddress.toLowerCase() ?? null;
+  const email = user.emailAddresses.find(address => address.id === primaryId) ?? user.emailAddresses[0];
+  return email && (!requireVerified || email.verification?.status === "verified") ? email.emailAddress.toLowerCase() : null;
 }
 
 export async function saveAccessRole(input: {
   clerkUserId: string;
   role: string;
 }): Promise<void> {
-  const { restaurantId } = await requireOperator();
+  const { restaurantId, userId } = await requireOperator();
   const clerkUserId = input.clerkUserId.trim();
   if (!clerkUserId) throw new Error("Clerk user ID is required.");
   const role = cleanRole(input.role);
+  if (clerkUserId === userId) throw new Error("You cannot change your own access.");
 
   await prisma.userRestaurantRole.upsert({
     where: {
@@ -73,7 +77,7 @@ export async function saveAccessRole(input: {
     update: { role },
     create: { clerkUserId, restaurantId, role },
   });
-  await clearTeamOnlyForBusinessRole(clerkUserId);
+  await syncTeamOnlyForCurrentAccess(clerkUserId);
 
   revalidatePath(PATH);
   revalidatePath("/dashboard");
@@ -94,6 +98,7 @@ export async function inviteAccessByEmail(input: {
   });
   const existingUserId = await clerkUserIdForEmail(email);
   if (existingUserId) {
+    if (existingUserId === userId) throw new Error("You cannot change your own access.");
     await prisma.userRestaurantRole.upsert({
       where: {
         clerkUserId_restaurantId: {
@@ -104,7 +109,7 @@ export async function inviteAccessByEmail(input: {
       update: { role },
       create: { clerkUserId: existingUserId, restaurantId, role },
     });
-    await clearTeamOnlyForBusinessRole(existingUserId);
+    await syncTeamOnlyForCurrentAccess(existingUserId);
     revalidatePath(PATH);
     revalidatePath("/dashboard");
     return { status: "granted", note: "This email already has a Clerk account, so access was granted immediately." };
@@ -156,7 +161,10 @@ export async function acceptAccessInvite(token: string): Promise<string> {
   });
   if (!invite || invite.status !== "PENDING") throw new Error("This invite is no longer active.");
 
-  const email = await currentUserEmail(userId);
+  if (invite.role === "BARTENDER" && await prisma.userRestaurantRole.findFirst({
+    where: { clerkUserId: userId, restaurantId: invite.restaurantId, role: "OPERATOR" }, select: { id: true },
+  })) throw new Error("An operator cannot use a bartender invite to change their own access.");
+  const email = await currentUserEmail(userId, invite.role === "BARTENDER");
   if (!email || email !== invite.email.toLowerCase()) {
     throw new Error(`This invite is for ${invite.email}. Sign in with that email to accept it.`);
   }
@@ -177,7 +185,7 @@ export async function acceptAccessInvite(token: string): Promise<string> {
       data: { status: "ACCEPTED", acceptedBy: userId, acceptedAt: new Date() },
     }),
   ]);
-  await clearTeamOnlyForBusinessRole(userId);
+  await syncTeamOnlyForCurrentAccess(userId);
 
   revalidatePath("/dashboard");
   revalidatePath("/onboarding");

@@ -1,22 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { menuStaff } from "@/lib/spirit-vault/printed-menu.server";
+import { barStaff } from "@/lib/spirit-vault/printed-menu.server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-import { extendVisit } from "@/lib/spirit-vault/visit.server";
 import { assertQueueReady, QueueError, readQueueSnapshot } from "@/lib/spirit-vault/flight-queue.server";
 
-export async function extendGuestVisit(restaurantId: string, ref: string): Promise<{ error?: string; until?: string }> {
-  const staff = await menuStaff(restaurantId);
-  if (!staff) return { error: "Staff access at this venue is required." };
-  try {
-    const result = await extendVisit(staff.restaurantId, ref, staff.userId);
-    return "error" in result ? { error: result.error } : { until: result.expiresAt.toISOString() };
-  } catch { return { error: "Could not extend this visit. Please try again." }; }
-}
-
 export async function closeFlightRequest(restaurantId: string, id: string, status: "PRINTED" | "CANCELLED") {
-  const staff = await menuStaff(restaurantId);
+  const staff = await barStaff(restaurantId);
   if (!staff || typeof id !== "string" || id.length > 64 || !["PRINTED", "CANCELLED"].includes(status))
     return { error: "Staff access at this venue is required." };
   try {

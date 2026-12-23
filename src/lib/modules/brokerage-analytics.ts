@@ -789,7 +789,7 @@ export async function loadBrokerageAgentCockpitForUser(
 ): Promise<BrokerageAgentCockpitData | null> {
   const roles = await db.userRestaurantRole.findMany({
     where: {
-      clerkUserId: input.clerkUserId,
+      clerkUserId: input.clerkUserId, role: { not: "BARTENDER" },
       ...(input.restaurantId ? { restaurantId: input.restaurantId } : {}),
       restaurant: { businessType: "REAL_ESTATE_BROKERAGE" },
     },

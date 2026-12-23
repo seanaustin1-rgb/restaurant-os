@@ -16,7 +16,7 @@ export async function POST() {
   }
 
   const role = await prisma.userRestaurantRole.findFirst({
-    where: { clerkUserId: userId },
+    where: { clerkUserId: userId, role: { not: "BARTENDER" } },
     select: { restaurantId: true },
   });
   if (!role) {

@@ -1,9 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ staff: vi.fn(), find: vi.fn(), update: vi.fn(), ready: vi.fn(), queue: vi.fn(), count: vi.fn() }));
-vi.mock("@/lib/spirit-vault/printed-menu.server", () => ({ menuStaff: h.staff }));
+vi.mock("@/lib/spirit-vault/printed-menu.server", () => ({ barStaff: h.staff }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-const x = vi.hoisted(() => ({ extend: vi.fn() }));
-vi.mock("@/lib/spirit-vault/visit.server", () => ({ extendVisit: x.extend }));
 vi.mock("@/lib/spirit-vault/echo-mat", () => ({ echoMat: () => "print HTML" }));
 vi.mock("@/lib/spirit-vault/flight-queue.server", () => ({
   assertQueueReady: h.ready, readQueueSnapshot: (s: unknown) => s, loadFlightQueue: h.queue,
@@ -15,7 +13,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
     guestFlightRequest: { findFirst: h.find, updateMany: h.update },
   }),
 } }));
-import { closeFlightRequest, extendGuestVisit } from "./actions";
+import { closeFlightRequest } from "./actions";
 import { GET as print } from "./print/route";
 import { GET as status } from "./status/route";
 beforeEach(() => {
@@ -50,15 +48,6 @@ it("does not confuse an unavailable queue with an empty queue", async () => {
   h.queue.mockRejectedValue(new Error("offline"));
   const response = await status(new Request("https://example.com/status?restaurantId=echo"));
   expect(response.status).toBe(503); expect(response.headers.get("cache-control")).toContain("no-store");
-});
-it("only venue staff can extend a guest visit, at their own venue", async () => {
-  h.staff.mockResolvedValue(null);
-  expect(await extendGuestVisit("other", "XYZ9K2")).toEqual({ error: "Staff access at this venue is required." });
-  expect(x.extend).not.toHaveBeenCalled();
-  h.staff.mockResolvedValue({ restaurantId: "echo", userId: "staff" });
-  x.extend.mockResolvedValue({ expiresAt: new Date("2026-12-20T23:00:00Z") });
-  expect(await extendGuestVisit("echo", "XYZ9K2")).toEqual({ until: "2026-12-20T23:00:00.000Z" });
-  expect(x.extend).toHaveBeenCalledWith("echo", "XYZ9K2", "staff");
 });
 
 it("attributes cancellation to the authenticated staff member without printing", async () => {

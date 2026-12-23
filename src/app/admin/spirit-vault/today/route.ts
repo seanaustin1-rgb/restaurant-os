@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
+import { SPIRIT_VAULT_BAR_ROLES } from "@/lib/access/roles";
 import { appBaseUrl, dayGateEnabled, qrTargetUrl, todayCode, vaultTenantId, mayIssueDayCode } from "@/lib/spirit-vault/day-code";
 import { qrSvg } from "@/lib/spirit-vault/qr";
 
@@ -75,7 +75,7 @@ export async function GET() {
     where: {
       clerkUserId: userId,
       restaurantId: vaultTenant,
-      role: { in: [...SPIRIT_VAULT_STAFF_ROLES] },
+      role: { in: [...SPIRIT_VAULT_BAR_ROLES] },
       restaurant: { businessType: "RESTAURANT" },
     },
     select: { restaurant: { select: { name: true } } },

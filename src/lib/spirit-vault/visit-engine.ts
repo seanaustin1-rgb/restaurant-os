@@ -1,10 +1,10 @@
 // Adapt the existing bottle engine rather than introducing a second catalog UI.
 // Only public bottle choices are sent; the server derives the visit from its
 // HttpOnly cookie and resolves bottle metadata in the configured restaurant.
-export function visitEngineScript(expiresAt: string, favorites: string[], ref = "") {
+export function visitEngineScript(expiresAt: string, favorites: string[]) {
   const safe = (v: unknown) => JSON.stringify(v).replaceAll("<", "\\u003c");
   return `<script>(()=>{
-    const favorites=new Set(${safe(favorites)});let expires=${safe(expiresAt)};const ref=${safe(ref)};
+    const favorites=new Set(${safe(favorites)});let expires=${safe(expiresAt)};
     const bar=document.createElement('aside');bar.style.cssText='padding:12px;text-align:center;background:#1c1714;color:#ece1cb;font:14px system-ui';
     const save=document.createElement('a');save.href='/vault/join';save.textContent='Save this visit with your email →';save.style.color='#D9A35E';bar.append(save);document.body.prepend(bar);
     async function record(value){try{const r=await fetch('/vault/visit/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(value),keepalive:true});return r.ok}catch{return false}}
@@ -19,7 +19,7 @@ export function visitEngineScript(expiresAt: string, favorites: string[], ref = 
     function clock(){
       const minutes=Math.ceil((Date.parse(expires)-Date.now())/60000);
       remaining.hidden=minutes>30;
-      remaining.textContent=Math.max(0,minutes)+' minutes left.'+(ref?' Still here? Ask your bartender for another hour (code '+ref+').':'');
+      remaining.textContent=Math.max(0,minutes)+' minutes left.';
       if(minutes<=0)location.replace('/vault?gate=visit-expired');
     }
     let checking=false;

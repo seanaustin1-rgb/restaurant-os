@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
-import { Prisma } from "@prisma/client";
+import { Prisma, type UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
+import { SPIRIT_VAULT_BAR_ROLES, SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
 import { flightAvailable, itemEligibility, usablePour } from "./availability";
 import { calculateFlightPricing, flightSize, FLIGHT_PRICING_FORMULA_VERSION, ozLabel } from "./flight-pricing";
 import { menuSignature, menuPrintStatus, readMenuPrintRecord, type MenuRow, type MenuSnapshot } from "./printed-menu";
@@ -9,17 +9,20 @@ import { menuSignature, menuPrintStatus, readMenuPrintRecord, type MenuRow, type
 export const MENU_PRINT_KEY = "spiritVaultPrintedMenu";
 type Db = Pick<Prisma.TransactionClient, "restaurant" | "venueSpirit" | "spiritFlight" | "moduleConfig">;
 
-export async function menuStaff(restaurantId?: string) {
+async function staffForRoles(roles: readonly UserRole[], restaurantId?: string) {
   if (restaurantId !== undefined && (typeof restaurantId !== "string" || !restaurantId.trim() || restaurantId.length > 128)) return null;
   const { userId } = await auth();
   if (!userId) return null;
-  const where = { clerkUserId: userId, role: { in: [...SPIRIT_VAULT_STAFF_ROLES] }, restaurant: { businessType: "RESTAURANT" as const } };
+  const where = { clerkUserId: userId, role: { in: [...roles] }, restaurant: { businessType: "RESTAURANT" as const } };
   const preferred = restaurantId || process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
   const select = { restaurantId: true };
   const role = (preferred ? await prisma.userRestaurantRole.findFirst({ where: { ...where, restaurantId: preferred }, select }) : null)
     ?? (!restaurantId ? await prisma.userRestaurantRole.findFirst({ where, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select }) : null);
   return role ? { userId, restaurantId: role.restaurantId } : null;
 }
+
+export const menuStaff = (restaurantId?: string) => staffForRoles(SPIRIT_VAULT_STAFF_ROLES, restaurantId);
+export const barStaff = (restaurantId?: string) => staffForRoles(SPIRIT_VAULT_BAR_ROLES, restaurantId);
 
 export async function loadPrintedMenu(db: Db, restaurantId: string) {
   const [restaurant, listings, flights, config] = await Promise.all([

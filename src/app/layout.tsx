@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { dark } from "@clerk/themes";
 import type { BusinessType, UserRole } from "@prisma/client";
 import { Cormorant_Garamond, DM_Sans, Space_Mono } from "next/font/google";
+import { isBartenderOnly } from "@/lib/access/roles";
 import { AppHeader } from "@/components/AppHeader";
 import { prisma } from "@/lib/prisma";
 import { listMyTeamTenants } from "@/lib/team/tenants";
@@ -75,7 +76,7 @@ export default async function RootLayout({
     >
       <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
         <body className="min-h-screen bg-ink text-ink-text antialiased">
-          <AppHeader roles={roles} businessTypes={businessTypes} teamOnly={teamOnly} hasTeamAccess={hasTeamAccess} teamManager={teamManager} />
+          {!isBartenderOnly(roles) && <AppHeader roles={roles} businessTypes={businessTypes} teamOnly={teamOnly} hasTeamAccess={hasTeamAccess} teamManager={teamManager} />}
           {children}
         </body>
       </html>

@@ -1,4 +1,4 @@
-import { menuStaff } from "@/lib/spirit-vault/printed-menu.server";
+import { barStaff } from "@/lib/spirit-vault/printed-menu.server";
 import { prisma } from "@/lib/prisma";
 import { assertQueueReady, QueueError, readQueueSnapshot } from "@/lib/spirit-vault/flight-queue.server";
 import { echoMat } from "@/lib/spirit-vault/echo-mat";
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const tenant = url.searchParams.get("restaurantId");
   const id = url.searchParams.get("id");
   if (!tenant || !id) return new Response("Flight and venue required", { status: 400 });
-  const staff = await menuStaff(tenant);
+  const staff = await barStaff(tenant);
   if (!staff) return new Response("Forbidden", { status: 403 });
   const row = await prisma.guestFlightRequest.findFirst({ where: { id, restaurantId: staff.restaurantId, status: { not: "CANCELLED" } }, select: { snapshot: true, status: true } });
   if (!row) return new Response("Flight not found", { status: 404 });

@@ -41,7 +41,7 @@ it("reprints a completed snapshot without adding an order or repricing its histo
 });
 it("requires explicit confirmation and rechecks prices before closing a pending ticket", async () => {
   await expect(closeFlightRequest("echo", "ticket", "PRINTED")).resolves.toEqual({});
-  expect(h.update.mock.calls[0][0]).toMatchObject({ where: { id: "ticket", restaurantId: "echo", status: "PENDING" }, data: { status: "PRINTED", printedAt: expect.any(Date) } });
+  expect(h.update.mock.calls[0][0]).toMatchObject({ where: { id: "ticket", restaurantId: "echo", status: "PENDING" }, data: { status: "PRINTED", handledBy: "staff", printedAt: expect.any(Date) } });
   h.update.mockClear(); h.ready.mockRejectedValue(new Error("price changed"));
   expect(await closeFlightRequest("echo", "ticket", "PRINTED")).toHaveProperty("error");
   expect(h.update).not.toHaveBeenCalled();
@@ -58,5 +58,14 @@ it("only venue staff can extend a guest visit, at their own venue", async () => 
   h.staff.mockResolvedValue({ restaurantId: "echo", userId: "staff" });
   x.extend.mockResolvedValue({ expiresAt: new Date("2026-12-20T23:00:00Z") });
   expect(await extendGuestVisit("echo", "XYZ9K2")).toEqual({ until: "2026-12-20T23:00:00.000Z" });
-  expect(x.extend).toHaveBeenCalledWith("echo", "XYZ9K2");
+  expect(x.extend).toHaveBeenCalledWith("echo", "XYZ9K2", "staff");
+});
+
+it("attributes cancellation to the authenticated staff member without printing", async () => {
+  await expect(closeFlightRequest("echo", "ticket", "CANCELLED")).resolves.toEqual({});
+  expect(h.update).toHaveBeenCalledWith({
+    where: { id: "ticket", restaurantId: "echo", status: "PENDING" },
+    data: { status: "CANCELLED", handledBy: "staff", printedAt: null },
+  });
+  expect(h.ready).not.toHaveBeenCalled();
 });

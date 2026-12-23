@@ -1,8 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import { SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/roles";
-import { appBaseUrl, dayGateEnabled, qrTargetUrl, todayCode } from "@/lib/spirit-vault/day-code";
+import { SPIRIT_VAULT_BAR_ROLES } from "@/lib/access/roles";
+import { appBaseUrl, dayGateEnabled, qrTargetUrl, todayCode, vaultTenantId, mayIssueDayCode } from "@/lib/spirit-vault/day-code";
 import { qrSvg } from "@/lib/spirit-vault/qr";
+import { dailyCardSheet } from "@/lib/spirit-vault/daily-cards";
 
 // Standalone, print-ready "today's vault code" card — STAFF ONLY. A table tent / bar
 // sign so a guest who ISN'T handed a flight placemat can still scan in and browse the
@@ -43,7 +44,7 @@ function cardHtml(venueName: string, code: string | null, qr: string, vaultUrl: 
   .open{font-family:var(--display);font-size:18px;color:var(--ink-soft);margin-top:8px}
   @media print{body{background:#fff;padding:0;min-height:auto;display:block}.bar-print{display:none}.card{width:100%;max-width:5in;margin:0 auto;box-shadow:none;border:1px solid #e2dccd}@page{size:letter portrait;margin:.6in}}
 </style></head><body>
-  <div class="bar-print"><button onclick="window.print()">Print card</button></div>
+  <div class="bar-print"><button onclick="location.search='layout=sheet'">Two per sheet</button> <button onclick="window.print()">Print card</button></div>
   <div class="card">
     <div class="top">
       <div class="venue">${esc(venueName)}</div>
@@ -63,17 +64,35 @@ function cardHtml(venueName: string, code: string | null, qr: string, vaultUrl: 
 </body></html>`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
+  // The day code unlocks ONE tenant's guest vault, so only that tenant's staff may
+  // load this (it prints the code). A staff role on any other tenant — e.g. one
+  // self-onboarded via public sign-up — is not enough.
+  const vaultTenant = vaultTenantId();
+  if (!vaultTenant) return new Response("Forbidden", { status: 403 });
   const role = await prisma.userRestaurantRole.findFirst({
-    where: { clerkUserId: userId, role: { in: [...SPIRIT_VAULT_STAFF_ROLES] }, restaurant: { businessType: "RESTAURANT" } },
+    where: {
+      clerkUserId: userId,
+      restaurantId: vaultTenant,
+      role: { in: [...SPIRIT_VAULT_BAR_ROLES] },
+      restaurant: { businessType: "RESTAURANT" },
+    },
     select: { restaurant: { select: { name: true } } },
   });
   if (!role) return new Response("Forbidden", { status: 403 });
 
-  const qr = await qrSvg(qrTargetUrl("/vault"));
-  const code = dayGateEnabled() ? todayCode() : null;
+  if (new URL(request.url).searchParams.get("layout") === "sheet") {
+    const sheet = await dailyCardSheet(vaultTenant, role.restaurant?.name ?? "Spirit Vault");
+    if (!sheet) return new Response("Daily code unavailable", { status: 503 });
+    return new Response(sheet, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  }
+
+  // Route is already restricted to vault-tenant staff; gate the QR the same way
+  // as the printed code anyway so the two can never diverge.
+  const qr = await qrSvg(qrTargetUrl("/vault", { withDayCode: mayIssueDayCode(vaultTenant) }));
+  const code = dayGateEnabled() && mayIssueDayCode(vaultTenant) ? todayCode() : null;
   const vaultUrl = appBaseUrl().replace(/^https?:\/\//, "") + "/vault";
   return new Response(cardHtml(role.restaurant?.name ?? "Spirit Vault", code, qr, vaultUrl), {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },

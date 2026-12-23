@@ -41,6 +41,7 @@ const ROLE_OPTIONS: { role: UserRole; label: string; detail: string }[] = [
     label: "Manager",
     detail: "Can help operate and clean up day-to-day settings, without investor or owner controls.",
   },
+  { role: "BARTENDER", label: "Bartender", detail: "Flight queue and daily Vault QR only." },
 ];
 
 function errMsg(error: unknown): string {

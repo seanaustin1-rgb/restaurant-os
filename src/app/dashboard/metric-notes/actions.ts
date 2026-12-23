@@ -18,7 +18,7 @@ async function resolveViewer(restaurantId: string): Promise<{ userId: string; ro
     where: { clerkUserId_restaurantId: { clerkUserId: userId, restaurantId } },
     select: { role: true },
   });
-  return { userId, role: link?.role ?? null };
+  return { userId, role: link?.role === "BARTENDER" ? null : link?.role ?? null };
 }
 
 // Read notes visible to the caller. An INVESTOR only ever receives INVESTOR notes;

@@ -11,7 +11,7 @@ export default async function ConnectionsPage() {
   if (!userId) redirect("/sign-in");
 
   const roles = await prisma.userRestaurantRole.findMany({
-    where: { clerkUserId: userId },
+    where: { clerkUserId: userId, role: { not: "BARTENDER" } },
     select: {
       restaurantId: true,
       createdAt: true,

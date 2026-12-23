@@ -111,7 +111,7 @@ it("requires guest access and only reads published venue thumbnails", async () =
   m.access
     .mockResolvedValueOnce({ allowed: false })
     .mockResolvedValue({ allowed: true });
-  expect((await GET(req)).status).toBe(404);
+  expect((await GET(req)).status).toBe(403);
   expect(m.read).not.toHaveBeenCalled();
   m.read.mockResolvedValue({ thumb: Buffer.from("photo") });
   expect(await (await GET(req)).text()).toBe("photo");

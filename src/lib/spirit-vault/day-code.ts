@@ -4,8 +4,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 // presence" gate. The code is a pure function of (venue secret, venue-local date,
 // tenant), so it is the same all day and any day's placemat can be reprinted
 // identically, yet nobody can compute tomorrow's code without the secret. No DB,
-// no cron. When SPIRIT_VAULT_DAY_SECRET is unset the gate is DISABLED (fail-open)
-// so shipping this never locks the live vault before the secret is configured.
+// no cron. Without a configured secret, this mechanism cannot grant access.
 //
 // FUTURE (paid tier): off-premise access becomes a paid entitlement — the gate is
 // resolved as `validDayCode OR memberHasOffPremiseEntitlement`, so keep the
@@ -25,21 +24,49 @@ function daySecret(): string | null {
   return process.env.SPIRIT_VAULT_DAY_SECRET?.trim() || null;
 }
 
-/** The gate only enforces once a secret is configured. */
+/** Whether a daily code can be issued or validated. */
 export function dayGateEnabled(): boolean {
   return daySecret() !== null;
 }
 
-/** YYYY-MM-DD for the given instant in the venue's local time. */
-export function venueDateKey(now: Date = new Date(), tz: string = venueTimeZone()): string {
+function rolloverHour(): number {
+  const value = process.env.SPIRIT_VAULT_DAY_ROLLOVER_HOUR?.trim();
+  return value && /^(?:[0-9]|1[0-9]|2[0-3])$/.test(value) ? Number(value) : 4;
+}
+
+function wallTime(now: Date, tz: string): number {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
   }).formatToParts(now);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
+  const get = (type: string) => Number(parts.find(p => p.type === type)?.value);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+}
+
+/** Venue service date, including the hours after midnight before rollover. */
+export function venueDateKey(now: Date = new Date(), tz: string = venueTimeZone()): string {
+  const wall = wallTime(now, tz);
+  const calendarDate = new Date(wall).toISOString().slice(0, 10);
+  return now >= venueServiceDayStart(calendarDate, tz)
+    ? calendarDate
+    : new Date(wall - 86400000).toISOString().slice(0, 10);
+}
+
+/** Resolve repeated cutoff times to the first occurrence; shift gaps forward. */
+export function venueServiceDayStart(date: string, tz: string = venueTimeZone()): Date {
+  const local = Date.parse(date + "T00:00:00Z") + rolloverHour() * 3600000;
+  // Sample both sides of a possible offset transition, then round-trip each candidate.
+  const offsets = new Set([-86400000, 0, 86400000].map(delta => {
+    const sample = local + delta;
+    return wallTime(new Date(sample), tz) - sample;
+  }));
+  const candidates = [...offsets].map(offset => {
+    const instant = local - offset;
+    return { instant, wall: wallTime(new Date(instant), tz) };
+  });
+  candidates.sort((a, b) => a.wall - b.wall || a.instant - b.instant);
+  const match = candidates.find(candidate => candidate.wall >= local);
+  return new Date(match?.instant ?? local);
 }
 
 /**
@@ -55,6 +82,22 @@ export function dayCodeFor(dateKey: string, opts: { secret?: string; tenant?: st
   let out = "";
   for (let i = 0; i < CODE_LEN; i++) out += ALPHABET[mac[i] % ALPHABET.length];
   return out;
+}
+
+/** The single tenant whose guest vault the day code unlocks (env), or null. */
+export function vaultTenantId(): string | null {
+  return process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim() || null;
+}
+
+/**
+ * May staff of `restaurantId` be shown today's code? Only staff of the vault
+ * tenant itself — the code unlocks THAT tenant's guest vault. Staff of any other
+ * tenant (including a self-onboarded one) must never see it. Fails closed when
+ * SPIRIT_VAULT_RESTAURANT_ID is unset.
+ */
+export function mayIssueDayCode(restaurantId: string | null | undefined): boolean {
+  const tenant = vaultTenantId();
+  return Boolean(tenant && restaurantId && restaurantId === tenant);
 }
 
 /** Today's code in the venue timezone. Throws if no secret is configured. */
@@ -80,27 +123,25 @@ export function isValidDayCode(provided: string | null | undefined, now: Date = 
   return timingSafeEqual(a, b);
 }
 
-/**
- * Seconds until the next venue-local midnight — the access cookie's lifetime.
- * Note: on the two DST-transition days this can be off by ~1h (the local day isn't
- * 86400s). That's cosmetic, not a security hole: resolveVaultAccess re-derives and
- * compares today's code on every request, so a cookie that outlives midnight is
- * still rejected once the date rolls. Precise handling would need a TZ-aware date
- * library; not worth the dependency for a cookie lifetime.
- */
+/** A recently printed code is expired, not a wrong guess. Never grants access. */
+export function isRecentExpiredDayCode(provided: string, now = new Date()): boolean {
+  if (!dayGateEnabled()) return false;
+  const actual = Buffer.from(normalizeCode(provided));
+  if (actual.length !== CODE_LEN) return false;
+  const day = new Date(venueDateKey(now) + "T00:00:00Z");
+  let matched = false;
+  for (let offset = 1; offset <= 14; offset++) {
+    day.setUTCDate(day.getUTCDate() - 1);
+    const expected = Buffer.from(dayCodeFor(day.toISOString().slice(0, 10)));
+    matched = timingSafeEqual(actual, expected) || matched;
+  }
+  return matched;
+}
+
+/** Legacy export name; daily cookies now expire at the venue's service cutoff. */
 export function secondsUntilVenueMidnight(now: Date = new Date(), tz: string = venueTimeZone()): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(now);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  let h = get("hour");
-  if (h === 24) h = 0; // some ICU builds report 24 at midnight
-  const secondsSinceMidnight = h * 3600 + get("minute") * 60 + get("second");
-  return Math.max(60, 86400 - secondsSinceMidnight);
+  const next = new Date(Date.parse(venueDateKey(now, tz) + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+  return Math.max(1, Math.ceil((venueServiceDayStart(next, tz).getTime() - now.getTime()) / 1000));
 }
 
 const CANONICAL_BASE_URL = "https://www.outfrontdata.com";
@@ -134,9 +175,13 @@ export function appBaseUrl(): string {
  * through the day-code entry (/v/<code>?to=…); otherwise it links straight to the
  * destination so the QR is still useful before the gate is switched on.
  */
-export function qrTargetUrl(toPath: string, now: Date = new Date()): string {
+export function qrTargetUrl(toPath: string, opts: { withDayCode: boolean; now?: Date }): string {
+  // A gated QR embeds today's code in its /v/<code> URL — anyone who can decode
+  // the image has the code. Callers must decide explicitly (withDayCode) and pass
+  // true ONLY when mayIssueDayCode() holds for the viewer (INV-6).
+  const now = opts.now ?? new Date();
   const base = appBaseUrl();
   const safeTo = toPath.startsWith("/") ? toPath : `/${toPath}`;
-  if (!dayGateEnabled()) return `${base}${safeTo}`;
+  if (!opts.withDayCode || !dayGateEnabled()) return `${base}${safeTo}`;
   return `${base}/v/${todayCode(now)}?to=${encodeURIComponent(safeTo)}`;
 }

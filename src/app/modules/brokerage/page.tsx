@@ -10,7 +10,7 @@ export default async function BrokerageAnalyticsPage() {
   if (!userId) redirect("/sign-in");
 
   const role = await prisma.userRestaurantRole.findFirst({
-    where: { clerkUserId: userId, restaurant: { businessType: "REAL_ESTATE_BROKERAGE" } },
+    where: { clerkUserId: userId, role: { not: "BARTENDER" }, restaurant: { businessType: "REAL_ESTATE_BROKERAGE" } },
     select: { restaurantId: true, restaurant: { select: { name: true, businessType: true } } },
   });
 

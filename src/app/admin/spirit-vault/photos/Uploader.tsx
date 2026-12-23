@@ -95,9 +95,9 @@ export default function Uploader({ bottles }: { bottles: Bottle[] }) {
         {rows.filter((r) => !r.version).length} missing in this Vault. Guests
         see photos on published listings.
       </p>
-      {!incoming && (
+      <div>
         <BatchImport bottles={rows} busy={busy} lock={setBusy} saved={saved} />
-      )}
+      </div>
       <h2 className="font-display text-xl">Single photo</h2>
       <p role="status" className="text-copper-soft">
         {status}

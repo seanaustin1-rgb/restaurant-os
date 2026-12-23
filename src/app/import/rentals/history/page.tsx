@@ -25,7 +25,7 @@ export default async function RentalImportHistoryPage() {
   if (!userId) redirect("/sign-in");
 
   const role = await prisma.userRestaurantRole.findFirst({
-    where: { clerkUserId: userId },
+    where: { clerkUserId: userId, role: { not: "BARTENDER" } },
     select: { restaurantId: true, restaurant: { select: { name: true } } },
   });
 

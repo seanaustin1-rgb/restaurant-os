@@ -27,19 +27,25 @@ describe("Team-only metadata after removal", () => {
     await syncTeamOnlyForCurrentAccess("staff");
     expect(h.teamDb).toHaveBeenCalledWith("tenant_a");
     expect(h.teamDb).toHaveBeenCalledWith("tenant_b");
-    expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: false } });
+    expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: false, barOnly: false } });
   });
 
   it("keeps the flag when another enabled restaurant still has active membership", async () => {
     h.countMembers.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
     await syncTeamOnlyForCurrentAccess("staff");
-    expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: true } });
+    expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: true, barOnly: false } });
   });
 
   it("clears the flag without checking Team rows when the person has a business role", async () => {
-    h.countRoles.mockResolvedValue(1);
+    h.countRoles.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
     await syncTeamOnlyForCurrentAccess("staff");
     expect(h.teamDb).not.toHaveBeenCalled();
-    expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: false } });
+    expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: false, barOnly: false } });
   });
+});
+
+it("sets the bar-only claim only when all assigned roles are bartender", async () => {
+  h.countRoles.mockResolvedValueOnce(2).mockResolvedValueOnce(2);
+  await syncTeamOnlyForCurrentAccess("staff");
+  expect(h.updateUserMetadata).toHaveBeenCalledWith("staff", { publicMetadata: { teamOnly: false, barOnly: true } });
 });

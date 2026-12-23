@@ -30,7 +30,8 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "rest_demo");
-  vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", ""); // gate disabled by default
+  vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "");
+  vi.stubEnv("SPIRIT_VAULT_VISIT_ACCOUNTS_ENABLED", "false");
   h.findMany.mockResolvedValue([]);
   h.cookieGet.mockReturnValue(undefined);
 });
@@ -52,25 +53,47 @@ describe("GET /vault", () => {
     );
   });
 
-  it("serves the gate (no DB query) when the day gate is on and no code is presented", async () => {
-    vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
+  it.each(["", "s3cr3t"])("serves only the public landing without a credential (gate secret: %j)", async secret => {
+    vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", secret);
     const { GET } = await import("./route");
 
     const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
 
-    expect(h.findMany).not.toHaveBeenCalled();
-    expect(await res.text()).toContain("Unlock today");
+    // Public page reads bottle names only: never offers/prices.
+    expect(h.findMany).toHaveBeenCalledTimes(1);
+    const arg = h.findMany.mock.calls[0][0];
+    expect(arg.select).toBeDefined();
+    expect(arg.include).toBeUndefined();
+    expect(JSON.stringify(arg.select)).not.toMatch(/offer|price/i);
+    const html = await res.text();
+    expect(html).toContain("Already at the bar?");
+    expect(html).not.toContain('id="vaultShare"');
   });
 
-  it("unlocks with a valid ?k code even when the gate is on", async () => {
+  it("redirects legacy ?k links to the QR entry before serving any data", async () => {
     vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
     const { todayCode } = await import("@/lib/spirit-vault/day-code");
     const { GET } = await import("./route");
 
-    await (GET as unknown as (r: unknown) => Promise<Response>)(
+    const res = await (GET as unknown as (r: unknown) => Promise<Response>)(
       req(`https://example.test/vault?k=${todayCode()}`),
     );
 
-    expect(h.findMany).toHaveBeenCalled();
+    // Never serves the Vault on a code-bearing URL: hands off to /v/<code>.
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`https://example.test/v/${todayCode()}`);
+    expect(h.findMany).not.toHaveBeenCalled();
+  });
+
+  it("unlocked Vault shares only the clean public landing URL", async () => {
+    vi.stubEnv("SPIRIT_VAULT_DAY_SECRET", "s3cr3t");
+    const { todayCode } = await import("@/lib/spirit-vault/day-code");
+    h.cookieGet.mockImplementation(name => name === "sv_day" ? { value: todayCode() } : undefined);
+    const { GET } = await import("./route");
+    const res = await (GET as unknown as (r: unknown) => Promise<Response>)(req("https://example.test/vault"));
+    const html = await res.text();
+    expect(html).toContain('id="vaultShare"');
+    expect(html).toContain("const PUBLIC_VAULT_URL = 'https://www.outfrontdata.com/vault';");
+    expect(html).not.toMatch(/share\([^)]*location\.href/);
   });
 });

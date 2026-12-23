@@ -25,7 +25,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { updateSpirit, type SpiritEditInput } from "./actions";
+import { updateSpirit, saveSpirit, type SpiritEditInput } from "./actions";
 import { tastingOverride } from "@/lib/spirit-vault/tasting";
 
 const baseInput: SpiritEditInput = {
@@ -126,4 +126,21 @@ describe("tastingOverride", () => {
       nose: "Caramel", palate: "Spice", finish: "Short",
     });
   });
+});
+
+it("saves published tasting edits while inheriting existing structured pairing data", async () => {
+  const listing = await h.venueFindFirst();
+  listing.definition.pairings = [["cheese", "Aged cheddar", "Rich and nutty"]];
+  h.venueFindFirst.mockResolvedValue(listing);
+  await expect(saveSpirit({ ...baseInput, pairings: [], recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED",
+    tasting: { nose: "Honey", palate: "Caramel", finish: "Oak" } })).resolves.toEqual({});
+  expect(h.venueUpdate.mock.calls[0][0].data.overrides.tasting.nose).toBe("Honey");
+  expect(h.defUpdate).not.toHaveBeenCalled();
+});
+it("returns actionable validation errors and hides unexpected database details", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(await saveSpirit({ ...baseInput, topNotes: [] })).toEqual({ error: "Top notes must have exactly 3 entries" });
+  h.venueFindFirst.mockRejectedValueOnce(new Error("Database password private"));
+  expect(await saveSpirit(baseInput)).toEqual({ error: "Could not save this bottle. Please try again." });
+  expect(h.venueUpdate).not.toHaveBeenCalled(); log.mockRestore();
 });

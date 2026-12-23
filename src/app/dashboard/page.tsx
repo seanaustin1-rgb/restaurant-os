@@ -11,7 +11,7 @@ export default async function DashboardPage() {
   if (!userId) redirect("/sign-in");
 
   const roles = await prisma.userRestaurantRole.findMany({
-    where: { clerkUserId: userId },
+    where: { clerkUserId: userId, role: { not: "BARTENDER" } },
     select: {
       restaurantId: true,
       role: true,
@@ -52,7 +52,7 @@ export default async function DashboardPage() {
 
   const layout = await loadDashboardLayout(userId);
 
-  const roleAssignments = roles.map((role) => ({ restaurantId: role.restaurantId, role: role.role }));
+  const roleAssignments = roles.flatMap(({ restaurantId, role }) => role === "BARTENDER" ? [] : [{ restaurantId, role }]);
 
   return (
     <DashboardView

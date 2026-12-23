@@ -1,6 +1,9 @@
 "use server";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
+import { headers } from "next/headers";
+import { vaultClientAddress, vaultIpHash } from "@/lib/spirit-vault/guest-networks";
+import { recordWrongVaultCode, vaultCodeLocked } from "@/lib/spirit-vault/throttle.server";
 import { prisma } from "@/lib/prisma";
 import {
   createPrismaMembershipStore,
@@ -24,27 +27,36 @@ export async function redeemMembershipCodeAction(
   marketingOptIn = false,
 ): Promise<RedeemActionResult> {
   if (!TENANT) return { ok: false, reason: "unconfigured" };
-  if (!plaintextCode?.trim()) return { ok: false, reason: "empty" };
+  if (typeof plaintextCode !== "string" || !plaintextCode.trim()) return { ok: false, reason: "empty" };
 
   const { userId } = await auth();
   if (!userId) return { ok: false, reason: "unauthenticated" };
 
+  const ipHash = vaultIpHash(TENANT, vaultClientAddress(headers()));
+  if (await vaultCodeLocked(TENANT, "membership-code", ipHash)) return { ok: false, reason: "not_found" };
+  if (plaintextCode.length > 128) {
+    await recordWrongVaultCode(TENANT, "membership-code", ipHash);
+    return { ok: false, reason: "not_found" };
+  }
+
   // Capture the verified email server-side (never trust a client-passed value).
   const user = await currentUser();
-  const email = user?.primaryEmailAddress?.emailAddress ?? user?.emailAddresses?.[0]?.emailAddress ?? null;
+  const primary = user?.primaryEmailAddress;
+  const email = primary?.verification?.status === "verified" ? primary.emailAddress : null;
 
   const guestId = await upsertGuestProfile(prisma, userId, email);
-  // Record marketing consent (transactional email is always stored; only opted-in
-  // members are exported for marketing). We only ever set the flag on, never revoke here.
-  if (marketingOptIn) {
+  const store = createPrismaMembershipStore(prisma);
+  const res = await redeemMembershipCode(store, { restaurantId: TENANT, guestId, plaintextCode });
+  if (!res.ok) {
+    if (res.reason === "not_found") await recordWrongVaultCode(TENANT, "membership-code", ipHash);
+    return { ok: false, reason: res.reason };
+  }
+  if (marketingOptIn && email) {
     await prisma.guestProfile.update({
       where: { id: guestId },
       data: { marketingOptIn: true, marketingOptInAt: new Date() },
     });
   }
-  const store = createPrismaMembershipStore(prisma);
-  const res = await redeemMembershipCode(store, { restaurantId: TENANT, guestId, plaintextCode });
-  if (!res.ok) return { ok: false, reason: res.reason };
   return { ok: true, currentPeriodEnd: res.currentPeriodEnd.toISOString(), extended: res.extended };
 }
 

@@ -1,35 +1,73 @@
+import { GuestFlight } from "@/components/spirit-vault/GuestFlight";
+import { bottleFromListing } from "@/lib/spirit-vault/flight-bottle";
+import {
+  flightAvailable,
+  itemEligibility,
+} from "@/lib/spirit-vault/availability";
+import { hasCurrentFlightPrice, ozLabel } from "@/lib/spirit-vault/flight-pricing";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { resolveVaultAccess } from "@/lib/spirit-vault/vault-access";
-import { VaultGate } from "@/components/spirit-vault/VaultGate";
+import { VisitNotice } from "@/components/spirit-vault/VisitNotice";
+import { currentVisit } from "@/lib/spirit-vault/visit.server";
+import { visitAccountsEnabled, readVisitActivity } from "@/lib/spirit-vault/visit";
 
 // Public index of published tasting flights for the configured venue.
 export const dynamic = "force-dynamic";
 
 const TENANT = process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim();
 
-function money(v: { toString(): string } | number | string | null): string | null {
+function money(
+  v: { toString(): string } | number | string | null,
+): string | null {
   if (v == null) return null;
   const n = typeof v === "number" ? v : Number(v.toString());
   if (!Number.isFinite(n)) return null;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(n);
 }
 
 export default async function GuestFlightsIndexPage({
   searchParams,
 }: {
-  searchParams?: { k?: string; gate?: string };
+  searchParams?: { gate?: string; start?: string; lineup?: string; count?: string };
 }) {
   if (!TENANT) notFound();
 
   const { userId } = await auth();
-  if (!(await resolveVaultAccess({ restaurantId: TENANT, providedCode: searchParams?.k, clerkUserId: userId })).allowed) {
-    return <VaultGate expired={searchParams?.gate === "expired"} />;
+  if (
+    !(
+      await resolveVaultAccess({
+        restaurantId: TENANT,
+        clerkUserId: userId,
+      })
+    ).allowed
+  ) {
+    redirect(searchParams?.gate === "visit-expired" || searchParams?.gate === "expired" ? `/vault?gate=${searchParams.gate}` : "/vault");
   }
 
-  const flights = await prisma.spiritFlight.findMany({
+  const listings = await prisma.venueSpirit.findMany({
+    where: {
+      restaurantId: TENANT,
+      publicationStatus: "PUBLISHED",
+      recordStatus: "PUBLISHED",
+    },
+    include: {
+      definition: true,
+      offers: { orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }] },
+    },
+    orderBy: { slug: "asc" },
+  });
+  const bottles = listings.flatMap(listing => {
+    const bottle = bottleFromListing(listing);
+    return bottle ? [bottle] : [];
+  });
+  const visit = visitAccountsEnabled() ? await currentVisit(TENANT, true, userId) : null;
+  const candidates = await prisma.spiritFlight.findMany({
     where: { restaurantId: TENANT, status: "PUBLISHED" },
     orderBy: [{ updatedAt: "desc" }],
     select: {
@@ -37,21 +75,35 @@ export default async function GuestFlightsIndexPage({
       name: true,
       description: true,
       suggestedPriceUsd: true,
-      _count: { select: { items: true } },
+      pricingFormulaVersion: true,
+      items: { select: { ...itemEligibility, pourSizeOz: true } },
     },
   });
 
+  const flights = candidates.filter((f) => flightAvailable(f.items) && hasCurrentFlightPrice(f));
   return (
     <main className="mx-auto min-h-screen max-w-xl bg-ink px-5 py-10 text-ink-text">
       <header className="border-b border-line/70 pb-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-muted">Spirit Vault</p>
-        <h1 className="mt-2 font-display text-3xl text-copper-soft">Tasting Flights</h1>
-        <p className="mt-3 text-sm text-muted">Curated flights from the collection — each pour is 1 oz.</p>
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
+          Spirit Vault
+        </p>
+        <h1 className="mt-2 font-display text-3xl text-copper-soft">
+          Tasting Flights
+        </h1>
+        <p className="mt-3 text-sm text-muted">
+          Explore the house selections or build your own flight.
+        </p>
+        <a
+          href="#build"
+          className="mt-4 inline-block rounded-lg bg-copper-soft px-4 py-3 font-semibold text-ink"
+        >
+          Build your own flight ↓
+        </a>
       </header>
 
       {flights.length === 0 ? (
         <p className="mt-8 rounded-lg border border-dashed border-line p-8 text-center text-sm text-muted">
-          No flights are published right now.
+          No house flights today. Choose your own lineup below.
         </p>
       ) : (
         <ul className="mt-6 space-y-3">
@@ -64,11 +116,24 @@ export default async function GuestFlightsIndexPage({
                   className="block rounded-lg border border-line bg-surface p-4 transition-colors hover:border-copper-dim"
                 >
                   <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="font-display text-lg text-ink-text">{flight.name}</h2>
-                    {price && <span className="tnum shrink-0 text-sm text-copper-soft">{price}</span>}
+                    <h2 className="font-display text-lg text-ink-text">
+                      {flight.name}
+                    </h2>
+                    {price && (
+                      <span className="tnum shrink-0 text-sm text-copper-soft">
+                        {price}
+                      </span>
+                    )}
                   </div>
-                  {flight.description && <p className="mt-1 line-clamp-2 text-sm text-muted">{flight.description}</p>}
-                  <p className="mt-2 text-[11px] uppercase tracking-wider text-muted">{flight._count.items} pours</p>
+                  {flight.description && (
+                    <p className="mt-1 line-clamp-2 text-sm text-muted">
+                      {flight.description}
+                    </p>
+                  )}
+                  <p className="mt-2 text-[11px] uppercase tracking-wider text-muted">
+                    {flight.items.length} pours ·{" "}
+                    {ozLabel(Number(flight.items[0].pourSizeOz))} each
+                  </p>
                 </Link>
               </li>
             );
@@ -76,8 +141,15 @@ export default async function GuestFlightsIndexPage({
         </ul>
       )}
 
+      {visit && <VisitNotice expiresAt={visit.expiresAt.toISOString()} />}
+      <GuestFlight bottles={bottles} start={searchParams?.start} initialSlugs={searchParams?.lineup?.split(",").slice(0, 4)}
+        initialCount={Number(searchParams?.count)}
+        trackVisit={!!visit} savedDraft={visit ? readVisitActivity(visit.activity).draft : null} />
       <footer className="mt-8 border-t border-line/70 pt-6 text-center">
-        <Link href="/vault" className="text-sm text-copper-soft hover:text-copper">
+        <Link
+          href="/vault"
+          className="text-sm text-copper-soft hover:text-copper"
+        >
           ◈ Explore the full Spirit Vault
         </Link>
       </footer>

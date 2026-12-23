@@ -12,6 +12,7 @@ const baseListing: VaultListingInput = {
   definition: {
     slug: "sample-rye",
     verificationStatus: "SOURCED",
+    sourcingLimitations: ["Staff-only research note"],
     brand: "Sample",
     expression: "Rye",
     displayName: "Sample Rye",
@@ -45,6 +46,12 @@ const baseListing: VaultListingInput = {
 };
 
 describe("listingToVaultRecord", () => {
+  it("omits the availability chip unless the venue has a recorded value", () => {
+    const input = { ...baseListing, offers: [{ ...baseListing.offers[0], availability: null }] };
+    expect(listingToVaultRecord(input).status).toEqual([]);
+    expect(listingToVaultRecord(baseListing).status).toEqual([{ k: "published", t: "On the shelf" }]);
+  });
+
   it("composes canonical rows into the guest engine contract", () => {
     const record = listingToVaultRecord(baseListing);
 
@@ -59,7 +66,6 @@ describe("listingToVaultRecord", () => {
       priceL: "1.5 oz pour",
       recordStatus: "published",
       publicationStatus: "published",
-      verificationStatus: "source-reviewed",
       seanShort: "Ask for it neat.",
       reviewedAt: "2026-07-30",
     });
@@ -69,7 +75,6 @@ describe("listingToVaultRecord", () => {
     expect(record.commerce).toMatchObject({
       pourPriceUsd: 12.5,
       pourSizeOz: 1.5,
-      toastItemGuid: "toast-guid",
       source: "toast",
     });
   });
@@ -124,6 +129,16 @@ describe("listingToVaultRecord — venue overrides", () => {
 });
 
 describe("buildVaultPayloadScript", () => {
+  it("does not serialize internal fields or their values into the guest page", () => {
+    const script = buildVaultPayloadScript([baseListing]);
+    for (const field of ["toastItemGuid", "priceProvenance", "sourcingLimitations", "verificationStatus",
+      "toast-guid", "Toast menu.", "Staff-only research note", "source-reviewed"]) {
+      expect(script).not.toContain(field);
+    }
+    expect(script).toContain("window.SPIRIT_VAULT_HOSTED_PAYLOAD = true");
+    expect(script).toContain("Sample Rye");
+  });
+
   it("serializes records into the window data hook", () => {
     const script = buildVaultPayloadScript([baseListing]);
 

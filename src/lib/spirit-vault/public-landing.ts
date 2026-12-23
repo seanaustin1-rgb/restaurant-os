@@ -108,8 +108,9 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
   a{color:var(--green);text-underline-offset:3px}
   :focus-visible{outline:2px solid var(--green);outline-offset:3px}
   .mast{position:relative;isolation:isolate;border-bottom:3px double var(--rule);padding:34px 0 30px;min-height:20rem}
-  .mast .artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-  .mast.has-art::before{content:"";position:absolute;inset:0;background:rgba(14,13,12,.82);z-index:-1}
+  .mast .artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;z-index:-2}
+  .mast.has-art::before{content:"";position:absolute;inset:0;background:rgba(14,13,12,.66);z-index:-1}
+  .mast.has-art .where{color:var(--ink)}
   .mast.has-art{padding-inline:clamp(18px,4vw,50px)}
   .mast .where{margin:0;font-style:italic;color:var(--soft)}
   h1{font:400 clamp(3rem,11vw,7.5rem)/.92 'Libre Caslon Display',Georgia,serif;letter-spacing:0;margin:.15em 0 0}
@@ -164,7 +165,7 @@ export function publicLandingHtml(opts: { notice?: LandingNotice; accountsEnable
   @media (prefers-reduced-motion:no-preference){.xp .body{animation:open .18s ease-out}@keyframes open{from{opacity:0}to{opacity:1}}}
 </style></head><body><main class="w">
   <header class="mast${opts.artwork ? " has-art" : ""}">
-    ${opts.artwork ? '<img class="artwork" src="/spirit-vault/echo-reserve-artwork.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">' : ""}
+    ${opts.artwork ? '<img class="artwork" src="/spirit-vault/echo-reserve-artwork.webp" alt="" width="744" height="992" fetchpriority="high" decoding="async">' : ""}
     <p class="where">The spirits bar inside Stone Grille &amp; Taphouse, York, Pennsylvania</p>
     <h1>Echo’s Reserve</h1>
     <p class="lede">The Spirit Vault is our whole back bar on your phone. Look around here, then sit down with us and open it at your table.</p>

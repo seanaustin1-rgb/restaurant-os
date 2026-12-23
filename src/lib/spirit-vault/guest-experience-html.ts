@@ -177,8 +177,14 @@ function init(guide: GuideBottle[], bottles: { slug: string; name: string }[], k
     if (finished) return;
     for (const { element, name } of labels) {
       const style = getComputedStyle(element);
-      if (context) context.font = style.fontSize + " " + style.fontFamily;
       const width = element.clientWidth - 7;
+      const brand = name.trim().split(/\s+/)[0];
+      // Shrink only a label whose brand name is too wide for the bottle.
+      for (const size of [10.5, 9.5, 8.5, 7.5]) {
+        element.style.fontSize = size + "px";
+        if (context) context.font = size + "px " + style.fontFamily;
+        if (!context || context.measureText(brand).width <= width) break;
+      }
       element.textContent = shorten(name, word => context ? context.measureText(word).width <= width : word.length <= 8);
     }
   }

@@ -53,8 +53,9 @@ it("prioritizes whiskey without changing the order within each category group", 
 });
 
 it("shortens labels using only whole words", () => {
-  expect(shortenBottleLabel("Uncharacteristically Long Bottle Name", word => word.length <= 6)).toBe("Long Bottle Name");
-  expect(shortenBottleLabel("Uncharacteristically", () => false)).toBe("…");
+  expect(shortenBottleLabel("Bomberger's Declaration Kentucky Straight", word => word.length <= 8)).toBe("Bomberger's Kentucky Straight");
+  expect(shortenBottleLabel("Boondocks 6 Year Straight", word => word.length <= 6)).toBe("Boondocks 6 Year");
+  expect(shortenBottleLabel("Bulleit Bourbon (Frontier Whiskey)", () => true)).toBe("Bulleit Bourbon");
 });
 
 it("centers the guide and reserves a top row in the full-screen reveal", () => {

@@ -44,6 +44,7 @@ export function whiskeyFirst<T extends { category: string }>(bottles: readonly T
 }
 
 export function shortenBottleLabel(name: string, fits: (word: string) => boolean): string {
-  const words = name.trim().split(/\s+/).filter(word => word && fits(word));
-  return words.slice(0, 3).join(" ") || "…";
+  // The first word is the brand, so it always stays; drop asides and any later word too wide.
+  const [brand, ...rest] = name.replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
+  return [brand, ...rest.filter(word => fits(word)).slice(0, 2)].join(" ");
 }

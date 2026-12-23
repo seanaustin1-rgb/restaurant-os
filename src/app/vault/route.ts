@@ -4,7 +4,7 @@
  * Reuses the proven static engine (`docs/spirit-vault/spirit-vault-prototype.html`)
  * and swaps only its data script for a DB-generated payload.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chooseKey, whiskeyFirst, readVaultExperience, REVEAL_COOKIE, type GuideBottle } from "@/lib/spirit-vault/guest-experience";
 import { guestExperienceHtml } from "@/lib/spirit-vault/guest-experience-html";
@@ -59,8 +59,7 @@ export async function GET(req: Request) {
         name: r.definition.displayName ?? [r.definition.brand, r.definition.expression].filter(Boolean).join(" "),
       })));
     } catch { shelf = []; }
-    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf,
-      artwork: existsSync(join(process.cwd(), "public", "spirit-vault", "echo-reserve-artwork.webp")) }), {
+    return new Response(publicLandingHtml({ notice, accountsEnabled: visitAccountsEnabled(), shelf, artwork: true }), {
       status: 200,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });

@@ -10,7 +10,7 @@ export async function extendGuestVisit(restaurantId: string, ref: string): Promi
   const staff = await menuStaff(restaurantId);
   if (!staff) return { error: "Staff access at this venue is required." };
   try {
-    const result = await extendVisit(staff.restaurantId, ref);
+    const result = await extendVisit(staff.restaurantId, ref, staff.userId);
     return "error" in result ? { error: result.error } : { until: result.expiresAt.toISOString() };
   } catch { return { error: "Could not extend this visit. Please try again." }; }
 }
@@ -28,7 +28,7 @@ export async function closeFlightRequest(restaurantId: string, id: string, statu
       }
       return tx.guestFlightRequest.updateMany({
         where: { id, restaurantId: staff.restaurantId, status: "PENDING" },
-        data: { status, printedAt: status === "PRINTED" ? new Date() : null },
+        data: { status, handledBy: staff.userId, printedAt: status === "PRINTED" ? new Date() : null },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if (!result.count) return { error: "This flight has already been handled. Refresh the queue." };

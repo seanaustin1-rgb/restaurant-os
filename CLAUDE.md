@@ -153,6 +153,20 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Costs live in Liquor Pricing.xlsx. Guarded by `guest-data-privacy.test.ts`.
 - Verification log: claude.ai project doc `claude/vault-verification-log.md`.
 
+## Marketing suite (planned, Dec 22; newsletter added Dec 23)
+
+- Plan: `docs/marketing/MARKETING-DASHBOARD-PLAN.md`; decisions settled Dec 22 (only the
+  Mailchimp plan is open). Build spec for Codex after #207:
+  `docs/marketing/PHASE-1-BUILD-SPEC.md`. Slow-night forecast already merged (#218,
+  `/modules/slow-nights`). Mailchimp stays off until Sean sets it up fully.
+- It lives in OutFront (`/marketing`), not on the restaurant website. It uses a
+  per-person `MARKETING` role. Mailchimp keys stay server-side only.
+- Only opted-in, email-confirmed guests are subscribed in Mailchimp; unsubscribes and
+  suppressions are always pushed, for any address. A person approves every send. No AI draft
+  goes out unreviewed.
+- It replaces `bbdash.html` and its Cloudflare Workers, which exposed an admin
+  secret on Dec 22.
+
 ## Conventions
 
 - Tests: Vitest, colocated `*.test.ts`. `npm test` must be green before push.

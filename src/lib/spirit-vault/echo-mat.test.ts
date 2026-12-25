@@ -41,4 +41,12 @@ describe("Echo print layout", () => {
     expect(html.match(/class="tasting-row"/g)).toHaveLength(12);
     expect(html).not.toContain("Add a pairing note");
   });
+  it("prints the through-line, recognition and founding year only when given", () => {
+    const html = echoMat({ name: "Flight", venueName: "Echo", throughLine: "One <rule>.", pours: [
+      { ...pour, age: "4 yr (BiB)", recognition: { title: "World’s Best Bourbon", detail: "World Whiskies Awards, 2026" }, founded: "2014" }, pour,
+    ] });
+    expect(html).toContain("One &lt;rule&gt;."); expect(html).toContain("4 years");
+    expect(html.match(/class="award-title"/g)).toHaveLength(1); expect(html.match(/class="since"/g)).toHaveLength(1);
+    expect(make(2)).not.toMatch(/class="through"|class="award-title"|class="since"/);
+  });
 });

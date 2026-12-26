@@ -119,6 +119,12 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   root). Never upload to `public_html/` itself, which is thecoppercrust.com. Back up
   the live file first, then verify the live page. Admin edits do NOT reach this copy.
 
+- **Placemat:** `src/lib/spirit-vault/echo-mat.ts` prints both guest flights (bar queue) and house
+  flights (`?layout=echo`). House flights show their description as the line under the title. Each pour
+  shows its best verified award (`recognition.ts`) and a reviewed founding year (`maker-since.ts`).
+  Add a year only when it is settled and belongs to the maker printed; leave it blank when unsure.
+  Text that doesn't fit disables Print, so check long names and notes after layout changes.
+
 - **Daily table cards:** `/admin/spirit-vault/today?layout=sheet` prints two per letter sheet.
   The restaurant PC prints one sheet at 10 a.m. through `scripts/windows/print-vault-cards.ps1`
   (setup: `install-vault-cards.ps1`), which reads `/vault/daily-cards` with

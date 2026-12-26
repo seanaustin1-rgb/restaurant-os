@@ -17,17 +17,18 @@ function rank(title: string): number {
   return 0;
 }
 
-export function bestRecognition(press: Press[] | null | undefined): Recognition | null {
-  const best = (press ?? [])
+/** Takes the stored press JSON as is; anything that is not a list of entries gives null. */
+export function bestRecognition(press: unknown): Recognition | null {
+  const best = (Array.isArray(press) ? press as (Press | null)[] : []).filter((p): p is Press => !!p && typeof p === "object")
     .flatMap((p) => {
-      const year = p.date?.match(/^\d{4}/)?.[0];
+      const year = String(p.date ?? "").match(/^\d{4}/)?.[0];
       const title = p.title?.trim(), source = p.source?.replace(/\s*\(.*\)\s*$/, "").trim();
       return p.verified && year && title && source ? [{ title, source, year, rank: rank(title) }] : [];
     })
     .filter((p) => p.rank > 0)
     .sort((a, b) => b.rank - a.rank || b.year.localeCompare(a.year))[0];
   if (!best) return null;
-  const [title, ...rest] = best.title.replaceAll("'", "’").split(" · ");
+  const [title, ...rest] = best.title.replaceAll("'", "’").replace(/\s*\(([^)]*)\)/, " · $1").split(" · ");
   const extra = rest.join(" · ");
   const credit = extra.includes(best.year) ? best.source : `${best.source}, ${best.year}`;
   return { title, detail: extra ? `${extra} · ${credit}` : credit };

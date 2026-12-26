@@ -188,7 +188,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   const view = await loadFlightView(role.restaurantId, params.id);
   if (!view) return new Response("Flight not found", { status: 404 });
   if (new URL(_req.url).searchParams.get("layout") === "echo") {
-    return new Response(echoMat(view), {
+    return new Response(echoMat({ ...view, throughLine: view.description }), {
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });
   }

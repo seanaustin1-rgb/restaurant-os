@@ -11,8 +11,8 @@ export type MatPour = Pick<
   age?: string | null; tasting?: TastingText | null;
   /** Best verified award or score; see bestRecognition(). */
   recognition?: Recognition | null;
-  /** Reviewed founding year of the distillery. Leave blank when unsure. */
-  founded?: string | null;
+  /** Reviewed founding line, such as "Since 1870"; see makerSince(). Blank when unsure. */
+  since?: string | null;
 };
 /** throughLine: one or two sentences on what ties the pours together (house flights). */
 type Mat = Pick<FlightView, "name" | "venueName"> & { throughLine?: string | null; pours: (MatPour & {pourSizeOz?:number})[]; notice?: string };
@@ -37,20 +37,22 @@ export function echoMat(v: Mat) {
     throw Error("Choose two to five pours.");
   const columns = v.pours
     .map((p, i) => {
-      const notes = line(...p.topNotes.slice(0, 2));
+      // One line per column: drop the second note, or a long "taste" line, rather than overflow.
+      const fits = (s: string) => s.length <= (v.pours.length > 4 ? 38 : v.pours.length > 3 ? 54 : 72);
+      const notes = [line(...p.topNotes.slice(0, 2)), clean(p.topNotes[0]), clean(p.taste)].find((s) => s && fits(s));
       const tasting = tastingText(p.tasting);
       // Staff prep suggestions are private. Course copy is entered only in the print preview.
       return `<article><div class="ring">${roman[i]}</div>
     <div class="info"><h2 class="bottle-name">${esc(name(p.name))}</h2>
     <div class="facts"><p>${esc(clean(p.style))}</p><p class="strength">${esc(line(p.proof, ageLabel(p.age)))}</p></div>
-    <p class="top-notes">${esc(notes || clean(p.taste) || "What stands out on the first sip?")}</p>
+    <p class="top-notes">${esc(notes || "What stands out on the first sip?")}</p>
     </div>
     <div class="award${p.recognition ? "" : " none"}">${p.recognition ? `<p class="award-title">${esc(p.recognition.title)}</p><p class="award-source">${esc(p.recognition.detail)}</p>` : ""}</div>
     <div class="menu">
     <div class="tasting">${Object.entries(tasting).map(([label, text]) => `<div class="tasting-row"><strong>${esc(label)}</strong><div class="note-text${clean(text) ? "" : " lines"}" contenteditable="plaintext-only">${esc(brief(text))}</div></div>`).join("")}</div>
     <div class="why" contenteditable="plaintext-only" aria-label="Optional pairing note"></div>
     </div>
-    <div class="maker"><p>${esc(clean(p.origin))}</p>${clean(p.founded) ? `<p class="since">Since ${esc(clean(p.founded))}</p>` : ""}</div></article>`;
+    <div class="maker"><p>${esc(clean(p.origin))}</p>${clean(p.since) ? `<p class="since">${esc(clean(p.since))}</p>` : ""}</div></article>`;
     })
     .join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${esc(v.name)}</title>
@@ -75,6 +77,7 @@ export function echoMat(v: Mat) {
   .top-notes{height:.23in;margin:0;font-size:10pt;line-height:1.2;font-style:italic}
   .award{height:.5in;display:grid;align-content:center;border-top:1px solid #b88d46;border-bottom:1px solid #b88d46}
   .award.none{border-bottom:0}.award p,.maker p{margin:0}.award-title{font-size:12pt;line-height:1.15;font-weight:bold;color:#963b1a}.award-source{font:8.5pt/1.3 system-ui;color:#5b4632}
+  .maker p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .maker{height:.36in;font:8.5pt/1.35 system-ui;color:#4b4034}.maker .since{font:bold 10pt/1.25 Georgia,serif;color:#963b1a}
   .menu{flex:1;min-height:0;padding:.08in 0 0;text-align:left}
   .tasting{height:100%;display:grid;grid-template-rows:repeat(3,minmax(.4in,auto));align-content:start;gap:.05in}
@@ -83,15 +86,16 @@ export function echoMat(v: Mat) {
   .note-text{font-size:10pt;line-height:1.25}
   .why{margin-top:3px;font-size:9.5pt;font-style:italic}.why:empty{display:none}
   .lines{height:.42in;background:repeating-linear-gradient(transparent 0 21px,#b99b74 21px 22px)}
+  .five article{padding:0 .07in}.five .ring{width:2.1in;height:2.1in}.five .facts{font-size:8.25pt}.five h2.bottle-name{font-size:12.5pt}.five .note-text{font-size:9.25pt}.five .tasting-row{grid-template-columns:.48in minmax(0,1fr);gap:.03in}
   footer{border-top:2px solid #b88d46;border-bottom:0}
   [contenteditable]:hover{outline:1px dashed #ad762e}@media print{[contenteditable]{outline:none!important}nav{display:none}body{background:white}}
   </style><nav>${v.notice ? `<p>${esc(v.notice)}</p>` : ""}<button onclick="print()">${v.notice ? "Reprint" : "Print"} placemat</button>Legal · Landscape · Actual size · Headers and footers off<br>Click the title, tasting notes or footer to edit this print only. <output></output></nav>
   <main><header><small>${esc(v.venueName || "Spirit Vault")}</small><h1 contenteditable="plaintext-only">${esc(name(v.name))}</h1>${clean(v.throughLine) ? `<p class="through" contenteditable="plaintext-only">${esc(clean(v.throughLine))}</p>` : ""}</header>
-  <section>${columns}</section><footer contenteditable="plaintext-only">${v.pours.length} pours · ${ozLabel(v.pours[0]?.pourSizeOz ?? flightSize(v.pours.length))} each · Taste from left to right</footer></main>
+  <section${v.pours.length > 4 ? ` class="five"` : ""}>${columns}</section><footer contenteditable="plaintext-only">${v.pours.length} pours · ${ozLabel(v.pours[0]?.pourSizeOz ?? flightSize(v.pours.length))} each · Taste from left to right</footer></main>
   <script>function fit(){let overflow=false;for(const box of document.querySelectorAll('header,.bottle-name,.facts,.top-notes,.award,.maker,.note-text,.menu,footer')){
     for(let i=0;i<12 && box.scrollHeight>box.clientHeight+1;i++){
-      for(const el of [box,...box.querySelectorAll('h1,small,.through,.award p')]){
-        const minimum=el.matches('.note-text,.top-notes')?12.67:el.matches('.bottle-name')?16:10.67;
+      for(const el of [box,...box.querySelectorAll('h1,small,.through,.award p'),...(box.matches('.menu')?document.querySelectorAll('.note-text'):[])]){
+        const minimum=el.matches('.note-text')?11.33:el.matches('.top-notes')?12:el.matches('.five .facts')?9.5:el.matches('.bottle-name')?14:10.67;
         el.style.fontSize=Math.max(minimum,parseFloat(getComputedStyle(el).fontSize)-.5)+'px'
       }
     }

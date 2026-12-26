@@ -30,6 +30,6 @@ export function bestRecognition(press: unknown): Recognition | null {
   if (!best) return null;
   const [title, ...rest] = best.title.replaceAll("'", "’").replace(/\s*\(([^)]*)\)/, " · $1").split(" · ");
   const extra = rest.join(" · ");
-  const credit = extra.includes(best.year) ? best.source : `${best.source}, ${best.year}`;
+  const credit = new RegExp(`\\b${best.year}\\b(?!-)`).test(extra) ? best.source : `${best.source}, ${best.year}`;
   return { title, detail: extra ? `${extra} · ${credit}` : credit };
 }

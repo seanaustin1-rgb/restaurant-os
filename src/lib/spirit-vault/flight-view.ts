@@ -1,3 +1,5 @@
+import { bestRecognition, type Recognition } from "./recognition";
+import { makerSince } from "./maker-since";
 import { flightAvailable, itemEligibility } from "@/lib/spirit-vault/availability";
 import { hasCurrentFlightPrice } from "./flight-pricing";
 import { prisma } from "@/lib/prisma";
@@ -29,6 +31,8 @@ export interface FlightPourView {
   tasting?: TastingText | null;
   mash: string | null;
   cask: string | null;
+  recognition?: Recognition | null;
+  since?: string | null;
   itemNote: string | null;
   bites: string[];
 }
@@ -120,6 +124,7 @@ export async function loadFlightView(
                   whyShort: true,
                   tasting: true,
                   production: true,
+                  press: true,
                 },
               },
             },
@@ -156,6 +161,8 @@ export async function loadFlightView(
         return t ? { nose: curatedText(t.nose), palate: curatedText(t.palate), finish: curatedText(t.finish) } : null; })(),
       mash: prodRow(d.production, /mash/i),
       cask: prodRow(d.production, /matur|cask|barrel|wood|cooper/i),
+      recognition: bestRecognition(d.press),
+      since: makerSince(item.venueSpirit.slug, d.distilleryName),
       itemNote: item.itemNote,
       bites: asStrings(item.pairingBites),
     };

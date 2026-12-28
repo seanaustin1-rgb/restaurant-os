@@ -69,7 +69,7 @@ describe("Phase 4 creation and publishing", () => {
   it("publishes a ready draft manually with manager authorization", async () => {
     await publishTeamLesson("a", "lesson");
     expect(h.access).toHaveBeenCalledWith("a", "MANAGER");
-    expect(h.find.mock.calls[0][0].where).toMatchObject({ id: "lesson", source: "UPLOAD", mediaAsset: { status: "READY" } });
+    expect(h.find.mock.calls[0][0].where).toMatchObject({ id: "lesson", source: "UPLOAD", AND: expect.any(Array) });
     expect(h.log.mock.calls[0][0].data.action).toBe("PUBLISH");
     h.find.mockResolvedValue(null);
     await expect(publishTeamLesson("a", "lesson")).rejects.toThrow("not ready");

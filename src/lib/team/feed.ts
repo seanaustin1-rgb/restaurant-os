@@ -13,7 +13,7 @@ export type FeedLesson = Omit<LessonCard, "publishedAt"> & { publishedAt: string
 export type FeedInput = { restaurantId: string; q?: string; category?: string; tag?: string; cursor?: string; asOf?: string };
 export function feedWhere(viewer: TeamViewer, input: FeedInput, now: Date): Prisma.TeamLessonWhereInput {
   const searching = !!(input.q?.trim() || input.category || input.tag);
-  const conditions: Prisma.TeamLessonWhereInput[] = [visibleLessonFilter(viewer), { publishedAt: { lte: now } }];
+  const conditions: Prisma.TeamLessonWhereInput[] = [visibleLessonFilter(viewer),{moduleOnly:false}, { publishedAt: { lte: now } }];
   if (!searching) conditions.push({ OR: [{ feedExpiresAt: null }, { feedExpiresAt: { gt: now } }] });
   if (input.q?.trim()) conditions.push({ OR: [
     { title: { contains: input.q.trim(), mode: "insensitive" } },
@@ -60,7 +60,7 @@ export async function teamFeedSummary(restaurantId: string, now: Date) {
     ] }, select: { id: true, mediaAsset: { select: { durationSec: true } } },
   });
   const facets = await db.teamLesson.findMany({
-    where: visibleLessonFilter(viewer), select: { category: true, tags: true },
+    where: {AND:[visibleLessonFilter(viewer),{moduleOnly:false}]}, select: { category: true, tags: true },
   });
   return { unseenIds: unseen.map(row => row.id), count: unseen.length,
     minutes: Math.ceil(unseen.reduce((sum, row) => sum + (row.mediaAsset?.durationSec ?? 0), 0) / 60),
@@ -71,7 +71,7 @@ export async function teamFeedSummary(restaurantId: string, now: Date) {
 export async function readTeamLesson(restaurantId: string, lessonId: string) {
   const viewer = await requireTeamAccess(restaurantId);
   return teamDb(restaurantId).teamLesson.findFirst({
-    where: { id: lessonId, ...visibleLessonFilter(viewer) }, select: lessonCardSelect,
+    where: { id: lessonId, ...visibleLessonFilter(viewer) }, select: { ...lessonCardSelect, body:true, passMark:true, quizQuestions:{select:{id:true,prompt:true,options:true},orderBy:{position:"asc"}} },
   });
 }
 export async function markTeamFeedSeen(restaurantId: string, asOf: string) {

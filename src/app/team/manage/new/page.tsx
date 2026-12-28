@@ -22,6 +22,7 @@ export default async function NewLessonPage({ searchParams }: { searchParams: { 
     <Link className="text-sm text-copper-soft" href={`/team?restaurantId=${encodeURIComponent(restaurantId)}`}>← Team Hub</Link>
     <header><p className="text-xs uppercase tracking-widest text-copper-soft">Team Hub</p><h1 className="mt-2 font-display text-3xl">New lesson</h1>
       <p className="mt-2 text-sm text-muted">Pick a video, add the takeaway, and share it with your team.</p></header>
+    <Link className="inline-block min-h-11 text-copper-soft underline" href={`/team/manage/training?restaurantId=${encodeURIComponent(restaurantId)}`}>Write, import or manage lessons</Link>
     <NewLesson restaurantId={restaurantId} isManager={viewer.role === "MANAGER"} />
     <LessonDrafts restaurantId={restaurantId} isManager={viewer.role === "MANAGER"} initial={drafts} />
   </main>;

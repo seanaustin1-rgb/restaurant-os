@@ -85,3 +85,9 @@ export function visibleLessonFilter(viewer: TeamViewer): Prisma.TeamLessonWhereI
     ],
   };
 }
+
+/** Used after requireTeamAccess when reporting on linked owner/manager memberships. */
+export async function teamBusinessManagers(restaurantId:string){
+ const rows=await prisma.userRestaurantRole.findMany({where:{restaurantId,role:{in:["OPERATOR","MANAGER"]}},select:{clerkUserId:true}});
+ return new Set(rows.map(row=>row.clerkUserId));
+}

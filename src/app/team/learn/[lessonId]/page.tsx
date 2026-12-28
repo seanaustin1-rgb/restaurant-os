@@ -4,6 +4,7 @@ import { TeamAccessDenied } from "@/lib/team/access";
 import { listMyTeamTenants } from "@/lib/team/tenants";
 import { readTeamLesson } from "@/lib/team/feed";
 import { TeamPlayer } from "../../player";
+import {LessonContent} from "../../training/lesson-content";
 export const dynamic = "force-dynamic";
 export default async function LessonPage({ params, searchParams }: { params: { lessonId: string }; searchParams: { restaurantId?: string } }) {
   let restaurantId = searchParams.restaurantId;
@@ -21,10 +22,11 @@ export default async function LessonPage({ params, searchParams }: { params: { l
   return <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
     <Link className="inline-flex min-h-11 items-center text-sm text-copper-soft" href={`/team?restaurantId=${encodeURIComponent(restaurantId)}`}>← Team Hub</Link>
     <header><p className="text-xs uppercase tracking-widest text-copper-soft">{lesson.category}{lesson.managersOnly ? " · Managers only" : ""}</p><h1 className="mt-2 font-display text-3xl">{lesson.title}</h1></header>
-    <div className="h-[65dvh] min-h-[360px] overflow-hidden rounded-xl border border-line">
+    {lesson.mediaAsset && <div className="h-[65dvh] min-h-[360px] overflow-hidden rounded-xl border border-line">
       <TeamPlayer restaurantId={restaurantId} lessonId={lesson.id} title={lesson.title} version={lesson.version} />
-    </div>
-    {!lesson.mediaAsset?.hasCaptions && <p className="text-xs text-muted">Captions are not available yet. The written takeaway is below.</p>}
+    </div>}
+    {lesson.mediaAsset && !lesson.mediaAsset.hasCaptions && <p className="text-xs text-muted">Captions are not available yet. The written takeaway is below.</p>}
+    <LessonContent restaurantId={restaurantId} id={lesson.id} version={lesson.version} body={lesson.body??null} questions={lesson.quizQuestions??[]} passMark={lesson.passMark??80}/>
     <section className="rounded-lg border border-line bg-surface p-5"><h2 className="font-display text-xl">Your takeaway</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{lesson.takeaway}</p></section>
     <div className="flex flex-wrap gap-2">{lesson.tags.map(tag => <Link key={tag} className="min-h-11 rounded-full border border-line px-3 py-3 text-xs text-copper-soft" href={`/team?restaurantId=${encodeURIComponent(restaurantId)}&tag=${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>
   </main>;

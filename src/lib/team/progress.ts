@@ -50,11 +50,12 @@ export async function recordTeamProgress(input: { restaurantId: string; lessonId
         const saved = previous?.detail as { ranges?: [number, number][] } | null;
         const merged = mergePlayedRanges([...(saved?.ranges ?? []), ...current], duration);
         const watched = playedSeconds(merged, duration) / duration >= 0.9;
+        const previousProgress = await tx.teamLessonProgress.findFirst({where:{membershipId:membership.id,lessonId:input.lessonId}});
         await tx.teamLessonProgress.upsert({
           where: { membershipId_lessonId: { membershipId: membership.id, lessonId: input.lessonId } },
           create: { restaurantId: input.restaurantId, membershipId: membership.id, lessonId: input.lessonId,
             lessonVersion: lesson.version, ...(watched ? { watchedAt: new Date() } : {}) },
-          update: {},
+          update: previousProgress && previousProgress.lessonVersion !== lesson.version ? {lessonVersion:lesson.version,watchedAt:null,readAt:null,understoodAt:null,demonstratedAt:null,demonstratedById:null} : {},
         });
         if (watched) await tx.teamLessonProgress.updateMany({
           where: { membershipId: membership.id, lessonId: input.lessonId, lessonVersion: lesson.version, watchedAt: null },
@@ -63,6 +64,8 @@ export async function recordTeamProgress(input: { restaurantId: string; lessonId
         await tx.teamActionLog.create({ data: { restaurantId: input.restaurantId, actorId: membership.id,
           action: "PLAYBACK_PROGRESS", targetType: "TeamLesson", targetId: input.lessonId, detail: { version: lesson.version, ranges: merged } } });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      const {refreshTrainingCompletion}=await import("./training-completion");
+      await refreshTrainingCompletion(input.restaurantId);
       return "ok";
     } catch (error) {
       if (attempt >= 2 || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2034") throw error;

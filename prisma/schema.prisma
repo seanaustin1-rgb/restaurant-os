@@ -1926,6 +1926,8 @@ model TeamLesson {
   type          TeamLessonType
   title         String
   body          String?
+  moduleOnly    Boolean @default(false)
+  passMark      Int @default(80)
   takeaway      String
   category      String
   tags          String[]
@@ -2028,6 +2030,7 @@ model TeamLessonProgress {
   lessonId         String
   lessonVersion    Int
   firstViewedAt    DateTime  @default(now())
+  readAt           DateTime?
   watchedAt        DateTime?
   understoodAt     DateTime?
   demonstratedAt   DateTime?

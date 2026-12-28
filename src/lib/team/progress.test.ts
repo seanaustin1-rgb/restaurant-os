@@ -1,3 +1,4 @@
+vi.mock("./training-completion",()=>({refreshTrainingCompletion:vi.fn()}));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ access: vi.fn(), db: vi.fn(), lesson: vi.fn(), upsert: vi.fn(), update: vi.fn(), logRead: vi.fn(), logWrite: vi.fn() }));
 vi.mock("./access", async original => ({ ...await original<typeof import("./access")>(), requireTeamAccess: h.access }));
@@ -13,7 +14,7 @@ beforeEach(() => {
   h.logRead.mockImplementation(async () => saved ? { detail: saved } : null);
   h.logWrite.mockImplementation(async ({ data }) => { saved = data.detail; });
   const db = { teamLesson: { findFirst: h.lesson }, teamMembership: { findFirst: vi.fn().mockResolvedValue({ id: "member" }) },
-    teamLessonProgress: { upsert: h.upsert, updateMany: h.update }, teamActionLog: { findFirst: h.logRead, create: h.logWrite }, $transaction: vi.fn() };
+    teamLessonProgress: { findFirst: vi.fn().mockResolvedValue(null), upsert: h.upsert, updateMany: h.update }, teamActionLog: { findFirst: h.logRead, create: h.logWrite }, $transaction: vi.fn() };
   db.$transaction.mockImplementation(async work => work(db)); h.db.mockReturnValue(db);
 });
 describe("Phase 4 progress beacon", () => {

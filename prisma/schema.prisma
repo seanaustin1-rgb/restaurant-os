@@ -295,6 +295,8 @@ model Restaurant {
   guestMemberships                GuestMembership[]
   teamMemberships                 TeamMembership[]
   teamMediaAssets                 TeamMediaAsset[]
+  teamQuizQuestions               TeamQuizQuestion[]
+  teamQuizAttempts                TeamQuizAttempt[]
   teamLessons                     TeamLesson[]
   teamModules                     TeamModule[]
   teamModuleItems                 TeamModuleItem[]
@@ -1882,6 +1884,7 @@ model TeamMembership {
   authoredLessons      TeamLesson[]         @relation("TeamLessonAuthor")
   assignments          TeamAssignment[]     @relation("TeamAssignmentMember")
   assignedAssignments  TeamAssignment[]     @relation("TeamAssignmentAssigner")
+  quizAttempts         TeamQuizAttempt[]
   lessonProgress       TeamLessonProgress[] @relation("TeamProgressMember")
   demonstratedProgress TeamLessonProgress[] @relation("TeamProgressDemonstrator")
   submittedMoments     TeamMoment[]         @relation("TeamMomentSubmitter")
@@ -1912,11 +1915,17 @@ model TeamMediaAsset {
   @@index([restaurantId])
 }
 
+enum TeamModuleStatus {
+  DRAFT
+  PUBLISHED
+}
+
 model TeamLesson {
   id            String           @id @default(cuid())
   restaurantId  String
   type          TeamLessonType
   title         String
+  body          String?
   takeaway      String
   category      String
   tags          String[]
@@ -1940,6 +1949,8 @@ model TeamLesson {
   restaurant       Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   mediaAsset       TeamMediaAsset?      @relation("TeamLessonMedia", fields: [mediaAssetId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
   author           TeamMembership       @relation("TeamLessonAuthor", fields: [authorId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+  quizQuestions    TeamQuizQuestion[]
+  quizAttempts     TeamQuizAttempt[]
   moduleItems      TeamModuleItem[]
   progress         TeamLessonProgress[]
   publishedMoments TeamMoment[]         @relation("TeamMomentPublishedLesson")
@@ -1952,13 +1963,15 @@ model TeamLesson {
 }
 
 model TeamModule {
-  id           String     @id @default(cuid())
+  id           String           @id @default(cuid())
   restaurantId String
   title        String
   description  String?
   audience     TeamDept[]
-  managersOnly Boolean    @default(false)
-  archived     Boolean    @default(false)
+  managersOnly Boolean          @default(false)
+  position     Int              @default(0)
+  status       TeamModuleStatus @default(DRAFT)
+  archived     Boolean          @default(false)
 
   restaurant  Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   items       TeamModuleItem[]
@@ -2086,4 +2099,38 @@ model VaultThrottle {
 
   @@id([restaurantId, scope, subject])
   @@index([windowEnd])
+}
+
+model TeamQuizQuestion {
+  id           String     @id @default(cuid())
+  restaurantId String
+  lessonId     String
+  position     Int
+  prompt       String
+  options      String[]
+  answerIndex  Int?
+  explanation  String?
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  lesson       TeamLesson @relation(fields: [lessonId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+
+  @@unique([lessonId, position])
+  @@index([restaurantId])
+}
+
+model TeamQuizAttempt {
+  id            String         @id @default(cuid())
+  restaurantId  String
+  membershipId  String
+  lessonId      String
+  lessonVersion Int
+  answers       Json
+  score         Int
+  passed        Boolean
+  createdAt     DateTime       @default(now())
+  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  membership    TeamMembership @relation(fields: [membershipId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+  lesson        TeamLesson     @relation(fields: [lessonId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+
+  @@index([restaurantId, membershipId, lessonId, createdAt])
+  @@index([lessonId, restaurantId])
 }

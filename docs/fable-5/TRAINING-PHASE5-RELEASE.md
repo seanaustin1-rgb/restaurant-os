@@ -60,7 +60,11 @@ Source https://vercel.com/docs/functions/limitations#request-body-size
 - Existing video lessons, private playback and stable lesson links continue working.
 - Confirm no texts/emails are sent.
 
-## Known baseline test
+## Validation
 
-The Vault guest-data-privacy test fails on unchanged main at 93d52ba as well as this build. It scans the whole public HTML for staff field identifiers. Keep its finding separate from these training changes and do not bypass its gate. Investigate before release.
+All 985 tests pass after normalizing the local Vault HTML fixture from CRLF to the repository's LF line endings. The earlier Windows-only privacy test failure also reproduced on main and did not require a Vault code change. CI on Linux passes that gate.
+
+The combined production build and TypeScript checks pass. The mobile-width browser harness in scripts/check-team-training-ui.cjs verifies lesson document review and draft payload, module reordering, quiz answer review, staff reading and quiz results. It uses stubbed actions; service tests separately check authorization and server grading. Run with an installed Playwright module, or set PLAYWRIGHT_MODULE_PATH to its module directory.
+
+Authenticated preview acceptance and fresh Claude review remain release gates. No production migration was applied.
 

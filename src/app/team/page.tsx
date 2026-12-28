@@ -28,7 +28,7 @@ export default async function TeamPage({ searchParams }: { searchParams: { resta
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs uppercase tracking-widest text-copper-soft">Team Hub</p><h1 className="mt-1 font-display text-3xl">{tenants.find(row => row.id === restaurantId)?.name ?? "Your team"}</h1>
         <p className="mt-2 text-sm text-muted">Since your last visit: {summary.count} updates · ~{summary.minutes} min</p></div>
-      <nav className="flex flex-wrap gap-3 text-sm text-copper-soft">
+      <nav className="flex flex-wrap gap-3 text-sm text-copper-soft"><Link className="min-h-11 px-2 py-3 underline" href={`/team/training?restaurantId=${encodeURIComponent(restaurantId)}`}>Training</Link>{viewer.role!=="MEMBER" && <Link className="min-h-11 px-2 py-3 underline" href={`/team/manage/training?restaurantId=${encodeURIComponent(restaurantId)}`}>Manage training</Link>}
         {viewer.role !== "MEMBER" && <Link className="min-h-11 rounded border border-copper-dim px-3 py-3" href={`/team/manage/new?restaurantId=${encodeURIComponent(restaurantId)}`}>New lesson</Link>}
         {viewer.role === "MANAGER" && <Link className="min-h-11 px-2 py-3 underline" href={`/team/manage?restaurantId=${encodeURIComponent(restaurantId)}`}>Roster</Link>}
       </nav>

@@ -189,8 +189,8 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   the exact `npx dotenv -e .env.local -o -- tsx …` run line; dry-run by default
   when they write.
 - CI on every PR: Typecheck, Test, Build (required). Codex reviews are advisory;
-  verify each finding before acting. A fast Vercel preview failure or a `next/font`
-  error in Build is a known flake; rerun.
+  verify each finding before acting. A fast Vercel preview failure
+  is a known flake; rerun. App fonts are stored in `src/app/fonts/`, so builds never need Google.
 - **Workflow (Sean, Dec 31, replaces Dec 22):** Claude designs and builds in Claude Code.
   Someone other than the builder reviews before release: Codex when it has quota,
   otherwise a fresh Claude session that didn't write the code. A green Codex check is not

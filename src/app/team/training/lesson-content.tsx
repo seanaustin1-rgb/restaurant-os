@@ -4,7 +4,7 @@ import Markdown from "react-markdown";
 import {markWrittenRead,takeQuiz} from "./actions";
 import {sendTraining} from "./send";
 export function SafeLessonText({body}:{body:string}){
- return <div className="space-y-4 break-words text-base leading-relaxed"><Markdown skipHtml disallowedElements={["img","iframe","video","audio","object","script"]} components={{a:({children})=><span>{children}</span>}}>{body}</Markdown></div>;
+ return <div className="space-y-4 break-words text-base leading-relaxed [&_h1]:text-2xl [&_h2]:text-xl [&_h3]:text-lg [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"><Markdown skipHtml disallowedElements={["img","iframe","video","audio","object","script"]} components={{p:({children})=><p className="whitespace-pre-line">{children}</p>,a:({children})=><span>{children}</span>}}>{body}</Markdown></div>;
 }
 export function LessonContent({restaurantId,id,version,body,questions,passMark,alreadyRead=false,passedScore=null}:{restaurantId:string;id:string;version:number;body:string|null;questions:{id:string;prompt:string;options:string[]}[];passMark:number;alreadyRead?:boolean;passedScore?:number|null}){
  const end=useRef<HTMLDivElement>(null),[reached,setReached]=useState(false),[read,setRead]=useState(alreadyRead),[busy,setBusy]=useState(false),[error,setError]=useState(""),[answers,setAnswers]=useState<number[]>(Array(questions.length).fill(-1)),[result,setResult]=useState<NonNullable<Awaited<ReturnType<typeof takeQuiz>>["result"]>>();

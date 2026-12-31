@@ -7,7 +7,11 @@ import { validateQuestions, gradeQuiz, publishProblem, lessonFitsModule } from "
 export async function trainingTransaction<T>(restaurantId:string,work:(tx:ReturnType<typeof teamDb>)=>Promise<T>):Promise<T>{
  const db=teamDb(restaurantId);
  for(let retry=0;;retry++)try{return await db.$transaction(tx=>work(tx as unknown as ReturnType<typeof teamDb>),{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});}
- catch(error){if(retry>=2||!(error instanceof Prisma.PrismaClientKnownRequestError)||error.code!=="P2034")throw error;}
+ catch(error){
+  if(retry>=7||!(error instanceof Prisma.PrismaClientKnownRequestError)||error.code!=="P2034")throw error;
+  // Staff often tap at the same moment (pre-shift). Spread the retries so they stop colliding.
+  await new Promise(resolve=>setTimeout(resolve,Math.random()*60*2**Math.min(retry,4)));
+ }
 }
 export function moduleVisibility(viewer:TeamViewer):Prisma.TeamModuleWhereInput{
  return {archived:false,status:"PUBLISHED",...(viewer.role==="MANAGER"?{}:{managersOnly:false,OR:[{audience:{isEmpty:true}},{audience:{hasSome:viewer.departments}}]})};

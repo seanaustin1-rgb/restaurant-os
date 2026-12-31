@@ -1,6 +1,12 @@
 import { Worker } from "node:worker_threads";
 import { pdfPagesToText, type PdfTextItem } from "./pdf-text";
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+/** Windows programs often save text as UTF-16 or Windows-1252 rather than UTF-8. */
+function decodeText(bytes: Buffer): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder("windows-1252").decode(bytes); }
+}
 export function documentKind(name: string, bytes: Buffer): "txt" | "pdf" | "docx" {
   if (!bytes.length || bytes.length > MAX_IMPORT_BYTES) throw new Error("Choose a file up to 10 MB.");
   const ext = name.toLowerCase().split(".").pop();
@@ -15,14 +21,14 @@ export function documentKind(name: string, bytes: Buffer): "txt" | "pdf" | "docx
     if (entries && bytes.includes(Buffer.from("word/document.xml"))) return "docx";
   }
   if (ext === "txt") {
-    const text = new TextDecoder("utf-8", {fatal:true}).decode(bytes);
+    const text = decodeText(bytes);
     if (!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text) && !/^\s*(%PDF-|PK\x03\x04|<(!doctype|html|script|\?xml))/i.test(text)) return "txt";
   }
-  throw new Error("Choose a genuine Word (.docx), PDF or UTF-8 text file.");
+  throw new Error("Choose a genuine Word (.docx), PDF or text file, or paste the text instead.");
 }
 export async function extractLessonDocument(name: string, bytes: Buffer) {
   const kind = documentKind(name, bytes);
-  if (kind === "txt") return checkedText(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  if (kind === "txt") return checkedText(decodeText(bytes));
   const code = `
     const {parentPort,workerData:w}=require('node:worker_threads');
     (async()=>{

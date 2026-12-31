@@ -1,4 +1,5 @@
 import { Worker } from "node:worker_threads";
+import { pdfPagesToText, type PdfTextItem } from "./pdf-text";
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 export function documentKind(name: string, bytes: Buffer): "txt" | "pdf" | "docx" {
   if (!bytes.length || bytes.length > MAX_IMPORT_BYTES) throw new Error("Choose a file up to 10 MB.");
@@ -37,21 +38,32 @@ export async function extractLessonDocument(name: string, bytes: Buffer) {
           const expanded=method===8?require('node:zlib').inflateRawSync(data,{maxOutputLength:Math.min(size+1,50*1024*1024)}):method===0?data:null;
           if(!expanded||expanded.length!==size||(total+=expanded.length)>50*1024*1024)throw Error('Invalid archive');
         }
-        text=(await require(w.word).extractRawText({buffer:bytes})).value;
+        text=(await require('mammoth').extractRawText({buffer:bytes})).value;
       }
       else {
-        const {getDocumentProxy,extractText}=require(w.pdf);
+        const {getDocumentProxy}=require('unpdf');
         const doc=await getDocumentProxy(new Uint8Array(bytes),{isEvalSupported:false});
-        try {if(doc.numPages>100)throw Error('Too many pages');text=(await extractText(doc,{mergePages:true})).text;}
+        try {if(doc.numPages>100)throw Error('Too many pages');
+          const pages=[];
+          for(let n=1;n<=doc.numPages;n++){
+            const page=await doc.getPage(n);
+            pages.push((await page.getTextContent()).items.filter(i=>typeof i.str==='string').map(i=>({text:i.str,x:i.transform[4],y:i.transform[5],width:i.width,size:Math.hypot(i.transform[2],i.transform[3])||i.height})));
+            page.cleanup();
+          }
+          parentPort.postMessage({pages});return;
+        }
         finally {await doc.destroy();}
       }
       parentPort.postMessage({text});
     })().catch(()=>parentPort.postMessage({error:true}));
   `;
+  // The worker loads its reader by name, inside this string, because the bundler rewrites require calls
+  // it can see. Loading it here as well is what makes Next ship the package with the deployed function.
+  if (kind === "docx") await import("mammoth"); else await import("unpdf");
   const text = await new Promise<string>((resolve,reject)=>{
-    const worker = new Worker(code,{eval:true,workerData:{kind,bytes,word:require.resolve("mammoth"),pdf:require.resolve("unpdf")},resourceLimits:{maxOldGenerationSizeMb:128}});
+    const worker = new Worker(code,{eval:true,workerData:{kind,bytes},resourceLimits:{maxOldGenerationSizeMb:128}});
     const timer=setTimeout(()=>{void worker.terminate();reject(new Error("File took too long to read. Export it as text."));},12000);
-    worker.once("message",(result:{text?:string;error?:boolean})=>{clearTimeout(timer);void worker.terminate();result.error?reject(new Error("Could not read this file. Try exporting it as text.")):resolve(result.text??"");});
+    worker.once("message",(result:{text?:string;pages?:PdfTextItem[][];error?:boolean})=>{clearTimeout(timer);void worker.terminate();result.error?reject(new Error("Could not read this file. Try exporting it as text.")):resolve(result.pages?pdfPagesToText(result.pages):result.text??"");});
     worker.once("error",()=>{clearTimeout(timer);reject(new Error("Could not read this file. Try exporting it as text."));});
     worker.once("exit",code=>{clearTimeout(timer);if(code)reject(new Error("File could not be read."));});
   });

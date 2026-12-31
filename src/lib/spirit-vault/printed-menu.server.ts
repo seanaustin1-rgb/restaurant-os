@@ -5,6 +5,7 @@ import { SPIRIT_VAULT_BAR_ROLES, SPIRIT_VAULT_STAFF_ROLES } from "@/lib/access/r
 import { flightAvailable, itemEligibility, usablePour } from "./availability";
 import { calculateFlightPricing, flightSize, FLIGHT_PRICING_FORMULA_VERSION, ozLabel } from "./flight-pricing";
 import { menuSignature, menuPrintStatus, readMenuPrintRecord, type MenuRow, type MenuSnapshot } from "./printed-menu";
+import { DESSERT_ROWS } from "./menu-sheet";
 
 export const MENU_PRINT_KEY = "spiritVaultPrintedMenu";
 type Db = Pick<Prisma.TransactionClient, "restaurant" | "venueSpirit" | "spiritFlight" | "moduleConfig">;
@@ -30,7 +31,7 @@ export async function loadPrintedMenu(db: Db, restaurantId: string) {
     db.venueSpirit.findMany({
       where: { restaurantId, recordStatus: "PUBLISHED", publicationStatus: "PUBLISHED" },
       select: {
-        id: true, definition: { select: { displayName: true, brand: true, expression: true, category: true } },
+        id: true, definition: { select: { displayName: true, brand: true, expression: true, category: true, subcategory: true, style: true } },
         offers: { where: { isPrimary: true }, orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
           select: { priceUsd: true, pourSizeOz: true, availability: true } },
       },
@@ -75,11 +76,15 @@ export async function loadPrintedMenu(db: Db, restaurantId: string) {
       description: flight.description?.trim() ?? "", price, serving: `${flight.items.length} × ${ozLabel(Number(flight.items[0].pourSizeOz))}`,
       availability: "", pours: flight.items.map(item => name(item.venueSpirit.definition)) });
   }
+  // Echo's flavored whiskeys are not Vault records; add them for that venue's menu only.
+  if (rows.length && restaurantId === process.env.SPIRIT_VAULT_RESTAURANT_ID?.trim()) rows.push(...DESSERT_ROWS);
   rows.sort((a, b) => a.category.localeCompare(b.category, "en") || a.name.localeCompare(b.name, "en") || a.id.localeCompare(b.id, "en"));
   const snapshot: MenuSnapshot = { version: 1, venue: restaurant.name, rows };
   const signature = menuSignature(snapshot);
   const status = { ...menuPrintStatus(snapshot, readMenuPrintRecord(config?.settings)), reviewFlights, revision: signature };
-  return { snapshot, signature, status };
+  // Layout only (which tequila heading, for example), so not part of the signature.
+  const styles = new Map(listings.map(l => [`spirit:${l.id}`, [l.definition.subcategory, l.definition.style].filter(Boolean).join(" ")]));
+  return { snapshot, signature, status, styles };
 }
 
 export async function confirmMenuPrint(restaurantId: string, signature: string, userId: string) {

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireTeamAccess } from "@/lib/team/access";
 import { teamDb } from "@/lib/team/db";
+import { trainingErrorMessage } from "@/lib/team/training-errors";
 import { createTeamLesson, publishTeamLesson, publishQueuedLessons, type NewLessonInput } from "@/lib/team/lessons";
 export async function saveLesson(input: NewLessonInput) {
   const id = await createTeamLesson(input);
@@ -9,10 +10,12 @@ export async function saveLesson(input: NewLessonInput) {
   revalidatePath("/team/manage/new");
   return id;
 }
-export async function publishLesson(restaurantId: string, lessonId: string) {
-  await publishTeamLesson(restaurantId, lessonId);
+export async function publishLesson(restaurantId: string, lessonId: string): Promise<{ error?: string }> {
+  try { await publishTeamLesson(restaurantId, lessonId); }
+  catch (error) { return { error: trainingErrorMessage(error) }; }
   revalidatePath("/team");
   revalidatePath("/team/manage/new");
+  return {};
 }
 export async function lessonUploadStatus(restaurantId: string, assetId: string, lessonId?: string) {
   const viewer = await requireTeamAccess(restaurantId, "CONTRIBUTOR");

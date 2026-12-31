@@ -1,8 +1,8 @@
 import { TeamDept } from "@prisma/client";
-import { requireTeamAccess, visibleLessonFilter, teamBusinessManagers } from "./access";
+import { requireTeamAccess, moduleLessonFilter, teamBusinessManagers } from "./access";
 import { teamDb } from "./db";
 import { trainingTransaction, moduleVisibility } from "./training";
-import { lessonComplete } from "./training-content";
+import { lessonComplete, lessonFitsModule } from "./training-content";
 import { teamTrackingMembership } from "./tracking";
 import { authorMembership } from "./lessons";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +18,7 @@ export async function saveTrainingModule(restaurantId:string,data:{id?:string;ti
   if(data.id&&!previous)throw new Error("Module not found.");
   if(previous?.archived)throw new Error("Restore the module before editing.");
   const lessons=await tx.teamLesson.findMany({where:{id:{in:items.map(i=>i.lessonId)}},select:{id:true,managersOnly:true,status:true,audience:true}});
-  if(lessons.length!==items.length||lessons.some(l=>l.status==="ARCHIVED"||l.managersOnly&&!data.managersOnly||l.audience.length&&(data.audience.length===0||data.audience.some(d=>!l.audience.includes(d)))))throw new Error("Module audience must fit every lesson. Remove archived or inaccessible lessons.");
+  if(lessons.length!==items.length||lessons.some(l=>l.status==="ARCHIVED"||!lessonFitsModule(l,data)))throw new Error("Module audience must fit every lesson. Remove archived or inaccessible lessons.");
   if(data.publish&&(!items.length||lessons.some(l=>l.status!=="PUBLISHED")))throw new Error("Publish every lesson before publishing a module.");
   const patch={title:data.title.trim(),description:data.description.trim()||null,audience:data.audience,managersOnly:data.managersOnly,position:data.position,status:data.publish?"PUBLISHED" as const:"DRAFT" as const};
   const row=data.id?await tx.teamModule.update({where:{id:data.id},data:patch}):await tx.teamModule.create({data:{restaurantId,...patch}});
@@ -46,12 +46,12 @@ export async function archiveTrainingModule(restaurantId:string,id:string,archiv
 }
 export async function trainingOverview(restaurantId:string){
  const v=await requireTeamAccess(restaurantId);const db=teamDb(restaurantId);const member=await teamTrackingMembership(v);
- const modules=await db.teamModule.findMany({where:moduleVisibility(v),orderBy:[{position:"asc"},{id:"asc"}],include:{items:{where:{lesson:visibleLessonFilter(v)},orderBy:{position:"asc"},include:{lesson:{select:{id:true,title:true,version:true,body:true,mediaAssetId:true,quizQuestions:{select:{id:true}}}}}}}});
+ const modules=await db.teamModule.findMany({where:moduleVisibility(v),orderBy:[{position:"asc"},{id:"asc"}],include:{items:{where:{lesson:moduleLessonFilter(v)},orderBy:{position:"asc"},include:{lesson:{select:{id:true,title:true,status:true,version:true,body:true,mediaAssetId:true,quizQuestions:{select:{id:true}}}}}}}});
  const progress=member?await db.teamLessonProgress.findMany({where:{membershipId:member.id}}):[];
  const attempts=member?await db.teamQuizAttempt.findMany({where:{membershipId:member.id,passed:true},select:{lessonId:true,lessonVersion:true}}):[];
  const assignments=member?await db.teamAssignment.findMany({where:{membershipId:member.id},select:{id:true,moduleId:true,dueAt:true}}):[];
  return modules.map(m=>{
-  const items=m.items.map(i=>({id:i.id,lessonId:i.lesson.id,title:i.lesson.title,requiresDemo:i.requiresDemo,done:lessonComplete(i.lesson,progress.find(p=>p.lessonId===i.lessonId)??null,attempts.some(a=>a.lessonId===i.lessonId&&a.lessonVersion===i.lesson.version),i.requiresDemo)}));
+  const items=m.items.map(i=>({id:i.id,lessonId:i.lesson.id,available:i.lesson.status==="PUBLISHED",title:i.lesson.status==="PUBLISHED"?i.lesson.title:"Lesson being updated",requiresDemo:i.requiresDemo,done:i.lesson.status==="PUBLISHED"&&lessonComplete(i.lesson,progress.find(p=>p.lessonId===i.lessonId)??null,attempts.some(a=>a.lessonId===i.lessonId&&a.lessonVersion===i.lesson.version),i.requiresDemo)}));
   return {id:m.id,title:m.title,description:m.description,items,done:items.filter(i=>i.done).length,assignment:assignments.find(a=>a.moduleId===m.id)??null};
  });
 }
@@ -79,13 +79,23 @@ export async function assignTraining(restaurantId:string,moduleId:string,memberI
  await trainingTransaction(restaurantId,async tx=>{
   const mod=await tx.teamModule.findFirst({where:{id:moduleId,...moduleVisibility(v)},include:{items:{include:{lesson:{select:{status:true}}}}}});
   if(!mod||!mod.items.length||mod.items.some(i=>i.lesson.status!=="PUBLISHED"))throw new Error("Publish the module and its lessons before assigning.");
-  const members=await tx.teamMembership.findMany({where:{status:"ACTIVE",...(department?{departments:{has:department}}:{id:{in:memberIds}})}});
+  const members=await tx.teamMembership.findMany({where:{status:{in:["ACTIVE","INVITED"]},...(department?{departments:{has:department}}:{id:{in:memberIds}})}});
   if(!department&&members.length!==new Set(memberIds).size)throw new Error("Staff member not found.");
   for(const member of members){
    if(!(member.role==="MANAGER"||!!member.clerkUserId&&managers.has(member.clerkUserId))&&(mod.managersOnly||mod.audience.length&&!mod.audience.some(d=>member.departments.includes(d))))throw new Error("Assignment includes staff outside the module audience.");
    await tx.teamAssignment.upsert({where:{moduleId_membershipId:{moduleId,membershipId:member.id}},create:{restaurantId,moduleId,membershipId:member.id,assignedById:authorId,dueAt},update:{dueAt,completedAt:null}});
   }
   await tx.teamActionLog.create({data:{restaurantId,actorId:v.clerkUserId,action:"ASSIGN_MODULE",targetType:"TeamModule",targetId:moduleId,detail:{count:members.length}}});
+ });
+}
+export async function unassignTraining(restaurantId:string,assignmentId:string){
+ const v=await requireTeamAccess(restaurantId,"MANAGER");
+ await trainingTransaction(restaurantId,async tx=>{
+  const row=await tx.teamAssignment.findFirst({where:{id:assignmentId},select:{moduleId:true,membershipId:true}});
+  if(!row)throw new Error("This assignment was already removed.");
+  // Reading, video and quiz history belongs to the person and stays.
+  await tx.teamAssignment.deleteMany({where:{id:assignmentId}});
+  await tx.teamActionLog.create({data:{restaurantId,actorId:v.clerkUserId,action:"UNASSIGN_MODULE",targetType:"TeamModule",targetId:row.moduleId,detail:{membershipId:row.membershipId}}});
  });
 }
 export async function signOffTraining(restaurantId:string,memberId:string,lessonId:string,version:number){

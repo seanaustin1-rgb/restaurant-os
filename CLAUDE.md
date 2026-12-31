@@ -91,6 +91,9 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   membership. Setup and the manual Toast audience bridge are documented in
   `docs/spirit-vault/VISIT-ACCOUNTS.md`. Legacy membership codes remain separate.
 - **Printed spirits menu:** `/admin/spirit-vault/menu` (operator/manager only).
+  It prints Sean's approved legal two-sided layout from `src/lib/spirit-vault/menu-sheet.ts`
+  (whiskey front; agave, gin, rum, vodka and amari back). Dessert whiskeys are not in the Vault,
+  so their names and prices are a short list in that file, for Echo's venue only.
   Guest flights are 2–4 pours at ¾ oz each, with a 15% premium rounded UP to $0.50.
   Guest requests go to `/admin/spirit-vault/queue`, identified only by an automatic
   flight code shown to the server. Admin and bartender pages poll for waiting prints.

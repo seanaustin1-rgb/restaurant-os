@@ -10,6 +10,6 @@ export default async function Quiz({searchParams}:{searchParams:{restaurantId?:s
  const row=await teamDb(restaurantId).teamLesson.findFirst({where:{id:searchParams.id,...(v.role==="MANAGER"?{}:{authorId:v.membershipId??"",status:{in:["DRAFT","REVIEW"]}})},include:{quizQuestions:{orderBy:{position:"asc"}}}});
  if(!row)notFound();
  return <main className="mx-auto max-w-2xl space-y-5 p-5"><Link href={"/team/manage/training?restaurantId="+encodeURIComponent(restaurantId)}>← Lessons</Link><h1 className="text-3xl">Quiz · {row.title}</h1>
- <QuizEditor maxFileBytes={process.env.VERCEL && process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY!=="1"?4*1024*1024:10*1024*1024} restaurantId={restaurantId} id={row.id} updatedAt={row.updatedAt.toISOString()} initial={row.quizQuestions.map(q=>({...q,explanation:q.explanation??undefined}))} passMark={row.passMark}/></main>;
+ <QuizEditor maxFileBytes={process.env.VERCEL && process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY!=="1"?4*1024*1024:10*1024*1024} restaurantId={restaurantId} id={row.id} updatedAt={row.updatedAt.toISOString()} initial={row.quizQuestions.map(q=>({...q,explanation:q.explanation??undefined}))} passMark={row.passMark} live={row.status==="PUBLISHED"} wasPublished={!!row.publishedAt}/></main>;
 }
 

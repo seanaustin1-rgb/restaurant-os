@@ -16,11 +16,11 @@ export function LessonDrafts({ restaurantId, isManager, initial }: { restaurantI
     {!drafts.length && <p className="text-sm text-muted">No drafts waiting.</p>}
     {drafts.map(draft => <article key={draft.id} className="space-y-3 rounded-lg border border-line bg-surface p-4">
       <h3 className="font-display text-lg">{draft.title}</h3><p className="whitespace-pre-wrap text-sm">{draft.takeaway}</p>
-      <p className="text-xs text-muted">{draft.category} · {draft.managersOnly ? "Managers only" : draft.audience.join(" / ") || "Everyone"} · {draft.status.toLowerCase()} · video {draft.mediaAsset?.status.toLowerCase() ?? "missing"}</p>
+      <p className="text-xs text-muted">{draft.category} · {draft.managersOnly ? "Managers only" : draft.audience.join(" / ") || "Everyone"} · {draft.status.toLowerCase()} · {draft.mediaAsset ? `video ${draft.mediaAsset.status.toLowerCase()}` : "written lesson"}</p>
       {isManager && <button className="min-h-11 rounded bg-copper px-4 py-3 text-sm text-ink disabled:opacity-50"
-        disabled={busy || draft.mediaAsset?.status !== "READY"} onClick={async () => {
+        disabled={busy || (!!draft.mediaAsset && draft.mediaAsset.status !== "READY")} onClick={async () => {
           setBusy(true); setError("");
-          try { await publishLesson(restaurantId, draft.id); setDrafts(await loadLessonDrafts(restaurantId)); }
+          try { const result = await publishLesson(restaurantId, draft.id); if (result.error) throw new Error(result.error); setDrafts(await loadLessonDrafts(restaurantId)); }
           catch (cause) { setError(cause instanceof Error ? cause.message : "Could not publish."); } finally { setBusy(false); }
         }}>Publish</button>}
       <button className="min-h-11 px-3 text-sm text-copper-soft underline" onClick={async () => {

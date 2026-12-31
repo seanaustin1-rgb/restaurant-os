@@ -3,18 +3,19 @@ type Draft = { numbered: boolean; lines: string[]; keys: string[]; options: stri
 const FORMAT = "Put each answer on its own line starting with A. or B., then a line like Answer: B.";
 
 function finish(draft: Draft, number: number): QuizQuestionInput {
-  let { options, lines } = draft;
+  let { options, lines } = draft, inferred = false;
   // Word turns typed "A." and "B." into automatic lists, and those labels are not part of the text.
   // An Answer line still shows where the question ends, so the lines after the first are its options.
   if (!options.length && draft.answer !== undefined) {
     // Skip a title above the first question.
     if (number === 1 && !lines[0].endsWith("?") && lines[1]?.endsWith("?")) lines = lines.slice(1);
-    options = lines.slice(1); lines = lines.slice(0, 1);
+    inferred = true; options = lines.slice(1); lines = lines.slice(0, 1);
     if (options.some(option => option.endsWith("?"))) throw new Error(`Question ${number} looks like two questions. Add an Answer: line after each one.`);
   }
   if (options.length < 2 || options.length > 6) throw new Error(`Question ${number} needs 2 to 6 answer choices. ${FORMAT}`);
   const letter = draft.answer?.match(/^\(?([A-F])\)?[.)]?$/i)?.[1].toUpperCase();
-  const answerIndex = letter ? (draft.keys.length ? draft.keys.indexOf(letter) : letter.charCodeAt(0) - 65)
+  // With no letters in the file, an extra line would shift "B" onto the wrong choice. A person marks those.
+  const answerIndex = letter ? (inferred ? -1 : draft.keys.indexOf(letter))
     : options.findIndex(option => option.toLowerCase() === draft.answer?.toLowerCase());
   return { prompt: lines.join(" "), options, answerIndex: answerIndex >= 0 && answerIndex < options.length ? answerIndex : null,
     explanation: draft.explanation };

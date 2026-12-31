@@ -62,6 +62,18 @@ describe("training modules",()=>{
   expect(h.memberFind.mock.calls[0][0].where.status).toEqual({in:["ACTIVE","INVITED"]});
   expect(h.insert.mock.calls[0][0].create).toMatchObject({membershipId:"new",moduleId:"mod"});
  });
+ it("keeps an existing due date when a department is assigned again without one",async()=>{
+  h.moduleFind.mockResolvedValue({managersOnly:false,audience:[],items:[{lesson:{status:"PUBLISHED"}}]});
+  h.memberFind.mockResolvedValue([{id:"m",role:"MEMBER",clerkUserId:null,departments:["FOH"]}]);
+  await assignTraining("a","mod",[],"FOH","");await assignTraining("a","mod",[],"FOH","2027-01-15");
+  expect(h.insert.mock.calls[0][0].update).not.toHaveProperty("dueAt");expect(h.insert.mock.calls[1][0].update.dueAt).toBeInstanceOf(Date);
+ });
+ it("ignores extra item fields and reuses an identical module on a repeated save",async()=>{
+  await saveTrainingModule("a",{...data,id:"two",items:[{lessonId:"a",requiresDemo:false,moduleId:"one",id:"x"},{lessonId:"b",requiresDemo:false}]});
+  expect(h.insert.mock.calls[0][0].data[0]).toEqual({restaurantId:"a",moduleId:"mod",lessonId:"a",requiresDemo:false,position:0});
+  h.overview.mockResolvedValue([{id:"first",audience:[],items:data.items}]);
+  expect(await saveTrainingModule("a",data)).toBe("first");expect(h.moduleCreate).not.toHaveBeenCalled();
+ });
  it("removes one assignment, manager only, and leaves progress alone",async()=>{
   h.assignment.mockResolvedValue({moduleId:"mod",membershipId:"member"});
   await unassignTraining("a","assignment");

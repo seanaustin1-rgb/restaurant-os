@@ -8,7 +8,8 @@ import { authorMembership } from "./lessons";
 import { prisma } from "@/lib/prisma";
 export function validateModuleItems(items:unknown):{lessonId:string;requiresDemo:boolean}[]{
  if(!Array.isArray(items)||items.length>100||items.some(i=>!i||typeof i.lessonId!=="string"||!i.lessonId||typeof i.requiresDemo!=="boolean")||new Set(items.map(i=>i.lessonId)).size!==items.length)throw new Error("Choose up to 100 different lessons.");
- return items;
+ // Only these two fields: anything else the browser sends could redirect the write to another module.
+ return items.map(({lessonId,requiresDemo})=>({lessonId,requiresDemo}));
 }
 export async function saveTrainingModule(restaurantId:string,data:{id?:string;title:string;description:string;audience:TeamDept[];managersOnly:boolean;items:unknown;position:number;publish:boolean}){
  const v=await requireTeamAccess(restaurantId,"MANAGER");const items=validateModuleItems(data.items);
@@ -21,6 +22,12 @@ export async function saveTrainingModule(restaurantId:string,data:{id?:string;ti
   if(lessons.length!==items.length||lessons.some(l=>l.status==="ARCHIVED"||!lessonFitsModule(l,data)))throw new Error("Module audience must fit every lesson. Remove archived or inaccessible lessons.");
   if(data.publish&&(!items.length||lessons.some(l=>l.status!=="PUBLISHED")))throw new Error("Publish every lesson before publishing a module.");
   const patch={title:data.title.trim(),description:data.description.trim()||null,audience:data.audience,managersOnly:data.managersOnly,position:data.position,status:data.publish?"PUBLISHED" as const:"DRAFT" as const};
+  if(!data.id){
+   // Saving again after a lost connection must not create a second copy.
+   const same=await tx.teamModule.findMany({where:{archived:false,title:patch.title,description:patch.description,managersOnly:patch.managersOnly,position:patch.position,status:patch.status},include:{items:{orderBy:{position:"asc"}}}});
+   const repeat=same.find(m=>JSON.stringify([m.audience,m.items.map(i=>[i.lessonId,i.requiresDemo])])===JSON.stringify([patch.audience,items.map(i=>[i.lessonId,i.requiresDemo])]));
+   if(repeat)return repeat.id;
+  }
   const row=data.id?await tx.teamModule.update({where:{id:data.id},data:patch}):await tx.teamModule.create({data:{restaurantId,...patch}});
   // Delete and recreate positions in one transaction to avoid unique-index collisions.
   await tx.teamModuleItem.deleteMany({where:{moduleId:row.id}});
@@ -83,7 +90,7 @@ export async function assignTraining(restaurantId:string,moduleId:string,memberI
   if(!department&&members.length!==new Set(memberIds).size)throw new Error("Staff member not found.");
   for(const member of members){
    if(!(member.role==="MANAGER"||!!member.clerkUserId&&managers.has(member.clerkUserId))&&(mod.managersOnly||mod.audience.length&&!mod.audience.some(d=>member.departments.includes(d))))throw new Error("Assignment includes staff outside the module audience.");
-   await tx.teamAssignment.upsert({where:{moduleId_membershipId:{moduleId,membershipId:member.id}},create:{restaurantId,moduleId,membershipId:member.id,assignedById:authorId,dueAt},update:{dueAt,completedAt:null}});
+   await tx.teamAssignment.upsert({where:{moduleId_membershipId:{moduleId,membershipId:member.id}},create:{restaurantId,moduleId,membershipId:member.id,assignedById:authorId,dueAt},update:{...(dueAt?{dueAt}:{}),completedAt:null}});
   }
   await tx.teamActionLog.create({data:{restaurantId,actorId:v.clerkUserId,action:"ASSIGN_MODULE",targetType:"TeamModule",targetId:moduleId,detail:{count:members.length}}});
  });

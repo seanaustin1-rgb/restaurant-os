@@ -25,6 +25,10 @@ describe("document import",()=>{
   expect(()=>checkedText("  ")).toThrow(/scanned PDF/);
   expect(()=>checkedText("x".repeat(100001))).toThrow(/100,000/);
  });
+ it("reads text files the way Windows programs save them",async()=>{
+  expect(await extractLessonDocument("a.txt",Buffer.from([0x47,0x75,0x65,0x73,0x74,0x92,0x73]))).toBe("Guest\u2019s");
+  expect(await extractLessonDocument("a.txt",Buffer.from("\ufeffGuest\u2019s","utf16le"))).toBe("Guest\u2019s");
+ });
  it("extracts Word text without generating HTML or changing the wording",async()=>{
   const bytes=await docx("Serve from the left.");
   expect(await extractLessonDocument("service.docx",bytes)).toBe("Serve from the left.");
@@ -45,7 +49,7 @@ describe("document import",()=>{
   expect(parseQuizText(await extractLessonDocument("quiz.docx",await docx(...lines)))).toEqual(want);
   expect(parseQuizText(await extractLessonDocument("quiz.pdf",pdf(lines.map((t,i)=>[72,720-i*14,11,t]))))).toEqual(want);
   const unlabeled=lines.map(l=>l.replace(/^(\d+|[A-F])\. /,""));
-  expect(parseQuizText(await extractLessonDocument("quiz.docx",await docx(...unlabeled)))).toEqual(want);
+  expect(parseQuizText(await extractLessonDocument("quiz.docx",await docx(...unlabeled)))).toEqual(want.map(q=>({...q,answerIndex:null})));
  },20000);
  it("still finds the Word and PDF readers after Next's bundler rewrites the file",async()=>{
   const {mkdtempSync,rmSync}=await import("node:fs"),{join}=await import("node:path");

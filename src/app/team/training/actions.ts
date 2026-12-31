@@ -10,6 +10,10 @@ import { saveTrainingModule, starterModules, archiveTrainingModule, assignTraini
 import { parseQuizText } from "@/lib/team/quiz-import";
 import type { QuizQuestionInput } from "@/lib/team/training-content";
 import { trainingErrorMessage } from "@/lib/team/training-errors";
+/** The work is already saved, and progress screens compute from it. Don't report a failed summary as a failed save. */
+async function refreshCompletion(restaurantId:string,membershipId?:string){
+ try{await refreshTrainingCompletion(restaurantId,membershipId);}catch(error){console.error("Training completion refresh failed",error);}
+}
 const field=(f:FormData,k:string)=>String(f.get(k)??"");
 export async function trainingAction(form:FormData):Promise<{error?:string;id?:string;text?:string}>{
  try{
@@ -40,15 +44,15 @@ export async function trainingAction(form:FormData):Promise<{error?:string;id?:s
  else if(op==="unassign")await unassignTraining(restaurantId,field(form,"id"));
  else if(op==="signoff")await signOffTraining(restaurantId,field(form,"memberId"),field(form,"id"),Number(field(form,"version")));
  else if(op!=="save-lesson"&&op!=="save-quiz")throw new Error("Unknown action.");
- if(op==="signoff")await refreshTrainingCompletion(restaurantId,field(form,"memberId"));
+ if(op==="signoff")await refreshCompletion(restaurantId,field(form,"memberId"));
  revalidatePath("/team","layout");return {id};
  }catch(e){return {error:trainingErrorMessage(e)};}
 }
 export async function markWrittenRead(restaurantId:string,id:string,version:number){
- try{await recordWrittenRead(restaurantId,id,version);await refreshTrainingCompletion(restaurantId);revalidatePath("/team","layout");return {};}catch(e){return {error:trainingErrorMessage(e)};}
+ try{await recordWrittenRead(restaurantId,id,version);await refreshCompletion(restaurantId);revalidatePath("/team","layout");return {};}catch(e){return {error:trainingErrorMessage(e)};}
 }
 export async function takeQuiz(restaurantId:string,id:string,version:number,answers:number[],questionIds:string[]){
- try{const result=await submitTrainingQuiz(restaurantId,id,version,answers,questionIds);await refreshTrainingCompletion(restaurantId);revalidatePath("/team","layout");return {result};}catch(e){return {error:trainingErrorMessage(e)};}
+ try{const result=await submitTrainingQuiz(restaurantId,id,version,answers,questionIds);await refreshCompletion(restaurantId);revalidatePath("/team","layout");return {result};}catch(e){return {error:trainingErrorMessage(e)};}
 }
 export async function importQuizText(restaurantId:string,text:string):Promise<{questions?:QuizQuestionInput[];error?:string}>{
  // Return errors: production hides the message of anything a server action throws.

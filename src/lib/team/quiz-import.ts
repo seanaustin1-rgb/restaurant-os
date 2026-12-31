@@ -7,6 +7,8 @@ function finish(draft: Draft, number: number): QuizQuestionInput {
   // Word turns typed "A." and "B." into automatic lists, and those labels are not part of the text.
   // An Answer line still shows where the question ends, so the lines after the first are its options.
   if (!options.length && draft.answer !== undefined) {
+    // Skip a title above the first question.
+    if (number === 1 && !lines[0].endsWith("?") && lines[1]?.endsWith("?")) lines = lines.slice(1);
     options = lines.slice(1); lines = lines.slice(0, 1);
     if (options.some(option => option.endsWith("?"))) throw new Error(`Question ${number} looks like two questions. Add an Answer: line after each one.`);
   }

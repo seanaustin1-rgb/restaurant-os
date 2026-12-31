@@ -71,7 +71,7 @@ export async function teamFeedSummary(restaurantId: string, now: Date) {
 export async function readTeamLesson(restaurantId: string, lessonId: string) {
   const viewer = await requireTeamAccess(restaurantId);
   return teamDb(restaurantId).teamLesson.findFirst({
-    where: { id: lessonId, ...visibleLessonFilter(viewer) }, select: { ...lessonCardSelect, body:true, passMark:true, quizQuestions:{select:{id:true,prompt:true,options:true},orderBy:{position:"asc"}} },
+    where: { id: lessonId, ...visibleLessonFilter(viewer) }, select: { ...lessonCardSelect, body:true, mediaAssetId:true, passMark:true, quizQuestions:{select:{id:true,prompt:true,options:true},orderBy:{position:"asc"}} },
   });
 }
 export async function markTeamFeedSeen(restaurantId: string, asOf: string) {

@@ -4,6 +4,10 @@
 
 :root {
   color-scheme: dark;
+  /* Accent files first; see fonts.ts. */
+  --font-display: var(--font-display-ext), var(--font-display-latin);
+  --font-body: var(--font-body-ext), var(--font-body-latin);
+  --font-mono: var(--font-mono-ext), var(--font-mono-latin);
 }
 
 body {

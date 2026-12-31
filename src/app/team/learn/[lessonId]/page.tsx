@@ -28,7 +28,7 @@ export default async function LessonPage({ params, searchParams }: { params: { l
       <TeamPlayer restaurantId={restaurantId} lessonId={lesson.id} title={lesson.title} version={lesson.version} />
     </div>}
     {lesson.mediaAsset && !lesson.mediaAsset.hasCaptions && <p className="text-xs text-muted">Captions are not available yet. The written takeaway is below.</p>}
-    <LessonContent restaurantId={restaurantId} id={lesson.id} version={lesson.version} body={lesson.body??null} questions={lesson.quizQuestions??[]} passMark={lesson.passMark??80} alreadyRead={mine.read} passedScore={mine.quizScore}/>
+    <LessonContent key={[lesson.version, ...(lesson.quizQuestions ?? []).map(q => q.id)].join()} restaurantId={restaurantId} id={lesson.id} version={lesson.version} body={lesson.body??null} questions={lesson.quizQuestions??[]} passMark={lesson.passMark??80} alreadyRead={mine.read} passedScore={mine.quizScore}/>
     <section className="rounded-lg border border-line bg-surface p-5"><h2 className="font-display text-xl">Your takeaway</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{lesson.takeaway}</p></section>
     <div className="flex flex-wrap gap-2">{lesson.tags.map(tag => <Link key={tag} className="min-h-11 rounded-full border border-line px-3 py-3 text-xs text-copper-soft" href={`/team?restaurantId=${encodeURIComponent(restaurantId)}&tag=${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>
   </main>;

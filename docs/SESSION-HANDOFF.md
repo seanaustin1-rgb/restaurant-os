@@ -29,29 +29,23 @@ recorded a reading since the clean-day check was built in November.
 After the gate: Spec G, the 13-week cash forecast (see `CLAUDE.md` for where the spec is), and the order of work in
 `docs/strategy/2026-10-18-business-model-and-v1-gate.md`.
 
-## Staff training: built, not ready to merge
+## Staff training: fixed and reviewed, not merged
 
-Design #235, build #236 to #239, stacked in that order. Branch heads haven't changed since the
-Dec 28 review (checked), so none of these fixes are in. Claude takes over the fixes.
+Design #235, build #236 to #239, stacked in that order. On Dec 31 Claude fixed every problem from the
+Dec 28 review, then a fresh reviewer found nine more, including a live module being overwritten when
+a second one was opened and saved. Those are fixed on the branches too. All 1,017 tests pass, and the
+built app was run at phone width against a test database with stand-in logins.
 
-**Blocks release**
-- Word and PDF uploads fail in a production build. The build rewrites the module reference
-  passed to the import worker. Tests don't catch it.
-- Word and PDF quizzes are rejected even when formatted correctly. Plain text works.
+**Left before release, in order**
+1. Phone walkthrough on the #239 preview with a real manager login and a real staff login. The preview
+   database needs `20261228120000_team_written_training` first. Steps are in
+   `docs/fable-5/TRAINING-PHASE5-RELEASE.md` on the #239 branch.
+2. Sean applies the same migration to production **before** #236 merges.
+3. Merge #236, #237, #238, #239 in order, each on Sean's yes.
 
-**Fix before the manager uses it**
-- A small edit takes a live lesson down and resets progress by default. Keep it live. While it's
-  down, a module can show as complete without it.
-- Publish stays active on live lessons, and pressing it again reposts the lesson as new.
-- The older "Team drafts" Publish button doesn't work for written lessons.
-- Losing the connection freezes on "Saving…" and the work is lost.
-- PDF lessons arrive as one long paragraph.
-- Assignments can't be removed, and invited staff can't be assigned before their first login.
-- Finished lessons don't show as done when reopened. Assigned modules without a due date aren't marked.
-- Some errors show database text instead of what to fix.
-
-**Release:** add tests for the upload failures, get a fresh review, walk through it on a real phone
-with a real staff login, then Sean applies `20261228120000_team_written_training` **before** #236 merges.
+**Check in Supabase before loading managers-only lessons:** no migration on `main` turns on row-level
+security for the older tables, Team Hub's included. The change that does is in #178, open and
+conflicted since October. Security Advisor in the production project shows whether it was turned on by hand.
 
 ## Spirit Vault: live
 

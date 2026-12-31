@@ -66,6 +66,13 @@ describe("Phase 4 creation and publishing", () => {
     h.member.mockResolvedValue(null); h.business.mockResolvedValue({ role: "OPERATOR" });
     await publishQueuedLessons("a", "asset"); expect(h.update).toHaveBeenCalledTimes(1);
   });
+  it("publishes a written draft with the same readiness rule it was found by", async () => {
+    await publishTeamLesson("a", "lesson");
+    const where = h.update.mock.calls[0][0].where;
+    expect(where).not.toHaveProperty("mediaAsset"); expect(where.AND).toEqual(h.find.mock.calls[0][0].where.AND);
+    h.update.mockResolvedValue({ count: 0 });
+    await expect(publishTeamLesson("a", "lesson")).rejects.toThrow("not ready");
+  });
   it("publishes a ready draft manually with manager authorization", async () => {
     await publishTeamLesson("a", "lesson");
     expect(h.access).toHaveBeenCalledWith("a", "MANAGER");

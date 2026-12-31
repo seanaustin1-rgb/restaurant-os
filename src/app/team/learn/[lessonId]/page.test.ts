@@ -1,9 +1,10 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-const h = vi.hoisted(() => ({ access: vi.fn(), db: vi.fn(), lesson: vi.fn(), tenants: vi.fn(), notFound: vi.fn() }));
+const h = vi.hoisted(() => ({ access: vi.fn(), db: vi.fn(), lesson: vi.fn(), tenants: vi.fn(), notFound: vi.fn(), mine: vi.fn() }));
 vi.mock("@/lib/team/access", async original => ({ ...await original<typeof import("@/lib/team/access")>(), requireTeamAccess: h.access }));
 vi.mock("@/lib/team/db", () => ({ teamDb: h.db }));
+vi.mock("@/lib/team/training-completion", () => ({ myLessonState: h.mine }));
 vi.mock("@/lib/team/tenants", () => ({ listMyTeamTenants: h.tenants }));
 vi.mock("next/navigation", () => ({ notFound: h.notFound }));
 vi.mock("next/link", () => ({ default: ({ children, ...props }: React.ComponentProps<"a">) => React.createElement("a", props, children) }));
@@ -18,6 +19,7 @@ beforeEach(() => {
   h.access.mockResolvedValue(viewer);
   h.db.mockReturnValue({ teamLesson: { findFirst: h.lesson } });
   h.lesson.mockImplementation(async ({ where }) => where.managersOnly === false ? null : lesson);
+  h.mine.mockResolvedValue({ read: false, quizScore: null, complete: false });
   h.tenants.mockResolvedValue([{ id: "a", viewer }]);
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -33,6 +35,14 @@ describe("R1 stable lesson page", () => {
     const html = renderToStaticMarkup(await Page({ params: { lessonId: "private" }, searchParams: { restaurantId: "a" } }));
     expect(html).toContain("Coach with care"); expect(html).toContain("Managers only");
     expect(html).not.toContain("videodelivery.net"); expect(html).not.toContain("providerAssetId");
+  });
+  it("shows finished work as finished when the lesson is reopened", async () => {
+    h.lesson.mockResolvedValue({ ...lesson, managersOnly: false, mediaAsset: null, body: "Read", quizQuestions: [{ id: "q", prompt: "Grain?", options: ["Corn", "Rice"] }] });
+    const open = async () => renderToStaticMarkup(await Page({ params: { lessonId: "private" }, searchParams: { restaurantId: "a" } }));
+    expect(await open()).not.toMatch(/You finished|Reading recorded|You passed/);
+    h.mine.mockResolvedValue({ read: true, quizScore: 90, complete: true });
+    const html = await open();
+    expect(html).toContain("You finished this lesson"); expect(html).toContain("Reading recorded"); expect(html).toContain("You passed with 90%");
   });
   it("denies a foreign tenant before a lesson query", async () => {
     h.access.mockRejectedValue(new TeamAccessDenied());

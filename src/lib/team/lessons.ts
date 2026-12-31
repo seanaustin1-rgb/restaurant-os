@@ -99,9 +99,10 @@ export async function publishTeamLesson(restaurantId: string, lessonId: string) 
   await db.$transaction(async tx => {
     const lesson = await tx.teamLesson.findFirst({ where: { id: lessonId, source: "UPLOAD", status: { in: ["DRAFT", "REVIEW"] }, ...publishableLessonWhere() }, select: { type: true } });
     if (!lesson) throw new Error("This draft is not ready to publish.");
-    const result = await tx.teamLesson.updateMany({ where: { id: lessonId, status: { in: ["DRAFT", "REVIEW"] }, mediaAsset: { status: "READY" } },
+    const result = await tx.teamLesson.updateMany({ where: { id: lessonId, status: { in: ["DRAFT", "REVIEW"] }, ...publishableLessonWhere() },
       data: { status: "PUBLISHED", ...publicationDates(lesson.type) } });
-    if (result.count) await tx.teamActionLog.create({ data: { restaurantId, actorId: viewer.membershipId ?? viewer.clerkUserId,
+    if (!result.count) throw new Error("This draft is not ready to publish.");
+    await tx.teamActionLog.create({ data: { restaurantId, actorId: viewer.membershipId ?? viewer.clerkUserId,
       action: "PUBLISH", targetType: "TeamLesson", targetId: lessonId } });
   });
 }

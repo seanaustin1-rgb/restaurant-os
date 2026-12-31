@@ -1,18 +1,52 @@
 import { validateQuestions, type QuizQuestionInput } from "./training-content";
-// Accept numbered questions, A-F options and Answer: B. No facts are generated.
-export function parseQuizText(text:string):QuizQuestionInput[]{
- const blocks=text.replaceAll("\r","").trim().split(/\n\s*\n|\n(?=\d+[.)]\s)/).filter(Boolean);
- return validateQuestions(blocks.map(block=>{
-  const lines=block.split("\n"),prompt=lines.shift()!.replace(/^\d+[.)]\s*/,"");
-  const options:string[]=[],keys:string[]=[];let answer:string|undefined,explanation:string|undefined;
-  for(const line of lines){
-   const opt=line.match(/^\s*([A-F])[.)]\s+(.+)$/i);
-   if(opt){keys.push(opt[1].toUpperCase());options.push(opt[2]);}
-   else if(/^\s*Answer:\s*[A-F]\s*$/i.test(line))answer=line.split(":")[1].trim().toUpperCase();
-   else if(/^\s*Explanation:/i.test(line))explanation=line.replace(/^\s*Explanation:\s*/i,"");
-   else if(line.trim())throw new Error("Use numbered questions, A–F options, Answer: B and optional Explanation: text.");
+type Draft = { numbered: boolean; lines: string[]; keys: string[]; options: string[]; answer?: string; explanation?: string };
+const FORMAT = "Put each answer on its own line starting with A. or B., then a line like Answer: B.";
+
+function finish(draft: Draft, number: number): QuizQuestionInput {
+  let { options, lines } = draft;
+  // Word turns typed "A." and "B." into automatic lists, and those labels are not part of the text.
+  // An Answer line still shows where the question ends, so the lines after the first are its options.
+  if (!options.length && draft.answer !== undefined) {
+    options = lines.slice(1); lines = lines.slice(0, 1);
+    if (options.some(option => option.endsWith("?"))) throw new Error(`Question ${number} looks like two questions. Add an Answer: line after each one.`);
   }
-  return {prompt,options,answerIndex:answer&&keys.includes(answer)?keys.indexOf(answer):null,explanation};
- }));
+  if (options.length < 2 || options.length > 6) throw new Error(`Question ${number} needs 2 to 6 answer choices. ${FORMAT}`);
+  const letter = draft.answer?.match(/^\(?([A-F])\)?[.)]?$/i)?.[1].toUpperCase();
+  const answerIndex = letter ? (draft.keys.length ? draft.keys.indexOf(letter) : letter.charCodeAt(0) - 65)
+    : options.findIndex(option => option.toLowerCase() === draft.answer?.toLowerCase());
+  return { prompt: lines.join(" "), options, answerIndex: answerIndex >= 0 && answerIndex < options.length ? answerIndex : null,
+    explanation: draft.explanation };
 }
 
+/** Reads numbered or blank-line-separated questions with A–F choices, Answer: and Explanation:.
+ *  Nothing is invented: an answer that is missing or matches no choice stays unmarked for a person. */
+export function parseQuizText(text: string): QuizQuestionInput[] {
+  const drafts: Draft[] = [];
+  let current: Draft | undefined, afterBlank = true;
+  const start = (line: string, numbered: boolean) => { drafts.push(current = { numbered, lines: [line], keys: [], options: [] }); };
+  for (const raw of text.replaceAll("\r", "").split("\n")) {
+    const line = raw.trim();
+    if (!line) { afterBlank = true; continue; }
+    const newParagraph = afterBlank; afterBlank = false;
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/), option = line.match(/^([A-F])[.)]\s+(.+)$/i);
+    const answer = line.match(/^(?:correct\s+)?answer\s*:\s*(.*)$/i), explanation = line.match(/^explanation\s*:\s*(.*)$/i);
+    if (numbered) {
+      // A title above question 1 is not a question.
+      if (drafts.length === 1 && current && !current.numbered && !current.options.length && current.answer === undefined) drafts.pop();
+      start(numbered[1], true);
+    } else if (option && current) {
+      const key = option[1].toUpperCase();
+      if (current.keys.includes(key)) throw new Error(`Question ${drafts.length} has two choices marked ${key}. Check that each question starts on its own line.`);
+      current.keys.push(key); current.options.push(option[2]);
+    } else if (answer && current) current.answer = answer[1].trim();
+    else if (explanation && current) current.explanation = explanation[1];
+    else if (option || answer || explanation) throw new Error("Start with a question, then its answer choices.");
+    else if (!current) start(line, false);
+    else if (current.explanation !== undefined) { if (newParagraph && current.explanation) start(line, false); else current.explanation = `${current.explanation} ${line}`.trim(); }
+    else if (current.answer !== undefined) start(line, false);
+    else if (current.options.length) { if (newParagraph) start(line, false); else current.options[current.options.length - 1] += ` ${line}`; }
+    else current.lines.push(line);
+  }
+  if (!drafts.length) throw new Error(`No questions found. ${FORMAT}`);
+  return validateQuestions(drafts.map((draft, i) => finish(draft, i + 1)));
+}

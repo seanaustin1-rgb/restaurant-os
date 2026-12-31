@@ -85,3 +85,15 @@ export function visibleLessonFilter(viewer: TeamViewer): Prisma.TeamLessonWhereI
     ],
   };
 }
+
+/** Lessons that count toward a module. A lesson that is temporarily unpublished still counts,
+ *  as unfinished, so taking it down never makes a module look complete. */
+export function moduleLessonFilter(viewer: TeamViewer): Prisma.TeamLessonWhereInput {
+  return { ...visibleLessonFilter(viewer), status: { not: "ARCHIVED" } };
+}
+
+/** Used after requireTeamAccess when reporting on linked owner/manager memberships. */
+export async function teamBusinessManagers(restaurantId:string){
+ const rows=await prisma.userRestaurantRole.findMany({where:{restaurantId,role:{in:["OPERATOR","MANAGER"]}},select:{clerkUserId:true}});
+ return new Set(rows.map(row=>row.clerkUserId));
+}

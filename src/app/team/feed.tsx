@@ -43,8 +43,8 @@ export function TeamFeed({ initial, input, unseenIds }: { initial: { lessons: Fe
   return <div className="space-y-3">
     <div aria-label="Team lessons" tabIndex={0} className="h-[75dvh] min-h-[360px] snap-y snap-mandatory overflow-y-auto overscroll-y-contain rounded-xl border border-line bg-black">
       {lessons.map(lesson => <article key={lesson.id} className="relative h-full w-full snap-start snap-always">
-        <TeamPlayer restaurantId={input.restaurantId} lessonId={lesson.id} title={lesson.title} version={lesson.version}
-          onVisible={id => { seen.current.add(id); if (unseenIds.length && unseenIds.every(item => seen.current.has(item))) markSeen(); }} />
+        {lesson.mediaAsset && <TeamPlayer restaurantId={input.restaurantId} lessonId={lesson.id} title={lesson.title} version={lesson.version}
+          onVisible={id => { seen.current.add(id); if (unseenIds.length && unseenIds.every(item => seen.current.has(item))) markSeen(); }} />}
         <div className="pointer-events-none absolute inset-x-0 bottom-16 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-5 pb-3 pt-12 text-white">
           <p className="text-xs uppercase tracking-widest text-copper-soft">{lesson.category}{lesson.managersOnly ? " · Managers only" : ""}</p>
           <h2 className="mt-1 font-display text-2xl">{lesson.title}</h2>

@@ -39,7 +39,7 @@ function matches(row: Record<string, unknown>, where: Record<string, unknown>): 
 let lastSeen: Date | null;
 let fixtures: Row[];
 beforeEach(() => {
-  vi.clearAllMocks(); lastSeen = null; fixtures = structuredClone(rows);
+  vi.clearAllMocks(); lastSeen = null; fixtures = structuredClone(rows).map(row=>({...row,moduleOnly:false}));
   h.access.mockImplementation(async (tenant: string) => { if (tenant !== "a") throw new TeamAccessDenied(); return viewer; });
   h.lessons.mockImplementation(async ({ where, orderBy, take }: { where: Prisma.TeamLessonWhereInput; orderBy?: unknown; take?: number }) => {
     let result = fixtures.filter(row => matches(row, { ...where, restaurantId: "a" }));

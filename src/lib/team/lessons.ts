@@ -1,5 +1,5 @@
 import { inngest } from "@/lib/inngest/client";
-import { TeamDept, TeamLessonType } from "@prisma/client";
+import { Prisma, TeamDept, TeamLessonType } from "@prisma/client";
 import { clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { requireTeamAccess, type TeamViewer } from "./access";
@@ -22,7 +22,7 @@ export function publicationDates(type: TeamLessonType, now = new Date()) {
   return { publishedAt: now, feedExpiresAt: type === "SHIFT_BRIEF" ? new Date(now.getTime() + 14 * 86400000) : null };
 }
 /** Business managers need a membership as the schema's author. Never claim another person's roster row. */
-async function authorMembership(viewer: TeamViewer) {
+export async function authorMembership(viewer: TeamViewer) {
   if (viewer.membershipId) return viewer.membershipId;
   const db = teamDb(viewer.restaurantId);
   const existing = await db.teamMembership.findFirst({ where: { clerkUserId: viewer.clerkUserId, status: "ACTIVE" }, select: { id: true } });
@@ -70,7 +70,7 @@ export async function publishQueuedLessons(restaurantId: string, assetId: string
   const db = teamDb(restaurantId);
   const config = await prisma.moduleConfig.findUnique({ where: { restaurantId_moduleKey: { restaurantId, moduleKey: "team_hub" } }, select: { isEnabled: true } });
   if (!config?.isEnabled) return;
-  const lessons = await db.teamLesson.findMany({ where: { mediaAssetId: assetId, status: "REVIEW", source: "UPLOAD", mediaAsset: { status: "READY" } }, select: { id: true, type: true } });
+  const lessons = await db.teamLesson.findMany({ where: { mediaAssetId: assetId, status: "REVIEW", source: "UPLOAD", mediaAsset: { status: "READY" }, ...publishableLessonWhere() }, select: { id: true, type: true } });
   for (const lesson of lessons) {
     const intent = await db.teamActionLog.findFirst({ where: { action: "PUBLISH_WHEN_READY", targetType: "TeamLesson", targetId: lesson.id }, orderBy: { createdAt: "desc" } });
     const detail = intent?.detail as { clerkUserId?: string } | null;
@@ -86,15 +86,23 @@ export async function publishQueuedLessons(restaurantId: string, assetId: string
     });
   }
 }
+export function publishableLessonWhere():Prisma.TeamLessonWhereInput {
+ return {AND:[
+ {OR:[{mediaAssetId:null},{mediaAsset:{status:"READY"}}]},
+ {OR:[{mediaAsset:{status:"READY"}},{AND:[{body:{not:null}},{NOT:{body:""}}]},{quizQuestions:{some:{}}}]},
+ {quizQuestions:{every:{answerIndex:{not:null}}}}
+ ]};
+}
 export async function publishTeamLesson(restaurantId: string, lessonId: string) {
   const viewer = await requireTeamAccess(restaurantId, "MANAGER");
   const db = teamDb(restaurantId);
   await db.$transaction(async tx => {
-    const lesson = await tx.teamLesson.findFirst({ where: { id: lessonId, source: "UPLOAD", status: { in: ["DRAFT", "REVIEW"] }, mediaAsset: { status: "READY" } }, select: { type: true } });
+    const lesson = await tx.teamLesson.findFirst({ where: { id: lessonId, source: "UPLOAD", status: { in: ["DRAFT", "REVIEW"] }, ...publishableLessonWhere() }, select: { type: true } });
     if (!lesson) throw new Error("This draft is not ready to publish.");
-    const result = await tx.teamLesson.updateMany({ where: { id: lessonId, status: { in: ["DRAFT", "REVIEW"] }, mediaAsset: { status: "READY" } },
+    const result = await tx.teamLesson.updateMany({ where: { id: lessonId, status: { in: ["DRAFT", "REVIEW"] }, ...publishableLessonWhere() },
       data: { status: "PUBLISHED", ...publicationDates(lesson.type) } });
-    if (result.count) await tx.teamActionLog.create({ data: { restaurantId, actorId: viewer.membershipId ?? viewer.clerkUserId,
+    if (!result.count) throw new Error("This draft is not ready to publish.");
+    await tx.teamActionLog.create({ data: { restaurantId, actorId: viewer.membershipId ?? viewer.clerkUserId,
       action: "PUBLISH", targetType: "TeamLesson", targetId: lessonId } });
   });
 }

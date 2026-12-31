@@ -1,7 +1,7 @@
-import { Prisma } from "@prisma/client";
 import { requireTeamAccess, visibleLessonFilter } from "./access";
 import { teamDb } from "./db";
 import { teamTrackingMembership } from "./tracking";
+import { trainingTransaction } from "./training";
 
 export function mergePlayedRanges(ranges: [number, number][], duration: number): [number, number][] {
   if (!Array.isArray(ranges) || !Number.isFinite(duration) || duration <= 0) throw new Error("Invalid playback");
@@ -39,33 +39,33 @@ export async function recordTeamProgress(input: { restaurantId: string; lessonId
   if (!membership) return "ok";
   // Use existing audit JSON for cumulative played ranges across visits; no schema change.
   // Serializable retries prevent two tabs overwriting each other's coverage.
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await db.$transaction(async tx => {
-        const previous = await tx.teamActionLog.findFirst({
-          where: { actorId: membership.id, action: "PLAYBACK_PROGRESS", targetType: "TeamLesson", targetId: input.lessonId,
-            detail: { path: ["version"], equals: lesson.version } },
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { detail: true },
-        });
-        const saved = previous?.detail as { ranges?: [number, number][] } | null;
-        const merged = mergePlayedRanges([...(saved?.ranges ?? []), ...current], duration);
-        const watched = playedSeconds(merged, duration) / duration >= 0.9;
-        await tx.teamLessonProgress.upsert({
-          where: { membershipId_lessonId: { membershipId: membership.id, lessonId: input.lessonId } },
-          create: { restaurantId: input.restaurantId, membershipId: membership.id, lessonId: input.lessonId,
-            lessonVersion: lesson.version, ...(watched ? { watchedAt: new Date() } : {}) },
-          update: {},
-        });
-        if (watched) await tx.teamLessonProgress.updateMany({
-          where: { membershipId: membership.id, lessonId: input.lessonId, lessonVersion: lesson.version, watchedAt: null },
-          data: { watchedAt: new Date() },
-        });
-        await tx.teamActionLog.create({ data: { restaurantId: input.restaurantId, actorId: membership.id,
-          action: "PLAYBACK_PROGRESS", targetType: "TeamLesson", targetId: input.lessonId, detail: { version: lesson.version, ranges: merged } } });
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-      return "ok";
-    } catch (error) {
-      if (attempt >= 2 || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2034") throw error;
-    }
-  }
+  await trainingTransaction(input.restaurantId, async tx => {
+    const previous = await tx.teamActionLog.findFirst({
+      where: { actorId: membership.id, action: "PLAYBACK_PROGRESS", targetType: "TeamLesson", targetId: input.lessonId,
+        detail: { path: ["version"], equals: lesson.version } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { detail: true },
+    });
+    const saved = previous?.detail as { ranges?: [number, number][] } | null;
+    const merged = mergePlayedRanges([...(saved?.ranges ?? []), ...current], duration);
+    const watched = playedSeconds(merged, duration) / duration >= 0.9;
+    const previousProgress = await tx.teamLessonProgress.findFirst({where:{membershipId:membership.id,lessonId:input.lessonId}});
+    await tx.teamLessonProgress.upsert({
+      where: { membershipId_lessonId: { membershipId: membership.id, lessonId: input.lessonId } },
+      create: { restaurantId: input.restaurantId, membershipId: membership.id, lessonId: input.lessonId,
+        lessonVersion: lesson.version, ...(watched ? { watchedAt: new Date() } : {}) },
+      update: previousProgress && previousProgress.lessonVersion !== lesson.version ? {lessonVersion:lesson.version,watchedAt:null,readAt:null,understoodAt:null,demonstratedAt:null,demonstratedById:null} : {},
+    });
+    if (watched) await tx.teamLessonProgress.updateMany({
+      where: { membershipId: membership.id, lessonId: input.lessonId, lessonVersion: lesson.version, watchedAt: null },
+      data: { watchedAt: new Date() },
+    });
+    await tx.teamActionLog.create({ data: { restaurantId: input.restaurantId, actorId: membership.id,
+      action: "PLAYBACK_PROGRESS", targetType: "TeamLesson", targetId: input.lessonId, detail: { version: lesson.version, ranges: merged } } });
+  });
+  // Playback is saved. Progress screens compute from it, so a failed summary must not fail or repeat the save.
+  try {
+    const { refreshTrainingCompletion } = await import("./training-completion");
+    await refreshTrainingCompletion(input.restaurantId, membership.id);
+  } catch (error) { console.error("Training completion refresh failed", error); }
+  return "ok";
 }

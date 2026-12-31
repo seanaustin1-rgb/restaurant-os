@@ -73,6 +73,10 @@ export function scopeTeamQuery(
     throw new Error("Team Hub requires an explicit restaurantId");
   }
   if (!model?.startsWith("Team")) return value;
+  if (model === "TeamQuizAttempt" && !READ_OPERATIONS.has(operation) &&
+      operation !== "create" && operation !== "createMany") {
+    throw new Error("Team Hub quiz attempts are append-only");
+  }
   const relationFields = TEAM_RELATIONS.get(model);
   if (!relationFields) throw new Error(`Unregistered Team Hub model: ${model}`);
 

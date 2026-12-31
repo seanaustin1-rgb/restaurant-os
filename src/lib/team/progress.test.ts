@@ -1,9 +1,12 @@
+vi.mock("./training-completion",()=>({refreshTrainingCompletion:vi.fn()}));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ access: vi.fn(), db: vi.fn(), lesson: vi.fn(), upsert: vi.fn(), update: vi.fn(), logRead: vi.fn(), logWrite: vi.fn() }));
 vi.mock("./access", async original => ({ ...await original<typeof import("./access")>(), requireTeamAccess: h.access }));
 vi.mock("./db", () => ({ teamDb: h.db }));
 import { TeamAccessDenied } from "./access";
+import { Prisma } from "@prisma/client";
 import { playedSeconds, recordTeamProgress } from "./progress";
+import { refreshTrainingCompletion } from "./training-completion";
 const input = { restaurantId: "a", lessonId: "lesson", version: 1, ranges: [[0, 90]] as [number, number][] };
 let saved: unknown;
 beforeEach(() => {
@@ -13,7 +16,7 @@ beforeEach(() => {
   h.logRead.mockImplementation(async () => saved ? { detail: saved } : null);
   h.logWrite.mockImplementation(async ({ data }) => { saved = data.detail; });
   const db = { teamLesson: { findFirst: h.lesson }, teamMembership: { findFirst: vi.fn().mockResolvedValue({ id: "member" }) },
-    teamLessonProgress: { upsert: h.upsert, updateMany: h.update }, teamActionLog: { findFirst: h.logRead, create: h.logWrite }, $transaction: vi.fn() };
+    teamLessonProgress: { findFirst: vi.fn().mockResolvedValue(null), upsert: h.upsert, updateMany: h.update }, teamActionLog: { findFirst: h.logRead, create: h.logWrite }, $transaction: vi.fn() };
   db.$transaction.mockImplementation(async work => work(db)); h.db.mockReturnValue(db);
 });
 describe("Phase 4 progress beacon", () => {
@@ -48,6 +51,16 @@ describe("Phase 4 progress beacon", () => {
     { ranges: [[0, 101.1]] }, { ranges: [[-1, 10]] }, { ranges: [[10, 1]] }, { ranges: [[0, Infinity]] }, { ranges: [[0, "90"]] },
   ])("rejects malformed ranges $ranges", ({ ranges }) => {
     expect(() => playedSeconds(ranges as unknown as [number, number][], 100)).toThrow();
+  });
+  it("keeps retrying when staff finish at the same moment, and saves once if only the summary fails", async () => {
+    const run = h.db().$transaction;
+    const conflict = new Prisma.PrismaClientKnownRequestError("conflict", { code: "P2034", clientVersion: "5" });
+    for (let i = 0; i < 4; i++) run.mockRejectedValueOnce(conflict);
+    vi.mocked(refreshTrainingCompletion).mockRejectedValueOnce(conflict);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await recordTeamProgress(input)).toBe("ok");
+    expect(run).toHaveBeenCalledTimes(5); expect(h.logWrite).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
   it("rejects another tenant or removed member before data access", async () => {
     h.access.mockRejectedValue(new TeamAccessDenied());

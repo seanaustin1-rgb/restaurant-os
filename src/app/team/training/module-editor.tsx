@@ -3,11 +3,12 @@ import {useState} from "react";
 import {TeamDept} from "@prisma/client";
 import {trainingAction} from "./actions";
 import {inputStyle} from "./forms";
+import {sendTraining} from "./send";
 type Item={lessonId:string;requiresDemo:boolean};
 export function ModuleEditor({restaurantId,lessons,mod}:{restaurantId:string;lessons:{id:string;title:string;status:string;managersOnly:boolean}[];mod?:{id:string;title:string;description:string|null;audience:TeamDept[];managersOnly:boolean;position:number;status:string;items:Item[]}}){
  const [items,setItems]=useState<Item[]>(mod?.items??[]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const move=(i:number,d:number)=>setItems(a=>{const next=[...a];[next[i],next[i+d]]=[next[i+d],next[i]];return next;});
- return <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setBusy(true);const r=await trainingAction(new FormData(e.currentTarget));if(r.error){setError(r.error);setBusy(false);}else window.location.href="/team/manage/modules?restaurantId="+encodeURIComponent(restaurantId);}}>
+ return <form className="space-y-4" onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");const form=new FormData(e.currentTarget),r=await sendTraining(()=>trainingAction(form));if(r.error){setError(r.error);setBusy(false);}else window.location.href="/team/manage/modules?restaurantId="+encodeURIComponent(restaurantId);}}>
  <input type="hidden" name="restaurantId" value={restaurantId}/><input type="hidden" name="op" value="save-module"/><input type="hidden" name="items" value={JSON.stringify(items)}/>{mod&&<input type="hidden" name="id" value={mod.id}/>}
  <label className="block">Module name<input required name="title" maxLength={160} defaultValue={mod?.title} className={inputStyle}/></label>
  <label className="block">Description<textarea name="description" maxLength={3000} defaultValue={mod?.description??""} className={inputStyle}/></label>

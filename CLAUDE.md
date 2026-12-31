@@ -33,6 +33,9 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 6. **Sean decides outward actions.** Merge a PR, upload to Bluehost, or write to the
    production database only after Sean's explicit yes for that action. Claude never
    runs production imports or migrations; Sean runs them from the documented run line.
+   This holds on the restaurant PC too, even though its `.env.local` may reach production:
+   check which database a script points at before running it, and give Sean the exact
+   command for anything that writes.
 
 ## OutFront Data — financial core
 
@@ -61,6 +64,9 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 - **Demo writes only ever hit `DEMO_DATABASE_URL`** (`demoPrisma` no-ops when
   unset). Production data is untouchable from demo paths.
 - **Investor role is read-only** and hard-redirected to `/investor`.
+- **13-week cash forecast (Spec G):** no code merges until the V1 gate clears. The spec is
+  still in the claude.ai project (`claude/SPEC-G-forward-cash-13-week.md`); copy it into
+  `docs/specs/` before starting.
 
 ### Useful entry points
 
@@ -162,6 +168,20 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
   Costs live in Liquor Pricing.xlsx. Guarded by `guest-data-privacy.test.ts`.
 - Verification log: claude.ai project doc `claude/vault-verification-log.md`.
 
+## Team Hub (staff training)
+
+- **Code:** `src/lib/team/`, `src/app/team/`. **Spec:** `docs/fable-5/SPEC-F-team-hub.md`.
+  The written lessons, modules and quizzes design is in #235, not on main yet.
+- Used by about 44 staff on phones and a manager who isn't technical. Test on a phone width.
+- Quiz answers never reach the browser before submission; grading happens on the server.
+- Apply the training migration before merging #236. In the other order Team Hub goes down.
+
+## Marketing suite
+
+- Not built. The plan and phase 1 spec are in #215. Don't start until Sean says so.
+- Sean or the marketing manager approves everything before it sends. Mailchimp stays off
+  until Sean is ready to set it up.
+
 ## Conventions
 
 - Tests: Vitest, colocated `*.test.ts`. `npm test` must be green before push.
@@ -171,9 +191,14 @@ Stone Grille is the gate. Read it before any billing, entitlement, channel, or V
 - CI on every PR: Typecheck, Test, Build (required). Codex reviews are advisory;
   verify each finding before acting. A fast Vercel preview failure or a `next/font`
   error in Build is a known flake; rerun.
-- **Workflow (Sean, Dec 22):** Claude designs, Codex builds, then a fresh Claude audit
-  reviews before release. Current design and handoff:
-  `docs/spirit-vault/AUDIT-FIX-DESIGN-2026-12-22.md` (fixes in #207) and
-  `docs/spirit-vault/FOLLOW-UP-2026-12-22.md` (guest experience and later work).
-- `AGENTS.md` holds Codex reviewer conventions; `docs/SESSION-HANDOFF.md`
-  RESUME HERE blocks hold session state. Update the handoff when you stop.
+- **Workflow (Sean, Dec 31, replaces Dec 22):** Claude designs and builds in Claude Code.
+  Someone other than the builder reviews before release: Codex when it has quota,
+  otherwise a fresh Claude session that didn't write the code. A green Codex check is not
+  proof of a review; read its comment, because it also goes green when quota is out.
+  Money math, access control and migrations always get that second review.
+- **When Codex builds instead:** Claude names the piece and the reason, and Sean says yes.
+  Good reasons: a self-contained piece with a finished spec that can run in parallel, or a
+  bug Claude has failed to fix twice. Claude then reviews it. One agent per branch.
+- Older docs that say "Claude designs, Codex builds" or "Codex lane" describe the old split.
+- `AGENTS.md` holds Codex conventions. `docs/SESSION-HANDOFF.md` holds current state only:
+  rewrite it when you stop, don't stack dated blocks. History is in `docs/archive/`.

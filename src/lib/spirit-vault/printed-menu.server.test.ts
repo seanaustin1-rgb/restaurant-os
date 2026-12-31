@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { confirmMenuPrint, loadPrintedMenu, menuStaff, MENU_PRINT_KEY } from "./printed-menu.server";
 import { markMenuPrinted } from "@/app/admin/spirit-vault/menu/actions";
 import { GET } from "@/app/admin/spirit-vault/menu/status/route";
+import { GET as PRINT } from "@/app/admin/spirit-vault/menu/print/route";
 import { FLIGHT_PRICING_FORMULA_VERSION } from "./flight-pricing";
 
 const definition = { displayName: "Test rye", brand: "Test", expression: "Rye", category: "Rye" };
@@ -129,5 +130,28 @@ describe("shared print confirmation", () => {
     expect(data).toMatchObject({ needsPrint: true, printedAt: null });
     expect(data).not.toHaveProperty("snapshot");
     expect(h.upsert).not.toHaveBeenCalled();
+  });
+  it("prints only the version on the menu page, for this venue's staff", async () => {
+    const url = (version: string) => new Request(`https://example.test/admin/spirit-vault/menu/print?restaurantId=echo&version=${version}`);
+    const menu = await loadPrintedMenu(prisma, "echo");
+    const ok = await PRINT(url(menu.signature));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toContain("no-store");
+    expect(await ok.text()).toContain("size:8.5in 14in");
+    expect((await PRINT(url("stale"))).status).toBe(409);
+    const f = flight(); f.suggestedPriceUsd = 15; h.flights.mockResolvedValue([f]);
+    expect((await PRINT(url((await loadPrintedMenu(prisma, "echo")).signature))).status).toBe(409);
+    h.roles.mockResolvedValue(null);
+    expect((await PRINT(url(menu.signature))).status).toBe(403);
+  });
+  it("adds dessert whiskeys for Echo's venue only, and never to an empty menu", async () => {
+    vi.stubEnv("SPIRIT_VAULT_RESTAURANT_ID", "echo");
+    try {
+      const dessert = async (id: string) => (await loadPrintedMenu(prisma, id)).snapshot.rows.filter(r => r.category === "Dessert Whiskey").length;
+      expect(await dessert("echo")).toBe(12);
+      expect(await dessert("other")).toBe(0);
+      h.listings.mockResolvedValue([]);
+      expect(await dessert("echo")).toBe(0);
+    } finally { vi.unstubAllEnvs(); }
   });
 });

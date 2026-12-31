@@ -13,7 +13,7 @@ export default async function Modules({searchParams}:{searchParams:{restaurantId
  const selected=modules.find(m=>m.id===searchParams.id);if(searchParams.id&&!selected)notFound();
  const lessons=await db.teamLesson.findMany({where:{status:{not:"ARCHIVED"}},select:{id:true,title:true,status:true,managersOnly:true},orderBy:{title:"asc"}});
  return <main className="mx-auto max-w-3xl space-y-5 p-5"><Link href={"/team/manage/training"+q}>← Lessons</Link><h1 className="text-3xl">Training modules</h1>
- <div className="flex gap-5"><Link href={"/team/manage/modules"+q+"&new=1"}>New module</Link></div><ActionForm restaurantId={restaurantId} op="starters"/>
+ <div className="flex gap-5"><Link href={"/team/manage/modules"+q+"&new=1"}>New module</Link><Link href={"/team/manage/progress"+q}>Assignments and progress</Link></div><ActionForm restaurantId={restaurantId} op="starters"/>
  {(selected||searchParams.new)&&<ModuleEditor key={selected?.id??"new"} restaurantId={restaurantId} lessons={lessons} mod={selected}/>}
  {modules.map(m=><section key={m.id} className="space-y-3 rounded border border-line p-4"><Link href={"/team/manage/modules"+q+"&id="+m.id}>{m.title}</Link><p>{m.archived?"Archived":m.status} · {m.items.length} lessons</p><ActionForm restaurantId={restaurantId} id={m.id} op={m.archived?"restore-module":"archive-module"}/></section>)}
  </main>;

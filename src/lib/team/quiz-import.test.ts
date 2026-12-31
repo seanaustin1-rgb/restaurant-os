@@ -7,7 +7,12 @@ describe("quiz import", () => {
   });
   it("skips a title above questions whose labels Word turned into lists", () => {
     expect(parseQuizText("Bourbon quiz\n\nGrain?\n\nCorn\n\nRye\n\nAnswer: B\n\nNew oak is required.\n\nTrue\n\nFalse\n\nAnswer: A")).toMatchObject([
-      { prompt: "Grain?", options: ["Corn", "Rye"], answerIndex: 1 }, { prompt: "New oak is required.", options: ["True", "False"], answerIndex: 0 }]);
+      { prompt: "Grain?", options: ["Corn", "Rye"], answerIndex: null }, { prompt: "New oak is required.", options: ["True", "False"], answerIndex: null }]);
+  });
+  it("never guesses which choice a letter meant when the file had no letters", () => {
+    const text = (answer: string) => `Which wine pairs with steak?\n\nChoose the best answer.\n\nRiesling\n\nCabernet\n\nAnswer: ${answer}`;
+    expect(parseQuizText(text("B"))[0].answerIndex).toBeNull();
+    expect(parseQuizText(text("Cabernet"))[0]).toMatchObject({ options: ["Choose the best answer.", "Riesling", "Cabernet"], answerIndex: 2 });
   });
   it("leaves missing or impossible answers for a person to mark", () => {
     const quiz = parseQuizText("Grain?\nA. Corn\nB. Rye\n\nColor?\nA. Red\nB. White\nAnswer: D");
